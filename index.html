@@ -4,58 +4,108 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSH 像素流水线 · 会话处理实时动画</title>
-<meta name="description" content="用像素风动画实时展示 DeepSeek Harness 会话处理的 8 个阶段，多会话与子代理并行。">
+<meta name="description" content="用 16-bit 像素风动画实时展示 DeepSeek Harness 会话处理的 8 个阶段，多会话、子代理与具体工具动作一目了然。">
 <style>
   :root{
-    --bg:#0f1320; --panel:#181e2e; --panel2:#20283c; --ink:#e8e4d8; --mute:#8f96a8;
-    --line:#2c3550; --hi:#ffcc4d; --ok:#5fd17a; --bad:#ff5d5d; --cool:#4fc3e8;
+    --bg:#0d111c; --panel:#161c2c; --panel2:#1f2840; --ink:#ece7da; --mute:#8e97ad;
+    --line:#2b3552; --hi:#ffcc4d; --ok:#4ade80; --bad:#ff5d6c; --cool:#4fc3e8;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
-    font:13px/1.5 ui-monospace,"SFMono-Regular",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 18px;border-bottom:2px solid var(--line)}
-  h1{font-size:15px;margin:0;letter-spacing:.06em}
+    font:13px/1.45 ui-monospace,"SFMono-Regular",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:2px solid var(--line);background:#101524}
+  h1{font-size:15px;margin:0;letter-spacing:.05em}
   h1 small{color:var(--mute);font-weight:400;margin-left:8px;letter-spacing:0}
-  .ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
-  button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:0;padding:6px 10px;
-    box-shadow:inset -2px -2px 0 #0008, inset 2px 2px 0 #fff2;cursor:pointer}
-  button:hover{background:#2b3550} button:active{box-shadow:inset 2px 2px 0 #0008}
-  button.on{background:var(--hi);color:#1a1a1a}
-  input[type=text]{width:220px;cursor:text}
-  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:14px}
-  @media (max-width:980px){main{grid-template-columns:1fr}}
-  .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #0b0e18;align-self:start}
-  canvas{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-  .tag{position:absolute;transform:translateX(-50%);font-size:clamp(9px,1.05vw,13px);white-space:nowrap;
-    background:#000a;padding:1px 6px;pointer-events:none;letter-spacing:.04em}
+  .ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+  button,select,input{font:inherit;font-size:12px;color:var(--ink);background:var(--panel2);border:0;padding:5px 9px;
+    box-shadow:inset -2px -2px 0 #0008,inset 2px 2px 0 #ffffff1c;cursor:pointer}
+  button:hover:not(:disabled){background:#2a3656}
+  button:active:not(:disabled){box-shadow:inset 2px 2px 0 #0008}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.on{background:var(--hi);color:#141414;font-weight:700}
+  input[type=text]{width:210px;cursor:text}
+
+  main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px 16px;align-items:start}
+  @media (max-width:1080px){main{grid-template-columns:1fr}}
+
+  .left{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #090c14;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
+
+  .tag{position:absolute;transform:translateX(-50%);font-size:clamp(9px,0.95vw,12px);white-space:nowrap;
+    background:#090c16cc;color:var(--ink);padding:2px 7px;border:1px solid #ffffff20;box-shadow:none;z-index:2}
   .tag b{color:var(--hi);margin-right:4px}
-  .tag.live{background:var(--hi);color:#111} .tag.live b{color:#111}
-  aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .tag span{color:var(--mute);margin-left:2px}
+  .tag.live{background:var(--hi);color:#121212;border-color:#fff5}
+  .tag.live b,.tag.live span{color:#121212}
+
+  #bubbles{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .bub{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;
+    display:inline-flex;align-items:center;gap:4px;max-width:190px;
+    padding:2px 6px;font-size:11px;line-height:1.25;white-space:nowrap;
+    background:#0c1120e6;color:var(--ink);border:1px solid #485880;box-shadow:0 2px 0 #000a;
+    transition:border-color .15s}
+  .bub i{width:7px;height:7px;flex:none;display:inline-block}
+  .bub b{color:var(--hi);font-weight:700}
+  .bub span{overflow:hidden;text-overflow:ellipsis}
+  .bub.focus{background:#18223cf2;border-color:var(--hi);box-shadow:0 0 0 1px var(--hi),0 3px 0 #000c;z-index:5}
+  .bub.err{border-color:var(--bad);background:#2a1018f0}
+  .bub.sub{border-style:dashed;font-size:10px}
+  .bub::after{content:'';position:absolute;left:50%;bottom:-4px;margin-left:-3px;
+    border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid #485880}
+  .bub.focus::after{border-top-color:var(--hi)}
+
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line)}
+  .bar .lbl{color:var(--mute);font-size:12px;margin-right:4px}
+  .hint{padding:7px 10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);font-size:12px;color:var(--mute)}
+  .hint b{color:var(--hi);margin-right:6px}
+  .hint .who{color:var(--cool);margin-left:8px}
+
+  aside{display:flex;flex-direction:column;gap:10px;min-width:0}
   .box{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line)}
-  .box h2{font-size:12px;margin:0;padding:8px 12px;border-bottom:2px solid var(--line);color:var(--mute);letter-spacing:.1em}
-  #sessions{max-height:260px;overflow:auto}
-  .sess{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:6px 12px;cursor:pointer}
+  .box h2{font-size:11px;margin:0;padding:7px 10px;border-bottom:2px solid var(--line);color:var(--mute);letter-spacing:.1em;display:flex;justify-content:space-between}
+
+  #inspector{padding:10px}
+  .empty{color:var(--mute);font-size:12px;padding:6px 0}
+  .insp-head{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+  .insp-title{min-width:0;font-size:12px}
+  .insp-title .mute{color:var(--mute);font-size:11px;margin-top:1px}
+  .insp-now{margin:8px 0 6px;padding:6px 8px;background:#0e1424;border-left:3px solid var(--hi);font-size:13px;font-weight:600}
+  .pipe{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px 0}
+  .pipe .dot{text-align:center;font-size:10px;padding:2px 0;background:#101626;color:var(--mute)}
+  .pipe .dot.now{background:var(--hi);color:#111;font-weight:700}
+  .insp-tools{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;font-size:11px}
+  .insp-tools code{background:#0e1424;color:var(--cool);padding:1px 5px}
+  .hist{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);font-size:11px}
+  .hist li{display:grid;grid-template-columns:54px 68px 1fr;gap:4px;padding:2px 0}
+  .hist .t{color:var(--mute)} .hist .st{color:var(--hi)}
+
+  #sessions{max-height:190px;overflow:auto}
+  .sess{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:6px 10px;cursor:pointer;border-bottom:1px solid #ffffff08}
   .sess:hover,.sess.sel{background:var(--panel2)}
-  .sess.child{padding-left:30px}
-  .chip{width:12px;height:12px;box-shadow:inset -2px -2px 0 #0006}
-  .sess .st{color:var(--mute);font-size:12px}
-  .sess .badge{font-size:11px;padding:0 5px;background:#0006}
+  .sess.sel{box-shadow:inset 3px 0 0 var(--hi)}
+  .sess.child{padding-left:24px}
+  .chip{width:11px;height:11px;box-shadow:inset -2px -2px 0 #0006}
+  .sinfo{min-width:0}
+  .srow{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stask{color:var(--ink)}
+  .sact{font-size:11px;color:var(--cool);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10px;padding:1px 5px;background:#0007;white-space:nowrap}
   .badge.run{color:var(--ok)} .badge.idle{color:var(--mute)} .badge.err{color:var(--bad)}
-  #log{height:300px;overflow:auto;font-size:12px;padding:6px 0}
-  .ev{display:grid;grid-template-columns:58px 52px 1fr;gap:6px;padding:1px 12px}
+
+  #log{height:185px;overflow:auto;font-size:11px;padding:4px 0}
+  .ev{display:grid;grid-template-columns:54px 48px 1fr;gap:5px;padding:1px 10px}
   .ev .t{color:var(--mute)} .ev .k{color:var(--cool)} .ev.bad .k{color:var(--bad)}
   .ev .d{grid-column:3;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .legend{padding:10px 12px;color:var(--mute);font-size:12px}
-  .legend code{color:var(--ink)}
-  footer{padding:0 18px 18px;color:var(--mute);font-size:12px}
+  .mute{color:var(--mute)}
 </style>
 </head>
 <body>
 <header>
-  <h1>DSH 像素流水线<small>会话处理 · 实时动画原型</small></h1>
+  <h1>DSH 像素流水线<small>会话处理实时动画原型</small></h1>
   <div class="ctrls">
     <select id="mode" title="数据源">
-      <option value="sim">数据源：模拟事件</option>
+      <option value="sim">数据源：模拟剧本</option>
       <option value="sse">数据源：实时 SSE</option>
     </select>
     <input id="sseUrl" type="text" placeholder="SSE 地址，如 /dsh-pixel/events" hidden>
@@ -65,351 +115,37 @@
       <option value="0.5">0.5×</option><option value="1" selected>1×</option>
       <option value="2">2×</option><option value="4">4×</option>
     </select>
-    <button id="btnAdd">＋ 新会话</button>
-    <button id="btnAbort">✋ 中断选中会话</button>
+    <button id="btnBubbles" class="on">💬 全部气泡</button>
+    <button id="btnSfx">🔇 音效关</button>
   </div>
 </header>
 
 <main>
-  <div class="stage" id="stage"><canvas id="cv" width="392" height="216"></canvas></div>
+  <section class="left">
+    <div class="stage" id="stage">
+      <canvas id="cv" width="640" height="360"></canvas>
+      <div id="bubbles"></div>
+    </div>
+    <div class="bar">
+      <span class="lbl">互动实验（对选中会话生效）：</span>
+      <button id="btnAdd">＋ 新会话</button>
+      <button id="btnSub">🤖 派子代理</button>
+      <button id="btnCompact">🗜 触发压缩</button>
+      <button id="btnRetry">⚡ 模拟限流</button>
+      <button id="btnAbort">✋ 中断本轮</button>
+    </div>
+    <div class="hint" id="roomHint"></div>
+  </section>
+
   <aside>
-    <div class="box"><h2>会话 SESSIONS</h2><div id="sessions"></div></div>
-    <div class="box"><h2>事件流 EVENTS（DSH 原始事件名）</h2><div id="log"></div></div>
+    <div class="box"><h2>当前聚焦会话<span>点画布小人切换</span></h2><div id="inspector"></div></div>
+    <div class="box"><h2>全部会话 SESSIONS</h2><div id="sessions"></div></div>
+    <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
 </main>
-<footer>阶段由真实 DSH 事件驱动：<code>agent/inbox/*</code>、<code>turn/start</code>、<code>agent/pre-step</code>、<code>compaction/*</code>、<code>agent/request</code>、<code>llm/stream</code>、<code>tool/call</code>/<code>tool/result</code>、<code>subagent/*</code>、<code>assistant/message</code>、<code>turn/end</code>、<code>session/flush</code>、<code>agent/status</code>。模拟模式按相同格式造数据；接入插件后切到 SSE 即为生产实况。</footer>
 
-<script>
-'use strict';
-/* ================= 基础 ================= */
-const W = 392, H = 216, CELL = 96;
-const cv = document.getElementById('cv'), g = cv.getContext('2d');
-g.imageSmoothingEnabled = false;
-const P = { // PICO-8 风格调色板
-  k:'#000000', nv:'#1d2b53', pl:'#7e2553', dg:'#008751', br:'#ab5236', dk:'#5f574f', lg:'#c2c3c7', wh:'#fff1e8',
-  rd:'#ff004d', or:'#ffa300', ye:'#ffec27', gr:'#00e436', bl:'#29adff', gy:'#83769c', pk:'#ff77a8', pe:'#ffccaa',
-};
-const R = (x,y,w,h,c)=>{ g.fillStyle=c; g.fillRect(x|0,y|0,w|0,h|0); };
-const hash = n => { n = Math.sin(n*127.1)*43758.5453; return n - Math.floor(n); };
-
-/* ================= 8 个阶段 ================= */
-const STAGES = [
-  { key:'input',   name:'输入',       en:'收件台' },
-  { key:'prep',    name:'提交预处理', en:'安检闸门' },
-  { key:'context', name:'上下文组装', en:'资料馆' },
-  { key:'infer',   name:'模型推理',   en:'思考熔炉' },
-  { key:'tools',   name:'工具调用',   en:'工坊' },
-  { key:'output',  name:'输出渲染',   en:'印刷台' },
-  { key:'persist', name:'收尾持久化', en:'档案库' },
-  { key:'next',    name:'等待下一轮', en:'营地' },
-];
-// 路线呈环形：上排 1→4 向右，右侧下行到 5，下排 5→8 向左，左侧上行回 1。4↔5 上下相邻，正好构成「推理 ⇄ 工具」循环。
-const CELLPOS = [[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1]];
-STAGES.forEach((s,i)=>{
-  const [c,r] = CELLPOS[i];
-  s.x = 4 + c*CELL; s.y = 4 + r*112; s.ax = s.x + 48; s.ay = s.y + 86; s.act = 0; s.flag = {};
-});
-
-/* ================= 场景绘制 ================= */
-function ground(s, sky, soil){
-  R(s.x, s.y, CELL, CELL, sky);
-  for (let i=0;i<6;i++){ const sx=s.x+hash(i+s.x)*CELL, sy=s.y+3+hash(i*7+s.y)*40; R(sx,sy,1,1,'#ffffff55'); }
-  R(s.x, s.y+76, CELL, 20, soil); R(s.x, s.y+76, CELL, 2, '#00000040');
-  R(s.x, s.y+84, CELL, 5, '#c9a46a'); // 小路
-}
-const SCENES = {
-  input(s,t,a){ ground(s,'#22305c','#3b5d38');
-    R(s.x+14,s.y+44,4,40,P.br); R(s.x+6,s.y+34,22,14,P.rd); R(s.x+6,s.y+34,22,3,'#ff4d7a'); R(s.x+24,s.y+38,6,2,P.ye); // 邮筒
-    R(s.x+48,s.y+62,40,14,P.br); R(s.x+48,s.y+62,40,2,'#c76a46'); R(s.x+54,s.y+54,24,9,P.dk); R(s.x+57,s.y+56,18,3,P.lg); // 打字桌
-    if(a){ const p=(t*0.9)%1, ex=s.x+90-p*70, ey=s.y+20+Math.sin(p*Math.PI)*-10+p*18;
-      R(ex,ey,8,6,P.wh); R(ex,ey,8,1,P.lg); R(ex+3,ey+2,2,1,P.rd); }
-  },
-  prep(s,t,a){ ground(s,'#1f2a50','#34404f');
-    R(s.x+22,s.y+26,8,56,P.lg); R(s.x+66,s.y+26,8,56,P.lg); R(s.x+18,s.y+20,60,8,P.dk);
-    const ok = (Math.floor(t*3)%2)||!a; R(s.x+44,s.y+22,8,4, a?(ok?P.gr:P.or):P.dg);
-    if(a){ const ly=s.y+30+((Math.sin(t*4)+1)/2)*46; R(s.x+30,ly,36,1,P.gr); R(s.x+30,ly+1,36,1,'#00e43655'); }
-  },
-  context(s,t,a){ ground(s,'#2a2440','#4a3a2c');
-    for(let sh=0;sh<3;sh++){ const y=s.y+18+sh*18; R(s.x+6,y+14,44,3,P.br);
-      for(let b=0;b<8;b++){ const c=[P.rd,P.bl,P.ye,P.gr,P.pk,P.or][Math.floor(hash(sh*9+b)*6)]; R(s.x+7+b*5,y+2+hash(b+sh)*4,4,12-hash(b+sh)*4,c);} }
-    const stack = s.flag.compact ? 3 : 2+Math.floor((t*2)%5);
-    for(let i=0;i<stack;i++) R(s.x+62,s.y+72-i*4,22,3,[P.bl,P.ye,P.rd,P.gr,P.pk][i%5]);
-    if(a && !s.flag.compact){ const p=(t*1.2)%1; R(s.x+30+p*36,s.y+30+p*30-Math.sin(p*Math.PI)*16,5,4,P.ye); }
-    if(s.flag.compact){ const py=s.y+40+((Math.sin(t*6)+1)/2)*16; R(s.x+72,s.y+20,2,py-s.y-20,P.lg); R(s.x+58,py,30,5,P.or); }
-  },
-  infer(s,t,a){ ground(s,'#14203f','#2e2e44');
-    const glow = a ? (Math.sin(t*5)+1)/2 : 0.15, retry = s.flag.retry;
-    R(s.x+28,s.y+66,40,10,P.dk); R(s.x+32,s.y+62,32,4,P.lg); // 底座
-    const cx=s.x+48, cy=s.y+38, col = retry ? P.ye : (glow>0.5? '#7fe0ff':P.bl);
-    for(let i=0;i<14;i++){ const w=i<7? i*2+2 : (14-i)*2; R(cx-w,cy-12+i*2,w*2,2,col);} // 晶体
-    R(cx-2,cy-8,2,6,P.wh);
-    if(a) for(let i=0;i<6;i++){ const p=(t*0.8+i/6)%1; R(cx-16+hash(i)*32,cy-14-p*24,2,2,i%2?P.wh:P.bl);} // token 上升
-    if(a){ g.globalAlpha=glow*0.25; R(cx-24,cy-20,48,40,P.bl); g.globalAlpha=1; }
-  },
-  tools(s,t,a){ ground(s,'#2b1f2e','#4b3426');
-    R(s.x+30,s.y+64,32,6,P.dk); R(s.x+38,s.y+70,16,8,P.dk); R(s.x+26,s.y+62,40,3,P.lg); // 铁砧
-    const up = a ? (Math.sin(t*10)>0) : true;
-    if(up){ R(s.x+60,s.y+40,3,18,P.br); R(s.x+55,s.y+36,14,7,P.lg);} else { R(s.x+52,s.y+56,18,3,P.br); R(s.x+46,s.y+53,8,9,P.lg);}
-    if(a && !up) for(let i=0;i<5;i++) R(s.x+44+hash(i+t|0)*16,s.y+54-hash(i*3+(t*10|0))*10,1,1,P.ye);
-    const gx=s.x+16, gy=s.y+30, ang=a? t*3:0; R(gx-5,gy-5,10,10,P.gy); R(gx-2,gy-2,4,4,P.dk);
-    for(let i=0;i<8;i++){ const an=ang+i*Math.PI/4; R(gx+Math.cos(an)*7-1,gy+Math.sin(an)*7-1,3,3,P.gy);}
-  },
-  output(s,t,a){ ground(s,'#1d3048','#3b4a38');
-    R(s.x+18,s.y+46,40,28,P.lg); R(s.x+18,s.y+46,40,3,P.wh); R(s.x+24,s.y+54,28,4,P.dk); R(s.x+50,s.y+64,4,4,a?P.gr:P.dg);
-    const len = a ? 8+((t*14)%22) : 8; R(s.x+58,s.y+56,len,14,P.wh);
-    for(let i=0;i<len-4;i+=4) R(s.x+60+i,s.y+59,3,1,P.dk), R(s.x+60+i,s.y+63,2,1,P.dk);
-    if(a){ R(s.x+56,s.y+14,34,18,P.wh); R(s.x+60,s.y+32,4,4,P.wh); for(let i=0;i<3;i++) R(s.x+61+i*9,s.y+21,5,3,P.dk); }
-  },
-  persist(s,t,a){ ground(s,'#202a3a','#3a3a46');
-    R(s.x+26,s.y+22,44,56,P.dk); R(s.x+26,s.y+22,44,2,P.lg);
-    for(let i=0;i<4;i++){ const open = a && i===Math.floor(t*1.5)%4 ? 8 : 0; R(s.x+29+open,s.y+26+i*13,38,11,P.gy); R(s.x+44+open,s.y+30+i*13,8,2,P.lg); }
-    if(a){ const p=(t*1.2)%1; R(s.x+4+p*24,s.y+60-p*10,8,8,P.or); R(s.x+6+p*24,s.y+60-p*10,4,2,P.ye); }
-  },
-  next(s,t,a){ ground(s,'#0f1838','#24402e');
-    R(s.x+70,s.y+16,6,6,P.wh); R(s.x+72,s.y+14,6,6,'#0f1838'); // 月亮
-    for(let i=0;i<16;i++){ const w=i*2; R(s.x+22-w/2+16,s.y+44+i*2,w,2,i%4?P.br:'#c76a46'); } // 帐篷
-    R(s.x+36,s.y+60,4,16,'#2a1a10');
-    const f = Math.floor(t*8)%3; R(s.x+64,s.y+72,14,3,P.br);
-    R(s.x+66,s.y+66-f,10,6+f,P.or); R(s.x+68,s.y+64-f,6,5,P.ye); R(s.x+70,s.y+62-f*2,2,3,P.wh);
-  },
-};
-
-/* ================= 会话与小人 ================= */
-const COLORS = [P.rd,P.bl,P.gr,P.or,P.pk,P.ye,'#7fe0ff','#c2f970'];
-const sessions = new Map(); let colorIdx = 0, selected = null;
-function getSession(id, parent){
-  let s = sessions.get(id);
-  if(!s){
-    const par = parent && sessions.get(parent);
-    const st = STAGES[par ? 4 : 7];
-    s = { id, parent: parent||null, color: par ? par.color : COLORS[colorIdx++ % COLORS.length], stage: par?4:7,
-          x: st.ax, y: st.ay, path: [], queue: [], status:'idle', turn:0, step:0, detail:'', alert:0, done:false, born:performance.now() };
-    sessions.set(id, s); renderSessions();
-  }
-  return s;
-}
-// 环形邻接上的最短路径（同距时优先顺行）
-function route(from, to){
-  if(from===to) return [];
-  const fw = (to-from+8)%8, bw = (from-to+8)%8, out=[];
-  if(fw<=bw){ for(let i=1;i<=fw;i++) out.push((from+i)%8); } else { for(let i=1;i<=bw;i++) out.push((from-i+8)%8); }
-  return out;
-}
-function goto(s, stage){
-  const last = s.queue.length ? s.queue[s.queue.length-1] : (s.path.length ? s.path[s.path.length-1] : s.stage);
-  if(last===stage) return;
-  s.queue.push(stage);
-  if(s.queue.length>3) s.queue.splice(0, s.queue.length-2); // 事件太密时跳过中间站
-}
-function stepSprite(s, dt){
-  if(!s.path.length && s.queue.length){
-    const target = s.queue.shift(); const cur = s.path.length? s.path[s.path.length-1] : s.stage;
-    s.path = route(cur, target);
-  }
-  if(s.path.length){
-    const nx = s.path[0], st = STAGES[nx], slot = slotOffset(s, nx);
-    const tx = st.ax + slot, ty = st.ay, dx = tx-s.x, dy = ty-s.y, d = Math.hypot(dx,dy), v = 70*speed*dt;
-    if(d<=v){ s.x=tx; s.y=ty; s.stage=nx; s.path.shift(); } else { s.x+=dx/d*v; s.y+=dy/d*v; }
-    s.walking = true;
-  } else {
-    const st = STAGES[s.stage], tx = st.ax + slotOffset(s, s.stage);
-    s.x += (tx-s.x)*Math.min(1,dt*6); s.walking = false;
-  }
-}
-function slotOffset(s, stage){ // 同一场景多个小人错开站位
-  const here = [...sessions.values()].filter(o=>o.stage===stage && !o.path.length || o===s);
-  const i = here.indexOf(s), n = here.length;
-  return n<=1 ? 0 : (i-(n-1)/2) * Math.min(18, 84/n);
-}
-function drawSprite(s, t){
-  const child = !!s.parent, walking = s.walking, working = !walking && s.status==='running';
-  const bob = working ? (Math.floor(t*6+s.born)%2) : 0;
-  // 以脚底为原点放大 2 倍绘制，小人在 96px 场景里更醒目
-  g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.scale(2,2);
-  const x = -3, y = -(child?7:10)-bob;
-  if(selected===s.id){ R(x-2,y+(child?7:10)+bob,11,1,P.ye); }
-  const legA = walking && Math.floor(t*10)%2;
-  if(child){ // 子代理：小一号，带天线
-    R(x+3,y-3,1,2,P.lg); R(x+2,y-4,3,1,s.color);
-    R(x+1,y,5,2,s.color); R(x+1,y+2,5,2,P.pe); R(x+2,y+3,1,1,P.k); R(x+4,y+3,1,1,P.k);
-    R(x+1,y+4,5,2,P.lg); R(x+1+(legA?1:0),y+6,1,1,P.dk); R(x+5-(legA?1:0),y+6,1,1,P.dk);
-  } else {
-    R(x+1,y,5,1,s.color); R(x,y+1,7,2,s.color); R(x+1,y+3,5,3,P.pe); R(x+2,y+4,1,1,P.k); R(x+4,y+4,1,1,P.k);
-    R(x,y+6,7,3,s.color); R(x+1,y+6,5,1,'#ffffff40');
-    R(x+1+(legA?1:0),y+9,2,1,P.dk); R(x+4-(legA?1:0),y+9,2,1,P.dk);
-  }
-  if(s.alert>0){ const ax=x+2, ay=y-9; R(ax,ay,3,5,P.rd); R(ax+1,ay+1,1,2,P.wh); R(ax+1,ay+4,1,1,P.wh); }
-  else if(s.stage===7 && !walking && s.status==='idle'){ const zt=(t+s.born/1000)%2; R(x+7+zt*3,y-4-zt*5,3,1,P.wh); R(x+9+zt*3,y-3-zt*5,1,1,P.wh); R(x+7+zt*3,y-2-zt*5,3,1,P.wh); }
-  else if(working){ R(x+2,y-4,3,2, Math.floor(t*4)%2?P.ye:P.wh); }
-  g.restore();
-}
-
-/* ================= 事件 → 阶段 映射 ================= */
-// 统一信封：{ sid, parent?, kind, data, t }，kind 为 DSH 原始事件名（session/event 里的 event.type 被展开）
-function stageFor(ev){
-  const k = ev.kind, d = ev.data||{};
-  switch(k){
-    case 'agent/inbox/spliced': return 0;
-    case 'agent/inbox/claimed': case 'turn/start': return 1;
-    case 'agent/pre-step': case 'request/header': case 'compaction/start': case 'compaction/end': return 2;
-    case 'agent/request': case 'llm/stream': case 'llm/retry': return 3;
-    case 'assistant/message': return d.toolCalls>0 ? 3 : 5;
-    case 'tool/call': case 'tool/result': case 'subagent/start': case 'subagent/end': return 4;
-    case 'turn/end': case 'session/flush': return 6;
-    case 'agent/status': return d.status==='idle' ? 7 : null;
-    default: return null;
-  }
-}
-function ingest(ev){
-  const s = getSession(ev.sid, ev.parent), d = ev.data||{}, k = ev.kind;
-  if(k==='turn/start' || k==='agent/inbox/claimed'){ s.turn = d.turn ?? s.turn; s.status='running'; }
-  if(k==='agent/request'){ s.step = d.step ?? s.step; }
-  if(k==='agent/status'){ s.status = d.status; }
-  if(k==='compaction/start') STAGES[2].flag.compact = (STAGES[2].flag.compact||0)+1;
-  if(k==='compaction/end') STAGES[2].flag.compact = Math.max(0,(STAGES[2].flag.compact||0)-1);
-  if(k==='llm/retry'){ STAGES[3].flag.retry = performance.now()+900; s.alert = 0.8; }
-  if(k==='agent/request-error' || (k==='turn/end' && d.reason && d.reason.kind!=='completed')) s.alert = 3;
-  if(k==='subagent/end' && d.child){ const c = sessions.get(d.child); if(c){ c.done = true; } }
-  s.detail = d.summary || d.name || '';
-  const st = stageFor(ev); if(st!==null){ s.logical = st; goto(s, st); }
-  log(ev, s); renderSessions();
-}
-
-/* ================= 模拟器（生成与 DSH 同形的事件） ================= */
-let speed = 1, paused = false, simOn = true, seq = 0;
-const sleep = ms => new Promise(res=>{ let left = ms; const tick=()=>{ if(!simOn) return res(); if(!paused) left -= 50*speed; left<=0 ? res() : setTimeout(tick,50); }; tick(); });
-const pick = a => a[Math.floor(Math.random()*a.length)];
-const PROMPTS = ['帮我修一下登录页报错','把这个函数改成异步','总结一下这篇论文','给仓库加单元测试','解释这段正则','重构 README 结构','查一下 CI 为什么挂了','把配置迁移到 YAML'];
-const TOOLS = ['fs.read','fs.edit','bash','web.search','fs.glob','web.fetch','todo.write'];
-const emit = (sid, kind, data={}, parent) => ingest({ sid, parent, kind, data, t: Date.now() });
-const aborts = new Set();
-
-async function simTurn(sid, turn, parent, depth=0){
-  const prompt = parent ? '子任务：'+pick(['调研 API','跑测试','读日志','比对方案']) : pick(PROMPTS);
-  emit(sid,'agent/inbox/spliced',{summary:prompt},parent); await sleep(1400);
-  emit(sid,'agent/inbox/claimed',{turn},parent); emit(sid,'turn/start',{turn},parent); await sleep(1200);
-  emit(sid,'agent/pre-step',{turn,summary:'拼装 系统提示 + 历史 + 记忆 + 工具定义'},parent); await sleep(900);
-  if(Math.random()<0.18){ emit(sid,'compaction/start',{turn,summary:'上下文超限，压缩历史'},parent); await sleep(2400); emit(sid,'compaction/end',{turn},parent); }
-  emit(sid,'request/header',{summary:'reason: step'},parent); await sleep(700);
-  const steps = 1 + Math.floor(Math.random()*(parent?2:4));
-  for(let step=1; step<=steps; step++){
-    if(aborts.has(sid)) break;
-    emit(sid,'agent/request',{turn,step,summary:`第 ${step} 步请求模型`},parent); await sleep(700);
-    for(let i=0;i<3;i++){ emit(sid,'llm/stream',{summary:`+${20+Math.floor(Math.random()*180)} tokens`},parent); await sleep(500); }
-    if(Math.random()<0.1){ emit(sid,'llm/retry',{summary:'429 限流，退避重试'},parent); await sleep(1500); }
-    const last = step===steps, n = last?0:1+Math.floor(Math.random()*2);
-    emit(sid,'assistant/message',{turn,step,toolCalls:n,summary: last?'最终回复':`请求 ${n} 个工具`},parent); await sleep(600);
-    for(let c=0;c<n;c++){
-      if(aborts.has(sid)) break;
-      const useSub = !parent && depth===0 && Math.random()<0.3;
-      const name = useSub ? 'subagent' : pick(TOOLS);
-      emit(sid,'tool/call',{turn,step,name,summary:name},parent); await sleep(useSub?600:1600);
-      if(useSub){
-        const child = sid+'.'+(++seq).toString(36);
-        emit(sid,'subagent/start',{child,summary:'派出子代理 '+child.split('.').pop()},parent);
-        await simTurn(child, 1, sid, depth+1);
-        emit(sid,'subagent/end',{child,summary:'子代理归来'},parent);
-      }
-      emit(sid,'tool/result',{turn,step,name,summary:name+' ✓'},parent); await sleep(600);
-    }
-  }
-  if(aborts.has(sid)){ aborts.delete(sid); emit(sid,'turn/end',{turn,reason:{kind:'aborted'},summary:'用户中断'},parent); }
-  else { await sleep(1300); emit(sid,'turn/end',{turn,reason:{kind:'completed'}},parent); }
-  await sleep(900); emit(sid,'session/flush',{summary:'写入会话日志 / 记忆 / 用量'},parent); await sleep(1100);
-  emit(sid,'agent/status',{status:'idle'},parent);
-}
-async function simSession(){
-  const sid = 'ses_'+(++seq).toString(36)+Math.random().toString(36).slice(2,5);
-  emit(sid,'session/created',{summary:'新会话'});
-  for(let turn=1; simOn; turn++){
-    await simTurn(sid, turn);
-    await sleep(3000 + Math.random()*5000);
-  }
-}
-
-/* ================= 实时 SSE ================= */
-let es = null;
-function connectSSE(url){
-  if(es) es.close();
-  es = new EventSource(url);
-  es.onmessage = m => { try { const ev = JSON.parse(m.data); if(!paused) ingest(ev); } catch(e){} };
-  es.onerror = () => log({kind:'sse/error',sid:'—',data:{summary:'连接失败或断开，浏览器会自动重连'}}, null, true);
-  es.onopen = () => log({kind:'sse/open',sid:'—',data:{summary:url}}, null);
-}
-
-/* ================= UI ================= */
-const logEl = document.getElementById('log'), sessEl = document.getElementById('sessions');
-function log(ev, s, bad){
-  const row = document.createElement('div');
-  const isBad = bad || ev.kind==='llm/retry' || ev.kind==='agent/request-error' || (ev.kind==='turn/end' && ev.data?.reason?.kind!=='completed');
-  row.className = 'ev'+(isBad?' bad':'');
-  const tm = new Date(ev.t||Date.now()).toTimeString().slice(0,8), id = (ev.sid||'').split('.').pop().slice(-5);
-  row.innerHTML = `<span class="t">${tm}</span><span style="color:${s?s.color:'#888'}">${id}</span><span class="k">${ev.kind}</span>`+
-                  (ev.data?.summary ? `<span class="d">${String(ev.data.summary).replace(/</g,'&lt;')}</span>` : '');
-  logEl.prepend(row); while(logEl.children.length>200) logEl.lastChild.remove();
-}
-function renderSessions(){
-  const list = [...sessions.values()].filter(s=>!s.gone);
-  const ordered = []; list.filter(s=>!s.parent).forEach(p=>{ ordered.push(p); list.filter(c=>c.parent===p.id).forEach(c=>ordered.push(c)); });
-  sessEl.innerHTML = ordered.map(s=>{
-    const b = s.alert>0 ? ['err','异常'] : s.status==='running' ? ['run','运行'] : ['idle','空闲'];
-    return `<div class="sess ${s.parent?'child':''} ${selected===s.id?'sel':''}" data-id="${s.id}">
-      <span class="chip" style="background:${s.color}"></span>
-      <span><b>${s.parent?'↳ 子代理 ':''}${s.id.split('.').pop()}</b> <span class="st">· ${STAGES[s.logical ?? s.stage].name}${s.turn?` · 第${s.turn}轮`:''}${s.step?` 步${s.step}`:''}</span></span>
-      <span class="badge ${b[0]}">${b[1]}</span></div>`;
-  }).join('');
-}
-sessEl.addEventListener('click', e=>{ const el = e.target.closest('.sess'); if(!el) return; selected = selected===el.dataset.id ? null : el.dataset.id; renderSessions(); });
-
-// 场景标签（HTML 覆盖层，保证文字清晰）
-const stageEl = document.getElementById('stage');
-const tags = STAGES.map((s,i)=>{ const el = document.createElement('div'); el.className='tag';
-  el.style.left = (s.ax/W*100)+'%'; el.style.top = ((s.y+2)/H*100)+'%';
-  el.innerHTML = `<b>${i+1}</b>${s.name}`; stageEl.appendChild(el); return el; });
-
-document.getElementById('btnPause').onclick = e=>{ paused=!paused; e.target.textContent = paused?'▶ 继续':'⏸ 暂停'; e.target.classList.toggle('on',paused); };
-document.getElementById('speed').onchange = e=>{ speed = +e.target.value; };
-document.getElementById('btnAdd').onclick = ()=>{ if(simOn) simSession(); };
-document.getElementById('btnAbort').onclick = ()=>{
-  const id = selected || [...sessions.values()].find(s=>s.status==='running' && !s.parent)?.id;
-  if(id){ aborts.add(id); const s=sessions.get(id); if(s) s.alert=1.5; }
-};
-const modeEl = document.getElementById('mode'), urlEl = document.getElementById('sseUrl'), connEl = document.getElementById('btnConnect');
-modeEl.onchange = ()=>{
-  const live = modeEl.value==='sse'; urlEl.hidden = connEl.hidden = !live;
-  document.getElementById('btnAdd').disabled = document.getElementById('btnAbort').disabled = live;
-  simOn = !live; sessions.clear(); renderSessions(); logEl.innerHTML='';
-  if(live){ urlEl.value = urlEl.value || new URLSearchParams(location.search).get('sse') || '/dsh-pixel/events'; }
-  else { if(es){ es.close(); es=null; } boot(); }
-};
-connEl.onclick = ()=> connectSSE(urlEl.value);
-
-/* ================= 主循环 ================= */
-let lastT = performance.now();
-function frame(now){
-  const dt = Math.min(0.05,(now-lastT)/1000); lastT = now; const t = now/1000;
-  if(!paused){
-    sessions.forEach(s=>{ stepSprite(s,dt); if(s.alert>0) s.alert -= dt*speed;
-      if(s.done && !s.path.length && !s.queue.length && s.stage===7){ s.fade = (s.fade||1) - dt*0.8; if(s.fade<=0){ sessions.delete(s.id); renderSessions(); } } });
-  }
-  STAGES.forEach(st=>st.act=0);
-  sessions.forEach(s=>{ if(!s.walking && s.status==='running') STAGES[s.stage].act++; });
-  if(STAGES[3].flag.retry && now>STAGES[3].flag.retry) STAGES[3].flag.retry = 0;
-  R(0,0,W,H,'#0b0e18');
-  // 连接通道
-  R(STAGES[3].ax-3, STAGES[3].y+CELL, 6, 112-CELL, '#c9a46a'); R(STAGES[0].ax-3, STAGES[0].y+CELL, 6, 112-CELL, '#c9a46a');
-  STAGES.forEach((st,i)=>{ SCENES[st.key](st, t, st.act>0 || (i===2 && st.flag.compact)); });
-  // 推理⇄工具 循环箭头
-  const ax = STAGES[3].ax+10, ay0 = STAGES[3].y+CELL+2; R(ax,ay0,2,8,P.ye); R(ax-2,ay0+6,6,1,P.ye); R(ax-1,ay0+7,4,1,P.ye);
-  R(ax-22,ay0,2,8,P.ye); R(ax-24,ay0+1,6,1,P.ye); R(ax-23,ay0,4,1,P.ye);
-  [...sessions.values()].sort((a,b)=>a.y-b.y).forEach(s=>{ g.globalAlpha = s.fade ?? 1; drawSprite(s,t); g.globalAlpha=1; });
-  if(paused){ g.globalAlpha=.35; R(0,0,W,H,'#000'); g.globalAlpha=1; }
-  tags.forEach((el,i)=>el.classList.toggle('live', STAGES[i].act>0));
-  requestAnimationFrame(frame);
-}
-function boot(){ simOn = true; simSession(); setTimeout(simSession, 2500); setTimeout(simSession, 6000); }
-if(new URLSearchParams(location.search).get('sse')){ modeEl.value='sse'; modeEl.onchange(); connectSSE(urlEl.value); } else boot();
-requestAnimationFrame(frame);
-</script>
+<script src="art.js"></script>
+<script src="sim.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
