@@ -1,10 +1,9 @@
 'use strict';
-// 状态机、走廊/梯子/光柱寻路、剧本式模拟器、SSE 接入、8-bit 可选音效
+// 状态机、走廊/梯子/光柱寻路、剧本+彩蛋+梗、橘猫、待审批、耗时统计与战报
 window.PixelSim = (() => {
-  const { STAGES, TOOL_SPOTS, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, spawn } = window.PixelArt;
+  const { STAGES, TOOL_SPOTS, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, spawn, firework } = window.PixelArt;
   const COLORS = [P.rd, P.bl, P.gr, P.or, P.pk, P.ye, '#5eead4', '#b8f26b'];
 
-  // 8-bit 极简合成音效（默认关闭）
   const sfx = {
     on: false, ctx: null,
     tone(freq, dur = 0.06, type = 'square', vol = 0.04, slide = 0) {
@@ -24,12 +23,27 @@ window.PixelSim = (() => {
       if (k === 'tool') this.tone(420, 0.05, 'triangle', 0.05, 620);
       else if (k === 'portal') this.tone(300, 0.14, 'sine', 0.05, 880);
       else if (k === 'compact') this.tone(180, 0.14, 'sawtooth', 0.04, 90);
-      else if (k === 'done') { this.tone(523, 0.07); setTimeout(() => this.tone(659, 0.09), 70); }
+      else if (k === 'done') { this.tone(523, 0.07); setTimeout(() => this.tone(659, 0.09), 70); setTimeout(() => this.tone(784, 0.1), 150); }
       else if (k === 'alert') this.tone(240, 0.12, 'sawtooth', 0.06, 150);
+      else if (k === 'wait') { this.tone(587, 0.07, 'triangle', 0.05); setTimeout(() => this.tone(440, 0.1, 'triangle', 0.05), 90); }
+      else if (k === 'meow') this.tone(620, 0.12, 'sine', 0.05, 860);
+      else if (k === 'quack') this.tone(340, 0.09, 'sawtooth', 0.04, 260);
+      else if (k === 'poke') this.tone(520, 0.05, 'square', 0.04, 680);
     },
   };
 
-  // 具象化研发剧本：让每个会话一看就懂在干什么
+  // 程序员 & AI 圈真实梗（随状态触发，不乱刷屏）
+  const QUIPS = {
+    loop: ['🌀 改一行，挂三个', '🌀 再试最后一次…', '🌀 先加个 console.log', '🌀 在我机器上能跑'],
+    retry: ['🔧 敲两下就好了', '⚡ 429 排队喝茶中', '🔧 拍拍反应堆…'],
+    compact: ['🗜 忘掉不重要的事…', '🗜 把 80k 压成金豆'],
+    abort: ['🛑 好好好我停了！', '🛑 收到，紧急刹车！'],
+    poke: ['👀 干嘛？在写了！', '🫡 马上好别催', '☕ 别戳，书要掉了', '🧠 别打断我思路'],
+    done: ['🎉 LGTM! 收工', '🎉 全绿通过！', '🎉 下班烤棉花糖'],
+    wait: ['✋ 等人类点允许…', '⏳ 人类还在吗？'],
+  };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
   const SCENARIOS = [
     { task: '修 OAuth 登录 500', steps: [
       ['fs.read', 'src/auth.ts'], ['fs.read', 'src/callback.ts'],
@@ -61,10 +75,56 @@ window.PixelSim = (() => {
     ['检索历史提交', [['bash', 'git log -n 10'], ['fs.read', 'CHANGELOG.md']]],
   ];
 
+  // 常驻像素橘猫（纯吉祥物，不计入会话数）
+  const cat = {
+    x: STAGES[7].x + 90, y: WALK_BOT + 2, tx: STAGES[7].x + 90,
+    dir: 1, state: 'nap', timer: 4, hearts: 0, msg: '', msgT: 0,
+  };
+  function updateCat(dt) {
+    if (cat.hearts > 0) cat.hearts = Math.max(0, cat.hearts - dt);
+    if (cat.msgT > 0) { cat.msgT -= dt; if (cat.msgT <= 0) cat.msg = ''; }
+    if (cat.state === 'walk') {
+      const dx = cat.tx - cat.x, v = 28 * dt;
+      if (Math.abs(dx) <= v) {
+        cat.x = cat.tx;
+        cat.state = Math.random() < 0.5 ? 'nap' : 'sit';
+        cat.timer = 4 + Math.random() * 6;
+      } else {
+        cat.dir = dx > 0 ? 1 : -1; cat.x += Math.sign(dx) * v;
+      }
+    } else {
+      cat.timer -= dt;
+      if (cat.timer <= 0) {
+        // 偶尔瞬移到二楼键盘上「猫踩键盘」，或者在一楼溜达
+        if (Math.random() < 0.24 && cat.y > 200) {
+          cat.y = STAGES[0].y + 98; cat.x = STAGES[0].x + 116; cat.tx = cat.x;
+          cat.state = 'sit'; cat.timer = 6; cat.msg = '🐾 猫踩键盘了!'; cat.msgT = 3.2;
+        } else {
+          cat.y = WALK_BOT + 2;
+          cat.tx = STAGES[7].x + 52 + Math.random() * 340;
+          cat.state = 'walk';
+        }
+      }
+    }
+  }
+
+  // 今日统计（支撑像素战报）
+  const stats = {
+    turns: 0, tokens: 0, savedTokens: 0, subagents: 0, compactions: 0,
+    retries: 0, approvals: 0, catPets: 0, tools: {}, startedAt: Date.now(),
+  };
+  function resetStats() {
+    Object.assign(stats, { turns: 0, tokens: 0, savedTokens: 0, subagents: 0, compactions: 0,
+      retries: 0, approvals: 0, catPets: 0, tools: {}, startedAt: Date.now() });
+  }
+
   const sessions = new Map();
   let seq = 0, topNum = 0, colorIdx = 0, speed = 1, paused = false, simOn = true;
   let onLog = () => {}, onChange = () => {};
-  const flags = { abort: new Set(), compact: new Set(), subagent: new Set(), retry: new Set() };
+  const flags = { abort: new Set(), compact: new Set(), subagent: new Set(), retry: new Set(), approval: new Set() };
+  const approvalResolvers = new Map();
+
+  function flashQuip(s, text, sec = 2.2) { s.quip = text; s.quipT = sec; }
 
   function getSession(id, parent) {
     let s = sessions.get(id);
@@ -82,12 +142,15 @@ window.PixelSim = (() => {
         style: ci % 6,
         stage: startStage, logical: startStage,
         x: par ? STAGES[4].x + 50 : st.ax, y: st.ay,
-        dir: 1, mode: 'walk', walking: false,
-        wp: [], // 精确路径点 [{x, y, mode, stage?}]
+        dir: 1, mode: 'walk', walking: false, wp: [],
         status: par ? 'running' : 'idle',
-        turn: 0, step: 0, tokens: 0,
+        turn: 0, step: 0, loopSteps: 0, tokens: 0,
+        ctxPct: par ? 16 : 22 + Math.floor(Math.random() * 18),
+        timeBy: { infer: 0, tools: 0, compact: 0, wait: 0, other: 0 },
+        waitingFor: null, returning: false,
         task: par ? '执行子任务' : '等待任务',
         activity: par ? '🤖 启动中' : '☕ 待机',
+        quip: '', quipT: 0, hop: 0,
         tool: '', toolTarget: '',
         toolsUsed: {}, history: [], trail: [],
         alert: 0, done: false, fade: 1, born: performance.now(),
@@ -98,40 +161,28 @@ window.PixelSim = (() => {
     return s;
   }
 
-  // 把房间跳转转成沿走廊 + 木梯/光柱的真实路点（绝不斜穿墙壁）
   function buildWaypoints(fromStage, toStage, targetX) {
-    if (fromStage === toStage) {
-      return [{ x: targetX, y: STAGES[toStage].ay, mode: 'walk', stage: toStage }];
-    }
+    if (fromStage === toStage) return [{ x: targetX, y: STAGES[toStage].ay, mode: 'walk', stage: toStage }];
     const fw = (toStage - fromStage + 8) % 8, bw = (fromStage - toStage + 8) % 8;
-    const stepDir = fw <= bw ? 1 : -1;
-    const hops = Math.min(fw, bw);
-    const pts = [];
+    const stepDir = fw <= bw ? 1 : -1, hops = Math.min(fw, bw), pts = [];
     let cur = fromStage;
     for (let i = 0; i < hops; i++) {
       const nxt = (cur + stepDir + 8) % 8;
       if (cur === 3 && nxt === 4) {
-        pts.push({ x: X_TUBE, y: WALK_TOP, mode: 'walk' });
-        pts.push({ x: X_TUBE, y: WALK_BOT, mode: 'tube', stage: 4 });
+        pts.push({ x: X_TUBE, y: WALK_TOP, mode: 'walk' }, { x: X_TUBE, y: WALK_BOT, mode: 'tube', stage: 4 });
       } else if (cur === 4 && nxt === 3) {
-        pts.push({ x: X_TUBE, y: WALK_BOT, mode: 'walk' });
-        pts.push({ x: X_TUBE, y: WALK_TOP, mode: 'tube', stage: 3 });
+        pts.push({ x: X_TUBE, y: WALK_BOT, mode: 'walk' }, { x: X_TUBE, y: WALK_TOP, mode: 'tube', stage: 3 });
       } else if (cur === 7 && nxt === 0) {
-        pts.push({ x: X_LADDER, y: WALK_BOT, mode: 'walk' });
-        pts.push({ x: X_LADDER, y: WALK_TOP, mode: 'climb', stage: 0 });
+        pts.push({ x: X_LADDER, y: WALK_BOT, mode: 'walk' }, { x: X_LADDER, y: WALK_TOP, mode: 'climb', stage: 0 });
       } else if (cur === 0 && nxt === 7) {
-        pts.push({ x: X_LADDER, y: WALK_TOP, mode: 'walk' });
-        pts.push({ x: X_LADDER, y: WALK_BOT, mode: 'climb', stage: 7 });
+        pts.push({ x: X_LADDER, y: WALK_TOP, mode: 'walk' }, { x: X_LADDER, y: WALK_BOT, mode: 'climb', stage: 7 });
       } else {
-        const isLast = i === hops - 1;
-        pts.push({ x: isLast ? targetX : STAGES[nxt].ax, y: STAGES[nxt].ay, mode: 'walk', stage: nxt });
+        pts.push({ x: i === hops - 1 ? targetX : STAGES[nxt].ax, y: STAGES[nxt].ay, mode: 'walk', stage: nxt });
       }
       cur = nxt;
     }
     const last = pts[pts.length - 1];
-    if (!last || Math.abs(last.x - targetX) > 2) {
-      pts.push({ x: targetX, y: STAGES[toStage].ay, mode: 'walk', stage: toStage });
-    }
+    if (!last || Math.abs(last.x - targetX) > 2) pts.push({ x: targetX, y: STAGES[toStage].ay, mode: 'walk', stage: toStage });
     return pts;
   }
 
@@ -143,7 +194,6 @@ window.PixelSim = (() => {
       const off = n <= 1 ? 0 : (idx - (n - 1) / 2) * 16;
       return Math.max(st.x + 14, Math.min(st.x + 114, st.x + TOOL_SPOTS[s.tool].dx + off));
     }
-    // 同房多小人左右错开（右列房间避开能量电梯）
     const maxR = (stage === 3 || stage === 4) ? st.x + 114 : st.x + st.w - 22;
     const minL = (stage === 0 || stage === 7) ? st.x + 48 : st.x + 22;
     const peers = [...sessions.values()].filter(o => o.logical === stage);
@@ -156,19 +206,15 @@ window.PixelSim = (() => {
     s.logical = stage;
     const from = s.wp.length ? (s.wp[s.wp.length - 1].stage ?? s.stage) : s.stage;
     const tx = targetXFor(s, stage);
-    const add = buildWaypoints(from, stage, tx);
-    // 事件非常密时压缩中间队列，直接从当前位置转向新目标
     if (s.wp.length > 4) s.wp = buildWaypoints(s.stage, stage, tx);
-    else s.wp.push(...add);
+    else s.wp.push(...buildWaypoints(from, stage, tx));
   }
 
   function pushHist(s, text, stage) {
-    const tm = new Date().toTimeString().slice(0, 8);
-    s.history.unshift({ tm, text, stage });
+    s.history.unshift({ tm: new Date().toTimeString().slice(0, 8), text, stage });
     if (s.history.length > 10) s.history.pop();
   }
 
-  // ==================== DSH 原始事件 → 阶段 & 活态文案 ====================
   function stageFor(ev) {
     const k = ev.kind, d = ev.data || {};
     switch (k) {
@@ -177,7 +223,7 @@ window.PixelSim = (() => {
       case 'agent/pre-step': case 'request/header': case 'compaction/start': case 'compaction/end': return 2;
       case 'agent/request': case 'llm/stream': case 'llm/retry': return 3;
       case 'assistant/message': return d.toolCalls > 0 ? 3 : 5;
-      case 'tool/call': case 'tool/result': case 'subagent/start': case 'subagent/end': return 4;
+      case 'tool/call': case 'tool/result': case 'subagent/start': case 'subagent/end': case 'approval/wait': return 4;
       case 'turn/end': case 'session/flush': return 6;
       case 'agent/status': return d.status === 'idle' ? 7 : null;
       default: return null;
@@ -187,9 +233,8 @@ window.PixelSim = (() => {
   function ingest(ev) {
     const s = getSession(ev.sid, ev.parent), d = ev.data || {}, k = ev.kind;
     if (k === 'agent/inbox/spliced') {
-      if (d.task) s.task = d.task;
-      else if (d.summary) s.task = d.summary;
-      s.status = 'running'; s.tool = '';
+      if (d.task || d.summary) s.task = d.task || d.summary;
+      s.status = 'running'; s.tool = ''; s.waitingFor = null; s.loopSteps = 0;
       s.activity = `💬 ${s.task}`;
       pushHist(s, `收到：${s.task}`, 0);
     } else if (k === 'turn/start' || k === 'agent/inbox/claimed') {
@@ -197,29 +242,46 @@ window.PixelSim = (() => {
       s.activity = `🛂 预处理 · 第${s.turn}轮`;
       if (k === 'turn/start') pushHist(s, `开启第 ${s.turn} 轮`, 1);
     } else if (k === 'agent/pre-step') {
-      s.activity = '📚 拼装上下文';
+      s.ctxPct = Math.min(96, s.ctxPct + 6);
+      s.activity = s.ctxPct > 75 ? '💦 记忆快溢出了' : `📚 装填上下文 ${s.ctxPct}%`;
     } else if (k === 'compaction/start') {
       STAGES[2].flag.compact = (STAGES[2].flag.compact || 0) + 1;
-      s.activity = '🗜 压缩上下文!'; sfx.play('compact');
-      pushHist(s, d.summary || '上下文超限，启动压缩', 2);
+      stats.compactions++;
+      s.activity = pick(QUIPS.compact); sfx.play('compact');
+      pushHist(s, d.summary || '上下文超限，液压机压缩', 2);
     } else if (k === 'compaction/end') {
       STAGES[2].flag.compact = Math.max(0, (STAGES[2].flag.compact || 0) - 1);
-      s.activity = '✨ 压缩完成';
+      const saved = Math.max(12000, Math.round((s.ctxPct - 22) * 800));
+      stats.savedTokens += saved;
+      s.ctxPct = 22; s.activity = '✨ 压成金书！';
     } else if (k === 'agent/request') {
       s.step = d.step ?? s.step; s.tool = '';
-      s.activity = `🧠 推理 · 步${s.step}`;
+      if (s.step >= 3) { s.loopSteps = s.step - 1; }
+      s.activity = s.loopSteps >= 3 ? pick(QUIPS.loop) : `🧠 推理 · 步${s.step}`;
     } else if (k === 'llm/stream') {
-      const add = d.tokens || 0; s.tokens += add;
-      s.activity = `🧠 生成中 +${add || 90}tok`;
+      const add = d.tokens || 90; s.tokens += add; stats.tokens += add;
+      s.ctxPct = Math.min(96, s.ctxPct + 2);
+      s.activity = `🧠 生成中 +${add}tok`;
     } else if (k === 'llm/retry') {
-      STAGES[3].flag.retry = performance.now() + 1800;
-      s.alert = 1.6; s.activity = '⚡ 限流重试中'; sfx.play('alert');
-      pushHist(s, d.summary || '模型限流，退避重试', 3);
+      STAGES[3].flag.retry = performance.now() + 2000;
+      stats.retries++; s.alert = 1.8;
+      s.activity = pick(QUIPS.retry); sfx.play('alert');
+      pushHist(s, d.summary || '限流 429，举扳手抢修', 3);
     } else if (k === 'assistant/message') {
-      s.activity = d.toolCalls > 0 ? `💡 决定调 ${d.toolCalls} 个工具` : '🖨 排版最终回复';
+      s.activity = d.toolCalls > 0 ? `💡 调 ${d.toolCalls} 个工具` : '🖨 排版最终回复';
+    } else if (k === 'approval/wait') {
+      s.waitingFor = d.kind || 'approval'; stats.approvals++;
+      s.activity = `✋ 等批示: ${d.target || '敏感命令'}`;
+      flashQuip(s, pick(QUIPS.wait), 2.5); sfx.play('wait');
+      pushHist(s, `✋ 等待人类批准：${d.target || ''}`, 4);
+    } else if (k === 'approval/resolved') {
+      s.waitingFor = null; s.hop = 0.6;
+      flashQuip(s, '🫡 收到批示，开干！', 1.6); sfx.play('poke');
     } else if (k === 'tool/call') {
       s.tool = d.name || 'bash'; s.toolTarget = d.target || d.summary || s.tool;
       s.toolsUsed[s.tool] = (s.toolsUsed[s.tool] || 0) + 1;
+      stats.tools[s.tool] = (stats.tools[s.tool] || 0) + 1;
+      s.ctxPct = Math.min(96, s.ctxPct + 4);
       const meta = TOOL_SPOTS[s.tool] || { icon: '🔧', verb: s.tool };
       s.activity = `${meta.icon} ${meta.verb} ${d.target || ''}`.trim();
       sfx.play(s.tool === 'subagent' ? 'portal' : 'tool');
@@ -227,28 +289,47 @@ window.PixelSim = (() => {
     } else if (k === 'tool/result') {
       s.activity = `✓ ${d.target || d.name || '工具'} 完成`;
     } else if (k === 'subagent/start') {
-      s.tool = 'subagent'; s.activity = '🤖 派子代理出动';
+      stats.subagents++; s.tool = 'subagent'; s.activity = '🤖 派子代理出动';
       sfx.play('portal');
-      spawn(STAGES[4].x + 58, WALK_BOT - 24, 0, -25, P.cy, 0.8, 3);
+      spawn(STAGES[4].x + 50, WALK_BOT - 24, 0, -25, P.cy, 0.8, 3);
     } else if (k === 'subagent/end') {
-      s.activity = '📦 回收子代理结果';
-      if (d.child) { const c = sessions.get(d.child); if (c) c.done = true; }
+      s.activity = '📦 回收子代理包裹';
+      if (d.child) {
+        const c = sessions.get(d.child);
+        if (c) { c.returning = true; c.wp = []; c.activity = '📦 送快递给老板!'; }
+      }
     } else if (k === 'turn/end') {
+      s.waitingFor = null;
       const ok = !d.reason || d.reason.kind === 'completed';
-      if (!ok) { s.alert = 3; s.activity = '✋ 已中断'; sfx.play('alert'); pushHist(s, `轮次中断 (${d.reason.kind})`, 6); }
-      else { s.activity = '💾 写入档案'; sfx.play('done'); pushHist(s, `第 ${s.turn} 轮完成`, 6); }
+      if (!s.parent && ok) stats.turns++;
+      if (!ok) {
+        s.alert = 3; s.hop = 0.7; s.activity = pick(QUIPS.abort); sfx.play('alert');
+        pushHist(s, `轮次中断 (${d.reason.kind})`, 6);
+      } else {
+        s.activity = '💾 写入档案'; sfx.play('done');
+        pushHist(s, `第 ${s.turn} 轮完成`, 6);
+      }
     } else if (k === 'session/flush') {
       s.activity = `💾 落盘 · ${(s.tokens / 1000).toFixed(1)}k`;
     } else if (k === 'agent/status') {
       s.status = d.status;
-      if (d.status === 'idle') { s.tool = ''; s.activity = '☕ 待机 · 等追问'; }
+      if (d.status === 'idle') {
+        s.tool = ''; s.loopSteps = 0;
+        if (!s.parent && s.step >= 3) {
+          firework(STAGES[7].x + 76, STAGES[7].y + 46);
+          flashQuip(s, pick(QUIPS.done), 2.8);
+        }
+        s.activity = s.style % 2 ? '🍡 营地烤棉花糖' : '☕ 待机喝咖啡';
+      }
     } else if (k === 'agent/request-error') {
       s.alert = 3; s.activity = '❌ 请求失败'; sfx.play('alert');
       pushHist(s, d.summary || '请求异常', 3);
     }
 
-    const st = stageFor(ev);
-    if (st !== null) moveTo(s, st);
+    if (!s.returning) {
+      const st = stageFor(ev);
+      if (st !== null) moveTo(s, st);
+    }
     onLog(ev, s);
     onChange();
   }
@@ -256,8 +337,37 @@ window.PixelSim = (() => {
   function tick(dt, now) {
     if (STAGES[3].flag.retry && now > STAGES[3].flag.retry) STAGES[3].flag.retry = 0;
     if (paused) return;
+    updateCat(dt * Math.min(2, speed));
+    const ms = dt * 1000 * speed;
+
     sessions.forEach(s => {
       if (s.alert > 0) s.alert = Math.max(0, s.alert - dt * speed);
+      if (s.hop > 0) s.hop = Math.max(0, s.hop - dt * 2.2);
+      if (s.quipT > 0) { s.quipT -= dt; if (s.quipT <= 0) s.quip = ''; }
+
+      // 累计真实耗时分布（给聚焦检查器的耗时条）
+      if (s.status === 'running') {
+        if (s.waitingFor) s.timeBy.wait += ms;
+        else if (s.stage === 2 && STAGES[2].flag.compact > 0) s.timeBy.compact += ms;
+        else if (s.stage === 3) s.timeBy.infer += ms;
+        else if (s.stage === 4) s.timeBy.tools += ms;
+        else s.timeBy.other += ms;
+      }
+
+      // 子代理返程送快递：直线飞回父会话身边！
+      if (s.returning && s.parent) {
+        const par = sessions.get(s.parent);
+        if (!par) { sessions.delete(s.id); onChange(); return; }
+        const dx = par.x - s.x, dy = (par.y - 12) - s.y, d = Math.hypot(dx, dy), v = 185 * speed * dt;
+        if (d <= v + 4) {
+          for (let i = 0; i < 10; i++) spawn(par.x, par.y - 14, (Math.random() - 0.5) * 60, -25 - Math.random() * 25, P.ye, 0.7, 2, 40);
+          par.hop = 0.5; flashQuip(par, '👍 收到包裹！', 1.8);
+          sessions.delete(s.id); onChange(); return;
+        }
+        s.x += dx / d * v; s.y += dy / d * v; s.walking = true;
+        return;
+      }
+
       if (s.wp.length) {
         const w = s.wp[0], dx = w.x - s.x, dy = w.y - s.y, d = Math.hypot(dx, dy);
         const v = (w.mode === 'tube' ? 210 : w.mode === 'climb' ? 115 : 135) * speed * dt;
@@ -276,10 +386,6 @@ window.PixelSim = (() => {
         const tx = targetXFor(s, s.stage);
         s.x += (tx - s.x) * Math.min(1, dt * 6);
       }
-      if (s.done && !s.wp.length && s.stage === 7) {
-        s.fade -= dt * 0.9;
-        if (s.fade <= 0) { sessions.delete(s.id); onChange(); }
-      }
     });
   }
 
@@ -289,21 +395,34 @@ window.PixelSim = (() => {
     const step = () => { if (!simOn) return res(); if (!paused) left -= 50 * speed; left <= 0 ? res() : setTimeout(step, 50); };
     step();
   });
-  const pick = a => a[Math.floor(Math.random() * a.length)];
   const emit = (sid, kind, data = {}, parent) => ingest({ sid, parent, kind, data, t: Date.now() });
+
+  function waitForApproval(sid, target) {
+    return new Promise(res => {
+      emit(sid, 'approval/wait', { kind: 'approval', target, summary: `等待批准：${target}` });
+      let done = false;
+      const finish = () => {
+        if (done) return; done = true; approvalResolvers.delete(sid);
+        emit(sid, 'approval/resolved', { target, summary: '人类已批准' }); res();
+      };
+      approvalResolvers.set(sid, finish);
+      sleep(8500).then(finish); // 演示模式 8.5s 自动通过，避免无人操作卡死
+    });
+  }
 
   async function simTurn(sid, turn, parent, customScen) {
     const scen = customScen || pick(SCENARIOS);
     emit(sid, 'agent/inbox/spliced', { task: scen.task, summary: scen.task }, parent); await sleep(1500);
     emit(sid, 'agent/inbox/claimed', { turn }, parent);
-    emit(sid, 'turn/start', { turn }, parent); await sleep(1300);
+    emit(sid, 'turn/start', { turn }, parent); await sleep(1200);
 
     emit(sid, 'agent/pre-step', { turn, summary: '系统提示 + 历史 + 工具定义' }, parent); await sleep(900);
-    if (flags.compact.delete(sid) || (!parent && Math.random() < 0.22)) {
+    const cur = sessions.get(sid);
+    if (flags.compact.delete(sid) || (!parent && ((cur && cur.ctxPct > 78) || Math.random() < 0.18))) {
       emit(sid, 'compaction/start', { turn, summary: '历史 78k → 16k tokens' }, parent); await sleep(2400);
       emit(sid, 'compaction/end', { turn, summary: '压缩完成' }, parent);
     }
-    emit(sid, 'request/header', { summary: 'reason: step' }, parent); await sleep(700);
+    emit(sid, 'request/header', { summary: 'reason: step' }, parent); await sleep(650);
 
     const steps = scen.steps.slice();
     for (let i = 0; i <= steps.length; i++) {
@@ -312,13 +431,11 @@ window.PixelSim = (() => {
       emit(sid, 'agent/request', { turn, step: stepNo, summary: `第 ${stepNo} 步推理` }, parent); await sleep(800);
       for (let k = 0; k < 2; k++) {
         emit(sid, 'llm/stream', { tokens: 60 + Math.floor(Math.random() * 190), summary: '流式输出 tokens' }, parent);
-        await sleep(600);
+        await sleep(580);
       }
       if (flags.retry.delete(sid) || Math.random() < 0.08) {
-        emit(sid, 'llm/retry', { summary: 'HTTP 429 限流，退避 1.5s 重试' }, parent); await sleep(1700);
+        emit(sid, 'llm/retry', { summary: 'HTTP 429 限流，退避重试' }, parent); await sleep(1800);
       }
-
-      // 支持用户随时手动给选中会话塞入「压缩」或「派子代理」体验
       if (!parent && flags.compact.delete(sid)) {
         emit(sid, 'compaction/start', { turn, summary: '手动触发上下文压缩' }, parent); await sleep(2200);
         emit(sid, 'compaction/end', { turn }, parent);
@@ -328,34 +445,40 @@ window.PixelSim = (() => {
       const isFinal = i === steps.length;
       emit(sid, 'assistant/message', { turn, step: stepNo, toolCalls: isFinal ? 0 : 1,
         summary: isFinal ? '输出最终答复' : `调用 ${steps[i][0]}` }, parent);
-      await sleep(700);
+      await sleep(650);
       if (isFinal) break;
 
       const [tool, target] = steps[i];
+      if (!parent && (flags.approval.delete(sid) || (tool === 'bash' && Math.random() < 0.22))) {
+        await waitForApproval(sid, `${tool}: ${target}`);
+        if (flags.abort.has(sid)) break;
+      }
       emit(sid, 'tool/call', { turn, step: stepNo, name: tool, target, summary: `${tool} ${target}` }, parent);
       if (tool === 'subagent') {
-        await sleep(700);
+        await sleep(650);
         const childId = `${sid}.sub${++seq}`;
         const [subTask, subSteps] = pick(SUB_TASKS);
         emit(sid, 'subagent/start', { child: childId, summary: `派出子代理：${subTask}` }, parent);
         await simTurn(childId, 1, sid, { task: subTask, steps: subSteps });
-        emit(sid, 'subagent/end', { child: childId, summary: '子代理带回结果' }, parent);
+        emit(sid, 'subagent/end', { child: childId, summary: '子代理带回包裹' }, parent);
+        await sleep(1100); // 给包裹飞回留一点时间
       } else {
-        await sleep(1700);
+        await sleep(1650);
       }
       if (flags.abort.has(sid)) break;
       emit(sid, 'tool/result', { turn, step: stepNo, name: tool, target, summary: `${target} ✓` }, parent);
-      await sleep(700);
+      await sleep(650);
     }
 
+    if (parent) return; // 子代理走完直接返程送快递，不去营地
     if (flags.abort.delete(sid)) {
       emit(sid, 'turn/end', { turn, reason: { kind: 'aborted' }, summary: '用户中断' }, parent);
     } else {
-      await sleep(1400);
+      await sleep(1300);
       emit(sid, 'turn/end', { turn, reason: { kind: 'completed' }, summary: '本轮完成' }, parent);
     }
-    await sleep(900);
-    emit(sid, 'session/flush', { summary: '会话日志 & 记忆落盘' }, parent); await sleep(1000);
+    await sleep(850);
+    emit(sid, 'session/flush', { summary: '会话日志 & 记忆落盘' }, parent); await sleep(950);
     emit(sid, 'agent/status', { status: 'idle', summary: '进入待机' }, parent);
   }
 
@@ -381,23 +504,50 @@ window.PixelSim = (() => {
   }
   function closeSSE() { if (es) { es.close(); es = null; } }
 
+  // 趣味互动 API
+  function petCat() {
+    stats.catPets++; cat.hearts = 1.4; cat.state = 'sit'; cat.timer = 4;
+    cat.msg = pick(['♥ 呼噜呼噜~', '♥ 喵！再撸一下', '🐾 别看代码了撸我']); cat.msgT = 2.2;
+    sfx.play('meow');
+  }
+  function quackDuck() {
+    sfx.play('quack');
+    const d = window.PixelArt.HOTSPOTS.duck;
+    spawn(d.x + 6, d.y, 0, -24, P.ye, 0.7, 2);
+  }
+  function approveSession(sid) {
+    const fn = approvalResolvers.get(sid);
+    if (fn) { fn(); return true; }
+    const s = sessions.get(sid);
+    if (s && s.waitingFor) { ingest({ sid, kind: 'approval/resolved', data: {}, t: Date.now() }); return true; }
+    return false;
+  }
+  function pokeSprite(sid) {
+    const s = sessions.get(sid); if (!s) return;
+    if (s.waitingFor) { approveSession(sid); return; }
+    s.hop = 0.6; sfx.play('poke');
+    flashQuip(s, pick(QUIPS.poke), 2.0);
+  }
+
   return {
-    sessions, sfx,
+    sessions, cat, stats, sfx,
     setHandlers(logFn, changeFn) { onLog = logFn; onChange = changeFn; },
     setSpeed(v) { speed = v; },
     setPaused(v) { paused = v; },
     isPaused: () => paused,
-    setSimMode(on) { simOn = on; if (on) closeSSE(); sessions.clear(); seq = 0; topNum = 0; onChange(); },
+    setSimMode(on) { simOn = on; if (on) closeSSE(); sessions.clear(); approvalResolvers.clear(); seq = 0; topNum = 0; resetStats(); onChange(); },
     startDemo() { simOn = true; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 1800); setTimeout(() => simOn && spawnSimSession(4), 4200); },
     addSession: () => simOn && spawnSimSession(),
     trigger(type, sid) {
       const target = sid && sessions.has(sid) ? sid : [...sessions.values()].find(s => !s.parent && s.status === 'running')?.id;
       if (!target) return null;
-      flags[type]?.add(target);
+      if (type === 'approval' && !approvalResolvers.has(target)) { flags.approval.add(target); }
+      else { flags[type]?.add(target); }
       const s = sessions.get(target);
       if (type === 'abort' && s) s.alert = 1.5;
       return target;
     },
+    petCat, quackDuck, approveSession, pokeSprite,
     connectSSE, ingest, tick,
   };
 })();
