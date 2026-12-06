@@ -1,5 +1,5 @@
 'use strict';
-// 界面交互：点/双击小人、撸猫/加柴/流星/橡皮鸭彩蛋、头顶实时气泡、聚焦检查器（水位+耗时条）、战报弹窗、迷你模式
+// 界面交互：主题切换、点/双击小人、等审批/等提问/卡死处理、死循环预警、一键跳转、迷你提醒条、今日战报
 (() => {
   const Art = window.PixelArt, Sim = window.PixelSim;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -7,36 +7,52 @@
   const stageEl = document.getElementById('stage');
   const bubLayer = document.getElementById('bubbles');
   const hintEl = document.getElementById('roomHint');
+  const miniAlertEl = document.getElementById('miniAlert');
   const inspEl = document.getElementById('inspector');
   const sessEl = document.getElementById('sessions');
   const logEl = document.getElementById('log');
   const modal = document.getElementById('reportModal');
   const reportBody = document.getElementById('reportBody');
 
-  let selectedId = null, hoveredId = null, showAllBubbles = true;
+  let selectedId = null, hoveredId = null, showAllBubbles = true, lastRoomIdx = 4;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
   const inBox = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
-  // 8 个房间顶部铭牌
+  // 8 个房间顶部铭牌（随主题动态刷新场景名）
   const roomTags = Art.STAGES.map((st, i) => {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'tag';
     el.style.left = ((st.x + st.w / 2) / Art.W * 100) + '%';
     el.style.top = ((st.y + 4) / Art.H * 100) + '%';
-    el.innerHTML = `<b>${i + 1}</b>${st.name}<span>·${st.place}</span>`;
     el.onclick = () => showRoomHint(i);
     el.onmouseenter = () => showRoomHint(i);
     stageEl.appendChild(el);
     return el;
   });
+  function refreshRoomTags() {
+    Art.STAGES.forEach((st, i) => { roomTags[i].innerHTML = `<b>${i + 1}</b>${st.name}<span>·${st.place}</span>`; });
+  }
 
   function showRoomHint(idx) {
+    lastRoomIdx = idx;
     const st = Art.STAGES[idx];
     const workers = [...Sim.sessions.values()].filter(s => s.stage === idx);
     const who = workers.length ? workers.map(s => `${s.label}(${s.quip || s.activity})`).join('、') : '暂无会话';
     hintEl.innerHTML = `<b>${idx + 1}. ${st.name}（${st.place}）</b>${esc(st.desc)} <span class="who">当前：${esc(who)}</span>`;
   }
-  showRoomHint(4);
+
+  // 4 套完整像素世界主题切换（联动画布 + 外壳样式 + 房间名 + 本地记忆）
+  const themeSel = document.getElementById('themeSel');
+  function applyTheme(id) {
+    const th = Art.setTheme(id);
+    document.body.dataset.theme = th.id;
+    themeSel.value = th.id;
+    refreshRoomTags();
+    showRoomHint(lastRoomIdx);
+    renderPanels();
+    try { localStorage.setItem('dsh_pixel_theme', th.id); } catch (_) {}
+  }
+  themeSel.onchange = e => applyTheme(e.target.value);
 
   function ensureSelected() {
     if (selectedId && Sim.sessions.has(selectedId)) return;
@@ -72,9 +88,9 @@
     const hit = hitSprite(p.x, p.y);
     if (hit) { selectedId = hit.id; renderPanels(); return; }
     if (inBox(p, Art.HOTSPOTS.board)) { openReport(); return; }
-    if (inBox(p, Art.HOTSPOTS.duck)) { Sim.quackDuck(); hintEl.innerHTML = '<b>🦆 橡皮鸭调试法</b>嘎！把你遇到的 Bug 一行行讲给鸭子听，讲完就懂了。'; return; }
-    if (inBox(p, Art.HOTSPOTS.fire)) { Art.stokeFire(); hintEl.innerHTML = '<b>🔥 星空营地篝火</b>添了根柴火！棉花糖烤得更香了。'; return; }
-    if (inBox(p, Art.HOTSPOTS.sky)) { Art.addMeteor(p.x, p.y); hintEl.innerHTML = '<b>🌠 许愿流星</b>流星划过营地夜空——保佑下一轮测试一把全绿！'; return; }
+    if (inBox(p, Art.HOTSPOTS.duck)) { Sim.quackDuck(); hintEl.innerHTML = '<b>🦆 橡皮鸭调试法</b>嘎！把 Bug 一行行讲给鸭子听，讲完就懂了。'; return; }
+    if (inBox(p, Art.HOTSPOTS.fire)) { Art.stokeFire(); hintEl.innerHTML = '<b>🔥 篝火</b>添了根柴火！棉花糖烤得更香了。'; return; }
+    if (inBox(p, Art.HOTSPOTS.sky)) { Art.addMeteor(p.x, p.y); hintEl.innerHTML = '<b>🌠 许愿流星</b>流星划过天空——保佑下一轮测试一把全绿！'; return; }
     const roomIdx = Art.STAGES.findIndex(st => p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h);
     if (roomIdx >= 0) showRoomHint(roomIdx);
   });
@@ -84,14 +100,15 @@
     if (hit) { selectedId = hit.id; Sim.pokeSprite(hit.id); renderPanels(); }
   });
 
-  // 头顶气泡层（含橘猫彩蛋气泡）
+  // 头顶气泡层（含橘猫、等审批/等提问/卡死醒目高亮）
   const bubbleEls = new Map();
   let catBub = null;
   function syncBubbles() {
     const alive = new Set(), placed = [], stageW = cv.clientWidth || Art.W;
     const list = [...Sim.sessions.values()].sort((a, b) => (b.id === selectedId) - (a.id === selectedId));
     list.forEach(s => {
-      const show = showAllBubbles || s.waitingFor || s.quip || s.id === selectedId || s.id === hoveredId || s.parent === selectedId;
+      const urgent = !!(s.waitingFor || s.stalled);
+      const show = showAllBubbles || urgent || s.quip || s.id === selectedId || s.id === hoveredId || s.parent === selectedId;
       if (!show) return;
       alive.add(s.id);
       let el = bubbleEls.get(s.id);
@@ -103,7 +120,11 @@
         bubLayer.appendChild(el); bubbleEls.set(s.id, el);
       }
       const isFocus = s.id === selectedId || s.id === hoveredId;
-      el.className = 'bub' + (isFocus ? ' focus' : '') + (s.waitingFor ? ' wait' : '') + (s.alert > 0 ? ' err' : '') + (s.parent ? ' sub' : '');
+      el.className = 'bub' + (isFocus ? ' focus' : '')
+        + (s.waitingFor === 'approval' ? ' wait' : '')
+        + (s.waitingFor === 'question' ? ' ask' : '')
+        + ((s.stalled || s.alert > 0) ? ' err' : '')
+        + (s.parent ? ' sub' : '');
       const shown = s.quip || s.activity;
       const key = s.label + '|' + shown;
       if (el._key !== key) {
@@ -123,7 +144,6 @@
     });
     bubbleEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); bubbleEls.delete(id); } });
 
-    // 橘猫气泡（仅在触发彩蛋或撸猫时短暂显示）
     if (Sim.cat.msg) {
       if (!catBub) { catBub = document.createElement('div'); catBub.className = 'bub cat'; bubLayer.appendChild(catBub); }
       if (catBub._txt !== Sim.cat.msg) { catBub._txt = Sim.cat.msg; catBub.textContent = Sim.cat.msg; }
@@ -132,23 +152,53 @@
     } else if (catBub) { catBub.remove(); catBub = null; }
   }
 
-  // 右侧：聚焦会话检查器（含上下文水位 + 耗时分布条 + 一键批准按钮）
+  function timeBarHTML(tb) {
+    const tot = Math.max(1, tb.infer + tb.tools + tb.compact + tb.wait + tb.other);
+    const p = k => Math.round(tb[k] / tot * 100);
+    const pI = p('infer'), pT = p('tools'), pC = p('compact'), pW = p('wait');
+    return {
+      label: `推理${pI}% · 工具${pT}% · 压缩${pC}% · 等待${pW}%`,
+      bar: `<div class="tbar">
+        <i style="width:${pI}%;background:#29adff" title="推理 ${pI}%"></i>
+        <i style="width:${pT}%;background:#ffa300" title="工具 ${pT}%"></i>
+        <i style="width:${pC}%;background:#ff77a8" title="压缩 ${pC}%"></i>
+        <i style="width:${pW}%;background:#ffec27" title="等待/卡死 ${pW}%"></i>
+      </div>`,
+    };
+  }
+
+  // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 死循环预警 + 水位 + 耗时条）
   function renderInspector() {
     ensureSelected();
     const s = selectedId && Sim.sessions.get(selectedId);
-    if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/批准）</div>'; return; }
+    if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/处理待办）</div>'; return; }
     const st = Art.STAGES[s.logical ?? s.stage];
     const dots = Art.STAGES.map((x, i) => `<span class="dot ${i === (s.logical ?? s.stage) ? 'now' : ''}" title="${i + 1}.${x.name}">${i + 1}</span>`).join('');
     const tools = Object.entries(s.toolsUsed).map(([k, v]) => `<code>${esc(k)} ×${v}</code>`).join(' ') || '<span class="mute">尚未调用工具</span>';
     const hist = s.history.slice(0, 4).map(h => `<li><span class="t">${h.tm}</span><span class="st">${Art.STAGES[h.stage].name}</span><span>${esc(h.text)}</span></li>`).join('');
-    const badge = s.waitingFor ? ['wait', '等你批准'] : s.alert > 0 ? ['err', '异常/重试'] : s.status === 'running' ? ['run', '执行中'] : ['idle', '待机'];
+    const badge = s.stalled ? ['err', '超时卡死']
+      : s.waitingFor === 'approval' ? ['wait', '等你批准']
+      : s.waitingFor === 'question' ? ['ask', '等你回答']
+      : s.alert > 0 ? ['err', '异常/重试']
+      : s.status === 'running' ? ['run', '执行中'] : ['idle', '待机'];
 
-    // 上下文水位颜色
+    // 快捷处理入口按钮组
+    let actions = '';
+    if (s.waitingFor === 'approval') {
+      actions = `<div class="act-row"><button class="btn-ok" data-act="approve">✅ 批准放行</button><button class="btn-bad" data-act="abort">✋ 拒绝并中断</button></div>`;
+    } else if (s.waitingFor === 'question') {
+      const opts = (s.questionOpts || ['继续', '跳过']).map(o => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
+      actions = `<div class="act-row">${opts}</div>`;
+    } else if (s.stalled) {
+      actions = `<div class="act-row"><button class="btn-ok" data-act="unstick">🔄 跳过并继续</button><button class="btn-bad" data-act="abort">🔪 终止卡死</button></div>`;
+    }
+
+    // 死循环预警条
+    const loopBanner = (s.loopSteps >= 3 && s.status === 'running')
+      ? `<div class="warn-loop"><span>🌀 死循环预警：推理 ⇄ 工具已连续往返 <b>${s.loopSteps}</b> 步</span><button class="btn-bad" data-act="abort">🛑 介入</button></div>` : '';
+
     const ctxCol = s.ctxPct > 80 ? 'var(--bad)' : s.ctxPct > 60 ? 'var(--hi)' : 'var(--cool)';
-    // 耗时分布条
-    const tb = s.timeBy, tot = Math.max(1, tb.infer + tb.tools + tb.compact + tb.wait + tb.other);
-    const pct = k => Math.round(tb[k] / tot * 100);
-    const pInf = pct('infer'), pTool = pct('tools'), pCmp = pct('compact'), pWait = pct('wait');
+    const tb = timeBarHTML(s.timeBy);
 
     inspEl.innerHTML = `
       <div class="insp-head">
@@ -157,25 +207,53 @@
           <div><b>${esc(s.label)}</b> ${esc(s.task)}</div>
           <div class="mute">${esc(st.name)}（${esc(st.place)}） · 第${s.turn || 1}轮${s.step ? ` 步${s.step}` : ''} · ${(s.tokens / 1000).toFixed(1)}k tok</div>
         </div>
-        <span class="badge ${badge[0]}">${badge[1]}</span>
+        <div class="insp-r">
+          <span class="badge ${badge[0]}">${badge[1]}</span>
+          <button class="jump" data-act="jump" title="切到该 DSH 会话窗口">↗ 跳转</button>
+        </div>
       </div>
-      <div class="insp-now">${esc(s.quip || s.activity)}${s.waitingFor ? ` <button class="approve" id="btnApproveNow">✅ 批准放行</button>` : ''}</div>
+      <div class="insp-now">${esc(s.quip || s.activity)}</div>
+      ${actions}${loopBanner}
       <div class="pipe">${dots}</div>
       <div class="meters">
-        <div class="mrow"><span>上下文水位</span><b>${s.ctxPct}%</b></div>
+        <div class="mrow"><span>上下文水位</span><b>${s.ctxPct}%${s.ctxPct > 75 ? ' ⚠' : ''}</b></div>
         <div class="bar-bg"><i style="width:${s.ctxPct}%;background:${ctxCol}"></i></div>
-        <div class="mrow" style="margin-top:5px"><span>耗时分布</span><span class="mute">推理${pInf}% · 工具${pTool}% · 压缩${pCmp}% · 等人${pWait}%</span></div>
-        <div class="tbar">
-          <i style="width:${pInf}%;background:#29adff" title="推理"></i>
-          <i style="width:${pTool}%;background:#ffa300" title="工具"></i>
-          <i style="width:${pCmp}%;background:#ff77a8" title="压缩"></i>
-          <i style="width:${pWait}%;background:#ffec27" title="等人"></i>
-        </div>
+        <div class="mrow" style="margin-top:5px"><span>耗时分布</span><span class="mute">${tb.label}</span></div>
+        ${tb.bar}
       </div>
       <div class="insp-tools">${tools}</div>
       <ul class="hist">${hist || '<li class="mute">等待事件…</li>'}</ul>`;
-    const btnApp = document.getElementById('btnApproveNow');
-    if (btnApp) btnApp.onclick = () => { Sim.approveSession(s.id); renderPanels(); };
+
+    inspEl.querySelectorAll('[data-act]').forEach(btn => {
+      btn.onclick = () => {
+        const a = btn.dataset.act;
+        if (a === 'approve') Sim.resolveWait(s.id);
+        else if (a === 'answer') Sim.resolveWait(s.id, btn.dataset.val);
+        else if (a === 'unstick') Sim.resolveWait(s.id, 'retry');
+        else if (a === 'abort') Sim.trigger('abort', s.id);
+        else if (a === 'jump') {
+          Sim.jumpToSession(s.id);
+          hintEl.innerHTML = `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
+        }
+        renderPanels();
+      };
+    });
+  }
+
+  // 迷你模式阻塞提醒条
+  function renderMiniAlert() {
+    const blockers = [...Sim.sessions.values()].filter(s => s.waitingFor || s.stalled);
+    if (!blockers.length) { miniAlertEl.hidden = true; return; }
+    const b = blockers[0];
+    const kind = b.stalled ? `⏱ 卡住 ${Math.floor(b.stallSec)}s` : b.waitingFor === 'question' ? '❓ 等你回答' : '✋ 等你批准';
+    miniAlertEl.hidden = false;
+    miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b> ${kind}（共 ${blockers.length} 项待处理）</span><button type="button">立即处理 ↗</button>`;
+    miniAlertEl.querySelector('button').onclick = () => {
+      selectedId = b.id;
+      if (document.body.classList.contains('mini')) document.getElementById('btnMini').click();
+      Sim.jumpToSession(b.id);
+      renderPanels();
+    };
   }
 
   function renderSessions() {
@@ -186,7 +264,11 @@
     const ordered = [];
     all.filter(s => !s.parent).forEach(p => { ordered.push(p); all.filter(c => c.parent === p.id).forEach(c => ordered.push(c)); });
     sessEl.innerHTML = ordered.map(s => {
-      const b = s.waitingFor ? ['wait', '待批'] : s.alert > 0 ? ['err', '异常'] : s.status === 'running' ? ['run', '运行'] : ['idle', '待机'];
+      const b = s.stalled ? ['err', '卡死']
+        : s.waitingFor === 'approval' ? ['wait', '待批']
+        : s.waitingFor === 'question' ? ['ask', '待答']
+        : s.alert > 0 ? ['err', '异常']
+        : s.status === 'running' ? ['run', '运行'] : ['idle', '待机'];
       return `<div class="sess ${s.parent ? 'child' : ''} ${selectedId === s.id ? 'sel' : ''}" data-id="${s.id}">
         <span class="chip" style="background:${s.color}"></span>
         <div class="sinfo">
@@ -196,6 +278,7 @@
         <span class="badge ${b[0]}">${b[1]}</span>
       </div>`;
     }).join('');
+    renderMiniAlert();
   }
 
   function renderPanels() { renderInspector(); renderSessions(); }
@@ -203,7 +286,7 @@
 
   function appendLog(ev, s, bad) {
     const row = document.createElement('div');
-    const isBad = bad || ev.kind === 'llm/retry' || ev.kind === 'agent/request-error' || ev.kind === 'approval/wait' ||
+    const isBad = bad || ev.kind === 'llm/retry' || ev.kind === 'agent/request-error' || ev.kind === 'approval/wait' || ev.kind === 'question/wait' || ev.kind === 'agent/stalled' ||
       (ev.kind === 'turn/end' && ev.data?.reason?.kind && ev.data.reason.kind !== 'completed');
     row.className = 'ev' + (isBad ? ' bad' : '');
     const tm = new Date(ev.t || Date.now()).toTimeString().slice(0, 8);
@@ -214,9 +297,9 @@
   }
   Sim.setHandlers(appendLog, renderPanels);
 
-  // 今日像素战报弹窗
+  // 今日像素战报弹窗（含全局耗时分布）
   function openReport() {
-    const st = Sim.stats;
+    const st = Sim.stats, tb = timeBarHTML(st.timeBy);
     const topTools = Object.entries(st.tools).sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([k, v]) => `<div><code>${esc(k)}</code><span>${v} 次</span></div>`).join('') || '<div class="mute">还没有调用记录</div>';
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
@@ -225,10 +308,12 @@
         <div class="rcard"><b>${st.turns}</b><span>已完成轮次</span></div>
         <div class="rcard"><b>${(st.tokens / 1000).toFixed(1)}k</b><span>累计生成 Token</span></div>
         <div class="rcard"><b>${st.subagents}</b><span>派出子代理</span></div>
-        <div class="rcard"><b>${st.compactions}</b><span>上下文压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
-        <div class="rcard"><b>${st.retries} / ${st.approvals}</b><span>限流重试 / 人工批示</span></div>
-        <div class="rcard"><b>${st.catPets}</b><span>🐱 撸猫次数</span></div>
+        <div class="rcard"><b>${st.compactions}</b><span>压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
+        <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>审批 / 提问</span></div>
+        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / 🐱撸猫</span></div>
       </div>
+      <h3>全局耗时分布（${tb.label}）</h3>
+      ${tb.bar}
       <h3>最忙工具榜</h3>
       <div class="rlist">${topTools}</div>
       ${mvp ? `<p class="rmvp">🏆 当前最卷会话：<b>${esc(mvp.label)} ${esc(mvp.task)}</b>（${(mvp.tokens / 1000).toFixed(1)}k tok）</p>` : ''}`;
@@ -243,8 +328,8 @@
   $('btnPause').onclick = e => { const p = !Sim.isPaused(); Sim.setPaused(p); e.target.textContent = p ? '▶ 继续' : '⏸ 暂停'; e.target.classList.toggle('on', p); };
   $('speed').onchange = e => Sim.setSpeed(+e.target.value);
   $('btnBubbles').onclick = e => { showAllBubbles = !showAllBubbles; e.target.classList.toggle('on', showAllBubbles); e.target.textContent = showAllBubbles ? '💬 全部气泡' : '💬 仅焦点气泡'; };
-  $('btnMini').onclick = e => { const on = document.body.classList.toggle('mini'); e.target.classList.toggle('on', on); e.target.textContent = on ? '🗖 展开全部' : '🖼 迷你挂窗'; };
-  $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? '🔊 音效开' : '🔇 音效关'; if (Sim.sfx.on) Sim.sfx.play('done'); };
+  $('btnMini').onclick = e => { const on = document.body.classList.toggle('mini'); e.target.classList.toggle('on', on); e.target.textContent = on ? '🗖 展开' : '🖼 迷你挂窗'; };
+  $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? '🔊 音效' : '🔇 音效'; if (Sim.sfx.on) Sim.sfx.play('done'); };
   $('btnAdd').onclick = () => Sim.addSession();
 
   const bindTrigger = (id, type, msg) => {
@@ -253,14 +338,16 @@
       if (target) { const s = Sim.sessions.get(target); hintEl.innerHTML = `<b>已对 ${esc(s ? s.label : target)} 下发：</b>${msg}（将在下一步生效）`; }
     };
   };
+  bindTrigger('btnApproval', 'approval', '✋ 触发等审批（点右侧批准或双击小人）');
+  bindTrigger('btnQuestion', 'question', '❓ 触发等提问（右侧可直接点选项回复）');
+  bindTrigger('btnStall', 'stall', '⏱ 模拟工具超时卡死（沙漏出现后可重试或终止）');
   bindTrigger('btnSub', 'subagent', '🤖 派出子代理');
   bindTrigger('btnCompact', 'compact', '🗜 触发上下文压缩');
-  bindTrigger('btnApproval', 'approval', '✋ 触发等待人工审批（双击小人或点检查器放行）');
-  bindTrigger('btnRetry', 'retry', '⚡ 模拟模型限流（看小人拿扳手敲反应堆！）');
-  bindTrigger('btnAbort', 'abort', '✋ 紧急中断本轮');
+  bindTrigger('btnRetry', 'retry', '⚡ 模拟限流（看小人拿扳手敲反应堆！）');
+  bindTrigger('btnAbort', 'abort', '🛑 紧急中断本轮');
 
   const modeEl = $('mode'), urlEl = $('sseUrl'), connEl = $('btnConnect');
-  const simBtns = ['btnAdd', 'btnSub', 'btnCompact', 'btnApproval', 'btnRetry', 'btnAbort'];
+  const simBtns = ['btnAdd', 'btnApproval', 'btnQuestion', 'btnStall', 'btnSub', 'btnCompact', 'btnRetry', 'btnAbort'];
   modeEl.onchange = () => {
     const live = modeEl.value === 'sse';
     urlEl.hidden = connEl.hidden = !live;
@@ -272,7 +359,11 @@
   };
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
 
-  // 主循环（每秒刷新一次检查器耗时条）
+  // 初始化主题（优先 URL 参数 ?theme=，其次 localStorage）
+  let initTheme = new URLSearchParams(location.search).get('theme');
+  if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
+  applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
+
   let lastT = performance.now(), uiTick = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -280,7 +371,7 @@
     Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused());
     roomTags.forEach((el, i) => el.classList.toggle('live', Art.STAGES[i].act > 0));
     syncBubbles();
-    uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); }
+    uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); renderMiniAlert(); }
     requestAnimationFrame(frame);
   }
 

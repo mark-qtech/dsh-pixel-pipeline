@@ -4,13 +4,54 @@ window.PixelArt = (() => {
   const W = 640, H = 360, RW = 156, RH = 160, MX = 8, TOP_Y = 8, BOT_Y = 192;
   const WALK_TOP = 148, WALK_BOT = 332, X_LADDER = 34, X_TUBE = 610;
 
-  const P = {
+  const BASE_P = {
     k:'#090b12', k2:'#151a28', nv:'#1d2b53', nv2:'#283a6e', pl:'#7e2553', dg:'#008751',
     br:'#ab5236', br2:'#753523', br3:'#d4794a', dk:'#5f574f', dk2:'#3d3836',
     lg:'#c2c3c7', wh:'#fff1e8', rd:'#ff004d', rd2:'#a8103c', or:'#ffa300',
     ye:'#ffec27', gr:'#00e436', gr2:'#18a858', bl:'#29adff', bl2:'#1565a8',
     cy:'#7fe8ff', gy:'#83769c', pk:'#ff77a8', pe:'#ffccaa', pe2:'#e0a37e',
   };
+  const GB_P = { // 任天堂 Game Boy 经典 4 色绿
+    k:'#0f380f', k2:'#0f380f', nv:'#306230', nv2:'#306230', pl:'#306230', dg:'#306230',
+    br:'#306230', br2:'#0f380f', br3:'#8bac0f', dk:'#306230', dk2:'#0f380f',
+    lg:'#8bac0f', wh:'#9bbc0f', rd:'#0f380f', rd2:'#0f380f', or:'#8bac0f',
+    ye:'#9bbc0f', gr:'#9bbc0f', gr2:'#8bac0f', bl:'#8bac0f', bl2:'#306230',
+    cy:'#9bbc0f', gy:'#306230', pk:'#8bac0f', pe:'#9bbc0f', pe2:'#8bac0f',
+  };
+  const P = { ...BASE_P };
+
+  const THEMES = {
+    workshop: {
+      id: 'workshop', label: '🌙 深夜工坊',
+      places: ['收件驿站', '安检闸门', '资料馆', '思考反应堆', '蒸汽工坊', '活字印刷台', '金库档案室', '星空营地'],
+      mode: 'brick',
+    },
+    cyber: {
+      id: 'cyber', label: '⚡ 赛博霓虹',
+      places: ['数据接入港', '防火墙闸', '向量冷库', '神经算力核', '执行沙盒', '全息终端', '链上归档', '霓虹天台'],
+      mode: 'cyber',
+      wall: ['#121024', '#10162b', '#1b1029', '#0b182e', '#1e0f24', '#0e1d2b', '#131526'],
+      floor: ['#1b1e36', '#161b30', '#241b38', '#142038', '#261730', '#142436', '#1a1c30'],
+      neon: ['#ff2a85', '#00f0ff', '#b84dff', '#00f0ff', '#ff2a85', '#00f0ff', '#ffae00'],
+    },
+    sunny: {
+      id: 'sunny', label: '☀️ 阳光办公',
+      places: ['前台接待', '门禁打卡', '图书室', '脑暴会议室', '研发工位', '发布台', '文件档案柜', '阳光草坪'],
+      mode: 'sunny',
+      wall: ['#f0e3c8', '#dce8f2', '#efe1cf', '#d8eaf5', '#f2e0d4', '#ddf0e6', '#e4e6ee'],
+      seam: ['#e2d2b4', '#cadbeb', '#e0cfb8', '#c3dceb', '#e4cec0', '#cae2d5', '#d3d6e2'],
+      shade: ['#d8c4a0', '#b8cde0', '#d6c1a6', '#b0cee0', '#dbbda9', '#b8d6c6', '#c4c8d6'],
+      floor: ['#c99662', '#8e9eb0', '#b88454', '#7e93ad', '#bd8858', '#86a68c', '#8e92a4'],
+      floorB: ['#b3814f', '#78889a', '#a17144', '#6b7f98', '#a67448', '#729278', '#797d8e'],
+      trim: ['#dfb07d', '#aab8c8', '#cf9c6d', '#9bb0c9', '#d4a172', '#a0bfa6', '#a8acc0'],
+    },
+    gb: {
+      id: 'gb', label: '🟩 复古掌机',
+      places: ['驿站', '关卡', '藏经阁', '炼丹炉', '铁匠铺', '刻板坊', '账房', '客栈'],
+      mode: 'gb',
+    },
+  };
+  let curTheme = THEMES.workshop;
 
   const STAGES = [
     { key:'input',   name:'输入',       place:'收件驿站', desc:'编辑消息、粘贴链接或 @ 引用；点墙上公告牌可看「今日战报」' },
@@ -25,13 +66,21 @@ window.PixelArt = (() => {
   const GRID = [[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1]];
   STAGES.forEach((s, i) => {
     const [c, r] = GRID[i];
-    s.col = c; s.row = r;
+    s.idx = i; s.col = c; s.row = r;
     s.x = MX + c * RW; s.y = r === 0 ? TOP_Y : BOT_Y;
     s.w = RW; s.h = RH;
     s.ax = s.x + (i === 0 ? 92 : i === 3 ? 66 : i === 4 ? 72 : 78);
     s.ay = r === 0 ? WALK_TOP : WALK_BOT;
     s.act = 0; s.flag = {};
   });
+
+  function setTheme(id) {
+    if (!THEMES[id]) return curTheme;
+    curTheme = THEMES[id];
+    Object.assign(P, curTheme.mode === 'gb' ? GB_P : BASE_P);
+    STAGES.forEach((s, i) => { s.place = curTheme.places[i]; });
+    return curTheme;
+  }
 
   // 工坊内 4 个工位（右侧留给能量电梯）
   const TOOL_SPOTS = {
@@ -57,11 +106,11 @@ window.PixelArt = (() => {
 
   // 粒子、烟花、流星
   const particles = [], meteors = [];
-  let fireBoost = 0, ctxGauge = 25;
+  let fireBoost = 0, ctxGauge = 25, curRoomIdx = 0;
 
   function spawn(x, y, vx, vy, col, life = 0.8, size = 2, grav = 0) {
     if (particles.length > 320) particles.shift();
-    particles.push({ x, y, vx, vy, col, life, max: life, size, grav });
+    particles.push({ x, y, vx, vy, col: curTheme.mode === 'gb' ? P.wh : col, life, max: life, size, grav });
   }
   function firework(x, y) {
     const cols = [P.ye, P.pk, P.cy, P.gr, P.or, P.wh];
@@ -91,7 +140,7 @@ window.PixelArt = (() => {
 
   function updateFX(dt) {
     if (fireBoost > 0) fireBoost = Math.max(0, fireBoost - dt);
-    if (Math.random() < 0.004) addMeteor(); // 偶尔自然划过流星
+    if (Math.random() < 0.004) addMeteor();
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt; if (p.life <= 0) { particles.splice(i, 1); continue; }
@@ -108,6 +157,26 @@ window.PixelArt = (() => {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
 
   function drawBrickWall(x, y, w, h, base, seam, shade) {
+    const i = curRoomIdx;
+    if (curTheme.mode === 'gb') {
+      R(x, y, w, h, '#8bac0f'); R(x, y, w, 10, '#306230');
+      for (let ry = y + 14; ry < y + h - 22; ry += 12) R(x, ry, w, 1, '#30623055');
+      return;
+    }
+    if (curTheme.mode === 'cyber') {
+      const bg = curTheme.wall[i] || base, neo = curTheme.neon[i] || '#00f0ff';
+      R(x, y, w, h, bg); R(x, y, w, 10, '#090814');
+      for (let rx = x + 16; rx < x + w; rx += 26) R(rx, y + 12, 1, h - 20, '#ffffff12');
+      R(x + 6, y + 21, w - 12, 2, neo); // 赛博霓虹灯条
+      g.globalAlpha = 0.14; R(x + 6, y + 23, w - 12, 8, neo); g.globalAlpha = 1;
+      return;
+    }
+    if (curTheme.mode === 'sunny') {
+      R(x, y, w, h, curTheme.wall[i] || base); R(x, y, w, 10, curTheme.shade[i] || shade);
+      R(x, y + h - 26, w, 26, curTheme.seam[i] || seam); // 阳光木护墙板
+      R(x, y + h - 27, w, 2, '#ffffff66');
+      return;
+    }
     R(x, y, w, h, base); R(x, y, w, 10, shade);
     for (let ry = y + 14; ry < y + h - 22; ry += 10) {
       R(x, ry, w, 1, seam);
@@ -116,18 +185,31 @@ window.PixelArt = (() => {
     }
   }
   function drawWindow(x, y, w, h, t, seed) {
-    R(x - 2, y - 2, w + 4, h + 4, P.br2); R(x, y, w, h, '#0d1530');
-    for (let i = 0; i < 6; i++) {
-      const sx = x + 3 + hash(seed + i * 3) * (w - 6), sy = y + 3 + hash(seed + i * 7) * (h - 10);
-      R(sx, sy, 1, 1, Math.sin(t * 2.5 + i * 2) > 0.3 ? P.wh : '#7a8ec2');
+    R(x - 2, y - 2, w + 4, h + 4, P.br2);
+    if (curTheme.mode === 'sunny') {
+      R(x, y, w, h, '#69b8ff'); R(x, y + h - 10, w, 10, '#9bd4ff');
+      const cx = x + ((t * 6) % (w - 10));
+      R(cx, y + 7, 10, 4, '#ffffff'); R(cx + 2, y + 5, 6, 3, '#ffffff');
+      R(x + w - 9, y + 4, 5, 5, '#ffec27');
+    } else if (curTheme.mode === 'gb') {
+      R(x, y, w, h, '#9bbc0f'); R(x + 4, y + h - 10, 8, 10, '#306230'); R(x + 16, y + h - 14, 10, 14, '#306230');
+    } else {
+      R(x, y, w, h, curTheme.mode === 'cyber' ? '#0d0624' : '#0d1530');
+      for (let i = 0; i < 6; i++) {
+        const sx = x + 3 + hash(seed + i * 3) * (w - 6), sy = y + 3 + hash(seed + i * 7) * (h - 10);
+        R(sx, sy, 1, curTheme.mode === 'cyber' ? 3 : 1, curTheme.mode === 'cyber' ? '#00f0ffaa' : (Math.sin(t * 2.5 + i * 2) > 0.3 ? P.wh : '#7a8ec2'));
+      }
+      R(x + 2, y + h - 8, 6, 8, '#162042'); R(x + 10, y + h - 12, 8, 12, '#162042'); R(x + 20, y + h - 6, 7, 6, '#162042');
+      R(x + 12, y + h - 9, 2, 2, curTheme.mode === 'cyber' ? '#ff2a85' : '#ffec2788');
+      R(x + 4, y + h - 5, 2, 2, curTheme.mode === 'cyber' ? '#00f0ff' : '#ffec2766');
     }
-    R(x + 2, y + h - 8, 6, 8, '#162042'); R(x + 10, y + h - 12, 8, 12, '#162042');
-    R(x + 20, y + h - 6, 7, 6, '#162042');
-    R(x + 12, y + h - 9, 2, 2, '#ffec2788'); R(x + 4, y + h - 5, 2, 2, '#ffec2766');
     R(x + (w >> 1), y, 2, h, P.br2); R(x, y + (h >> 1), w, 2, P.br2);
   }
   function drawFloor(s, plankA, plankB, trim) {
-    const fy = s.y + 132;
+    const fy = s.y + 132, i = curRoomIdx;
+    if (curTheme.mode === 'gb') { plankA = '#306230'; plankB = '#0f380f'; trim = '#9bbc0f'; }
+    else if (curTheme.mode === 'cyber') { plankA = curTheme.floor[i] || plankA; plankB = '#00f0ff22'; trim = curTheme.neon[i] || '#00f0ff'; }
+    else if (curTheme.mode === 'sunny') { plankA = curTheme.floor[i] || plankA; plankB = curTheme.floorB[i] || plankB; trim = curTheme.trim[i] || trim; }
     R(s.x, fy, s.w, 28, plankA); R(s.x, fy, s.w, 3, trim);
     for (let px = s.x + 8; px < s.x + s.w; px += 20) R(px, fy + 4, 1, 24, plankB);
     R(s.x, fy + 14, s.w, 1, plankB); R(s.x, fy + 9, s.w, 11, '#ffffff0e');
@@ -152,7 +234,7 @@ window.PixelArt = (() => {
       R(s.x + 65, s.y + 38, 2, 2, Math.floor(t * 2) % 2 ? P.rd : P.or);
       // 邮筒
       R(s.x + 56, s.y + 92, 6, 40, P.br2);
-      R(s.x + 44, s.y + 74, 30, 20, P.rd); R(s.x + 44, s.y + 74, 30, 4, '#ff4c7e');
+      R(s.x + 44, s.y + 74, 30, 20, P.rd); R(s.x + 44, s.y + 74, 30, 4, curTheme.mode === 'gb' ? P.lg : '#ff4c7e');
       R(s.x + 48, s.y + 82, 16, 4, P.k); R(s.x + 74, s.y + 78, 8, 3, P.ye);
       // 打字台 + 显示器 + 热咖啡 + 盆栽
       R(s.x + 88, s.y + 102, 56, 30, P.br); R(s.x + 86, s.y + 98, 60, 5, P.br3);
@@ -315,7 +397,7 @@ window.PixelArt = (() => {
       // 工位 C：铁砧 + 蓝图墙
       R(s.x + 68, s.y + 114, 26, 8, P.dk); R(s.x + 74, s.y + 122, 14, 10, P.dk2);
       R(s.x + 65, s.y + 110, 32, 4, P.lg);
-      R(s.x + 56, s.y + 38, 34, 24, P.bl2); R(s.x + 59, s.y + 41, 28, 18, '#1c4d8c');
+      R(s.x + 56, s.y + 38, 34, 24, P.bl2); R(s.x + 59, s.y + 41, 28, 18, curTheme.mode === 'gb' ? P.k2 : '#1c4d8c');
       R(s.x + 62, s.y + 45, 12, 2, P.wh); R(s.x + 62, s.y + 50, 20, 2, P.cy); R(s.x + 62, s.y + 54, 9, 2, P.wh);
       // 工位 D：网页雷达锅
       R(s.x + 106, s.y + 104, 5, 28, P.dk); R(s.x + 100, s.y + 128, 17, 4, P.dk2);
@@ -375,56 +457,93 @@ window.PixelArt = (() => {
     },
 
     next(s, t) {
-      R(s.x, s.y, s.w, 132, '#0f1734'); R(s.x, s.y + 80, s.w, 52, '#172245');
-      for (let i = 0; i < 16; i++) R(s.x + i * 10, s.y + 102 + Math.floor(hash(i + 5) * 18), 16, 30, '#122436');
-      for (let i = 0; i < 18; i++) {
-        const sx = s.x + 6 + hash(i * 5 + 3) * (s.w - 12), sy = s.y + 14 + hash(i * 9 + 1) * 76;
-        R(sx, sy, 1, 1, Math.sin(t * 2 + i) > 0 ? P.wh : '#6b7db3');
+      const m = curTheme.mode;
+      if (m === 'sunny') {
+        R(s.x, s.y, s.w, 132, '#62b6ff'); R(s.x, s.y + 72, s.w, 60, '#9bd6ff');
+        // 远景绿丘
+        for (let i = 0; i < 16; i++) R(s.x + i * 10, s.y + 106 + Math.floor(hash(i + 5) * 14), 16, 26, '#58a85e');
+        // 太阳与飘动白云
+        R(s.x + 116, s.y + 22, 16, 16, '#ffec27'); R(s.x + 118, s.y + 24, 12, 12, '#fff7a8');
+        for (let c = 0; c < 2; c++) {
+          const cx = s.x + ((t * 7 + c * 74) % (s.w - 28));
+          const cy = s.y + 26 + c * 18;
+          R(cx, cy + 4, 24, 6, '#ffffff'); R(cx + 4, cy, 14, 6, '#ffffff');
+        }
+        R(s.x, s.y + 132, s.w, 28, '#4ea84f'); R(s.x, s.y + 132, s.w, 3, '#72c96c');
+        R(s.x, s.y + 141, s.w, 11, '#c8a679');
+      } else if (m === 'gb') {
+        R(s.x, s.y, s.w, 132, '#9bbc0f');
+        for (let i = 0; i < 16; i++) R(s.x + i * 10, s.y + 104 + Math.floor(hash(i + 5) * 16), 16, 28, '#8bac0f');
+        R(s.x + 118, s.y + 24, 14, 14, '#306230'); R(s.x + 123, s.y + 21, 14, 14, '#9bbc0f');
+        R(s.x, s.y + 132, s.w, 28, '#306230'); R(s.x, s.y + 132, s.w, 3, '#0f380f');
+        R(s.x, s.y + 141, s.w, 11, '#8bac0f');
+      } else {
+        const cyber = m === 'cyber';
+        R(s.x, s.y, s.w, 132, cyber ? '#0c061e' : '#0f1734');
+        R(s.x, s.y + 80, s.w, 52, cyber ? '#190b33' : '#172245');
+        for (let i = 0; i < 16; i++) {
+          const bh = 16 + Math.floor(hash(i + 5) * (cyber ? 38 : 18));
+          R(s.x + i * 10, s.y + 132 - bh, cyber ? 9 : 16, bh, cyber ? '#14122e' : '#122436');
+          if (cyber && i % 2 === 0) R(s.x + i * 10 + 2, s.y + 136 - bh, 3, 2, i % 4 ? '#ff2a85' : '#00f0ff');
+        }
+        for (let i = 0; i < 18; i++) {
+          const sx = s.x + 6 + hash(i * 5 + 3) * (s.w - 12), sy = s.y + 14 + hash(i * 9 + 1) * 70;
+          R(sx, sy, 1, 1, Math.sin(t * 2 + i) > 0 ? P.wh : '#6b7db3');
+        }
+        meteors.forEach(me => {
+          R(me.x, me.y, 3, 2, P.wh); R(me.x + 3, me.y - 1, 6, 1, P.cy); R(me.x + 9, me.y - 2, 5, 1, '#7fe8ff55');
+        });
+        R(s.x + 118, s.y + 24, 14, 14, cyber ? '#ff2a85' : P.ye);
+        R(s.x + 123, s.y + 21, 14, 14, cyber ? '#0c061e' : '#0f1734');
+        R(s.x, s.y + 132, s.w, 28, cyber ? '#1a1b30' : '#234a31');
+        R(s.x, s.y + 132, s.w, 3, cyber ? '#00f0ff' : '#316b43');
+        R(s.x, s.y + 141, s.w, 11, cyber ? '#272a45' : '#5d4e3e');
       }
-      // 划过的流星
-      meteors.forEach(m => {
-        R(m.x, m.y, 3, 2, P.wh); R(m.x + 3, m.y - 1, 6, 1, P.cy); R(m.x + 9, m.y - 2, 5, 1, '#7fe8ff55');
-      });
-      R(s.x + 118, s.y + 24, 14, 14, P.ye); R(s.x + 123, s.y + 21, 14, 14, '#0f1734');
-      R(s.x, s.y + 132, s.w, 28, '#234a31'); R(s.x, s.y + 132, s.w, 3, '#316b43');
-      R(s.x, s.y + 141, s.w, 11, '#5d4e3e');
-      // 帐篷
-      for (let i = 0; i < 26; i++) R(s.x + 68 - i, s.y + 80 + i * 2, i * 2, 2, (i % 5 === 0) ? P.br3 : P.br);
-      R(s.x + 62, s.y + 106, 12, 26, '#1f120b');
-      // 橡皮鸭调试法小黄鸭（可点击嘎嘎响！）
+      // 帐篷 / 遮阳篷
+      for (let i = 0; i < 26; i++) {
+        const tc = m === 'sunny' ? (i % 4 < 2 ? '#ff6b6b' : '#fff1e8') : m === 'cyber' ? (i % 5 === 0 ? '#00f0ff' : '#2a2250') : ((i % 5 === 0) ? P.br3 : P.br);
+        R(s.x + 68 - i, s.y + 80 + i * 2, i * 2, 2, tc);
+      }
+      R(s.x + 62, s.y + 106, 12, 26, P.k);
+      // 橡皮鸭
       const dx = s.x + 95, dy = s.y + 125;
       R(dx, dy + 3, 8, 5, P.ye); R(dx + 4, dy, 5, 4, P.ye); R(dx + 9, dy + 2, 2, 2, P.or); R(dx + 6, dy + 1, 1, 1, P.k);
-      // 篝火（点击可加柴蹿高）
+      // 篝火（赛博主题为全息蓝紫火！）
       const boost = fireBoost > 0 ? 6 : 0;
       const f = Math.floor(t * (boost ? 14 : 9)) % 3;
+      const fOut = m === 'cyber' ? '#ff2a85' : P.or, fIn = m === 'cyber' ? '#00f0ff' : P.ye;
       R(s.x + 112, s.y + 128, 22, 5, P.br2);
       g.globalAlpha = 0.16 + f * 0.04 + (boost ? 0.1 : 0);
-      R(s.x + 94, s.y + 92 - boost, 58, 44 + boost, P.or); g.globalAlpha = 1;
-      R(s.x + 115, s.y + 116 - f * 2 - boost, 16, 12 + f * 2 + boost, P.or);
-      R(s.x + 118, s.y + 112 - f * 2 - boost, 10, 12 + boost, P.ye);
+      R(s.x + 94, s.y + 92 - boost, 58, 44 + boost, fOut); g.globalAlpha = 1;
+      R(s.x + 115, s.y + 116 - f * 2 - boost, 16, 12 + f * 2 + boost, fOut);
+      R(s.x + 118, s.y + 112 - f * 2 - boost, 10, 12 + boost, fIn);
       R(s.x + 121, s.y + 116 - f - (boost >> 1), 4, 6 + (boost >> 1), P.wh);
       if (Math.random() < (boost ? 0.55 : 0.18)) {
-        spawn(s.x + 123 + (Math.random() - 0.5) * 10, s.y + 110 - boost, (Math.random() - 0.5) * 12, -24 - boost * 2, P.or, 0.9, 2);
+        spawn(s.x + 123 + (Math.random() - 0.5) * 10, s.y + 110 - boost, (Math.random() - 0.5) * 12, -24 - boost * 2, fOut, 0.9, 2);
       }
-      // 萤火虫
-      const fx = s.x + 48 + Math.sin(t * 1.3) * 18, fy = s.y + 104 + Math.cos(t * 2.1) * 8;
-      R(fx, fy, 2, 2, Math.sin(t * 6) > 0 ? P.ye : '#ffec2755');
+      if (m !== 'sunny') {
+        const fx = s.x + 48 + Math.sin(t * 1.3) * 18, fy = s.y + 104 + Math.cos(t * 2.1) * 8;
+        R(fx, fy, 2, 2, Math.sin(t * 6) > 0 ? P.ye : '#ffec2755');
+      }
     },
   };
 
   function drawConnectors(t, loopActive, loopWarn) {
-    R(MX, TOP_Y + RH, W - MX * 2, BOT_Y - TOP_Y - RH, '#141928');
-    R(MX, TOP_Y + RH, W - MX * 2, 2, '#2d3756');
-    R(MX, BOT_Y - 2, W - MX * 2, 2, '#0a0d16');
-    R(MX + 44, TOP_Y + RH + 10, W - MX * 2 - 92, 4, '#1d2742');
+    const m = curTheme.mode;
+    const slab = m === 'gb' ? '#0f380f' : m === 'sunny' ? '#8c7d6b' : m === 'cyber' ? '#0b0a18' : '#141928';
+    const slabTop = m === 'gb' ? '#8bac0f' : m === 'sunny' ? '#b8a690' : m === 'cyber' ? '#ff2a85' : '#2d3756';
+    R(MX, TOP_Y + RH, W - MX * 2, BOT_Y - TOP_Y - RH, slab);
+    R(MX, TOP_Y + RH, W - MX * 2, 2, slabTop);
+    R(MX, BOT_Y - 2, W - MX * 2, 2, P.k);
+    R(MX + 44, TOP_Y + RH + 10, W - MX * 2 - 92, 4, m === 'gb' ? '#306230' : '#1d2742');
     for (let i = 0; i < 6; i++) {
       const px = MX + 48 + ((t * 40 + i * 92) % (W - MX * 2 - 104));
-      R(px, TOP_Y + RH + 11, 10, 2, '#29adff88');
+      R(px, TOP_Y + RH + 11, 10, 2, m === 'gb' ? '#9bbc0f' : m === 'cyber' ? '#00f0ff' : '#29adff88');
     }
     for (let c = 1; c <= 3; c++) {
       const wx = MX + c * RW - 2;
-      R(wx, TOP_Y, 4, 100, '#0f1320'); R(wx - 2, TOP_Y + 98, 8, 4, P.dk);
-      R(wx, BOT_Y, 4, 100, '#0f1320'); R(wx - 2, BOT_Y + 98, 8, 4, P.dk);
+      R(wx, TOP_Y, 4, 100, slab); R(wx - 2, TOP_Y + 98, 8, 4, P.dk);
+      R(wx, BOT_Y, 4, 100, slab); R(wx - 2, BOT_Y + 98, 8, 4, P.dk);
     }
     // 左侧木梯
     const lx = X_LADDER - 8;
@@ -487,12 +606,27 @@ window.PixelArt = (() => {
   }
 
   function drawProp(s, x, y, t) {
-    // 优先：等人工审批/回答 → 高举闪烁黄牌！
+    // 优先 1：等人工审批 / 等回答 → 高举闪烁牌子（! 审批 / ? 提问）
     if (s.waitingFor) {
       const blink = Math.floor(t * 5) % 2;
       R(x + 10, y - 2, 2, 12, P.br3);
-      R(x + 5, y - 11, 12, 9, blink ? P.ye : P.or);
-      R(x + 10, y - 9, 2, 4, P.k); R(x + 10, y - 4, 2, 1, P.k);
+      if (s.waitingFor === 'question') {
+        R(x + 5, y - 12, 12, 10, blink ? P.cy : P.bl);
+        R(x + 8, y - 10, 5, 2, P.k); R(x + 11, y - 8, 2, 2, P.k); R(x + 9, y - 7, 2, 2, P.k); R(x + 9, y - 4, 2, 1, P.k);
+      } else {
+        R(x + 5, y - 11, 12, 9, blink ? P.ye : P.or);
+        R(x + 10, y - 9, 2, 4, P.k); R(x + 10, y - 4, 2, 1, P.k);
+      }
+      return;
+    }
+    // 优先 2：超时卡死 → 身旁浮现像素沙漏 + 汗滴
+    if (s.stalled) {
+      const hx = x + 10, hy = y + 1;
+      R(hx, hy, 8, 2, P.br3); R(hx, hy + 10, 8, 2, P.br3);
+      R(hx + 1, hy + 2, 6, 3, P.lg); R(hx + 2, hy + 5, 4, 2, P.lg); R(hx + 1, hy + 7, 6, 3, P.lg);
+      const drop = Math.floor(t * 6) % 3;
+      R(hx + 2, hy + 3, 4, 2, P.ye); R(hx + 3, hy + 5 + drop, 2, 2, P.or); R(hx + 2, hy + 8, 4, 2, P.ye);
+      if (Math.floor(t * 5) % 2) R(x - 3, y + 2, 2, 3, P.cy);
       return;
     }
     const st = s.stage, tool = s.tool;
@@ -634,17 +768,22 @@ window.PixelArt = (() => {
     });
     setCtxGauge(maxCtx);
 
-    STAGES.forEach((st, i) => SCENES[st.key](st, t, st.act > 0 || (i === 2 && st.flag.compact > 0)));
+    STAGES.forEach((st, i) => {
+      curRoomIdx = i;
+      SCENES[st.key](st, t, st.act > 0 || (i === 2 && st.flag.compact > 0));
+    });
     drawConnectors(t, loopActive, loopWarn);
 
+    const gb = curTheme.mode === 'gb';
     const sel = selectedId && sessions.get(selectedId);
-    if (sel) drawTrail(sel);
-    sessions.forEach(s => { if (s.parent) { const p = sessions.get(s.parent); if (p) drawTether(p, s, t); } });
+    if (sel) drawTrail(gb ? { ...sel, color: '#0f380f' } : sel);
+    sessions.forEach(s => { if (s.parent) { const p = sessions.get(s.parent); if (p) drawTether(gb ? { ...p, color: '#0f380f' } : p, s, t); } });
 
     const list = [...sessions.values()].sort((a, b) => (a.id === selectedId) - (b.id === selectedId) || a.y - b.y);
     list.forEach(s => {
       g.globalAlpha = (s.fade ?? 1) * (selectedId && s.id !== selectedId && s.parent !== selectedId ? 0.72 : 1);
-      drawSprite(s, t, s.id === selectedId, s.id === hoveredId);
+      const sp = gb ? { ...s, color: s.style % 2 ? '#0f380f' : '#306230' } : s;
+      drawSprite(sp, t, s.id === selectedId, s.id === hoveredId);
       g.globalAlpha = 1;
     });
 
@@ -655,5 +794,9 @@ window.PixelArt = (() => {
     if (paused) { g.globalAlpha = 0.28; R(0, 0, W, H, '#000'); g.globalAlpha = 1; }
   }
 
-  return { W, H, RW, RH, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, STAGES, TOOL_SPOTS, HOTSPOTS, render, spawn, firework, addMeteor, stokeFire };
+  return {
+    W, H, RW, RH, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P,
+    THEMES, setTheme, getTheme: () => curTheme,
+    STAGES, TOOL_SPOTS, HOTSPOTS, render, spawn, firework, addMeteor, stokeFire,
+  };
 })();
