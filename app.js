@@ -74,23 +74,29 @@
   }
   function hitCat(p) { return Math.hypot(p.x - Sim.cat.x, p.y - (Sim.cat.y - 5)) < 14; }
 
+  function hitHotspot(p) {
+    return (Art.getTheme().hotspots || []).find(h => inBox(p, h)) || null;
+  }
+
   cv.addEventListener('mousemove', e => {
     const p = toCanvasPos(e), hit = hitSprite(p.x, p.y);
     hoveredId = hit ? hit.id : null;
-    const interactive = hit || hitCat(p) || inBox(p, Art.HOTSPOTS.board) || inBox(p, Art.HOTSPOTS.fire) || inBox(p, Art.HOTSPOTS.duck);
-    cv.style.cursor = interactive ? 'pointer' : 'default';
+    const hs = hitHotspot(p);
+    cv.style.cursor = (hit || hitCat(p) || (hs && hs.id !== 'sky')) ? 'pointer' : 'default';
   });
   cv.addEventListener('mouseleave', () => { hoveredId = null; });
 
   cv.addEventListener('click', e => {
     const p = toCanvasPos(e);
-    if (hitCat(p)) { Sim.petCat(); hintEl.innerHTML = '<b>🐱 橘猫（常驻吉祥物，不占会话数）</b>呼噜呼噜~ 已撸猫 ' + Sim.stats.catPets + ' 次'; return; }
+    if (hitCat(p)) { hintEl.innerHTML = Sim.petCat(); return; }
     const hit = hitSprite(p.x, p.y);
     if (hit) { selectedId = hit.id; renderPanels(); return; }
-    if (inBox(p, Art.HOTSPOTS.board)) { openReport(); return; }
-    if (inBox(p, Art.HOTSPOTS.duck)) { Sim.quackDuck(); hintEl.innerHTML = '<b>🦆 橡皮鸭调试法</b>嘎！把 Bug 一行行讲给鸭子听，讲完就懂了。'; return; }
-    if (inBox(p, Art.HOTSPOTS.fire)) { Art.stokeFire(); hintEl.innerHTML = '<b>🔥 篝火</b>添了根柴火！棉花糖烤得更香了。'; return; }
-    if (inBox(p, Art.HOTSPOTS.sky)) { Art.addMeteor(p.x, p.y); hintEl.innerHTML = '<b>🌠 许愿流星</b>流星划过天空——保佑下一轮测试一把全绿！'; return; }
+    const hs = hitHotspot(p);
+    if (hs) {
+      if (hs.report) { openReport(); return; }
+      if (hs.sound) Sim.sfx.play(hs.sound);
+      if (hs.hit) { hintEl.innerHTML = hs.hit(p); return; }
+    }
     const roomIdx = Art.STAGES.findIndex(st => p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h);
     if (roomIdx >= 0) showRoomHint(roomIdx);
   });
@@ -310,7 +316,7 @@
         <div class="rcard"><b>${st.subagents}</b><span>派出子代理</span></div>
         <div class="rcard"><b>${st.compactions}</b><span>压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
         <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>审批 / 提问</span></div>
-        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / 🐱撸猫</span></div>
+        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / ${esc(Art.getTheme().mascot.name)}</span></div>
       </div>
       <h3>全局耗时分布（${tb.label}）</h3>
       ${tb.bar}
@@ -322,6 +328,19 @@
   document.getElementById('btnReport').onclick = openReport;
   document.getElementById('closeReport').onclick = () => { modal.hidden = true; };
   modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
+
+  // 插话纠偏 (agent.steer)
+  const steerInput = document.getElementById('steerInput');
+  function submitSteer() {
+    const txt = steerInput.value.trim();
+    if (!txt || !selectedId) return;
+    Sim.steerSession(selectedId, txt);
+    steerInput.value = '';
+    const s = Sim.sessions.get(selectedId);
+    hintEl.innerHTML = `<b>📢 已向 ${esc(s ? s.label : selectedId)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
+  }
+  document.getElementById('btnSteer').onclick = submitSteer;
+  steerInput.onkeydown = e => { if (e.key === 'Enter') submitSteer(); };
 
   // 工具栏
   const $ = id => document.getElementById(id);

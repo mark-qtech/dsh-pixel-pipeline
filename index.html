@@ -10,20 +10,20 @@
     --bg:#0d111c; --hdr:#101524; --panel:#161c2c; --panel2:#1f2840; --sub:#0e1424;
     --ink:#ece7da; --mute:#8e97ad; --line:#2b3552; --hi:#ffcc4d; --ok:#4ade80; --bad:#ff5d6c; --cool:#4fc3e8;
   }
-  /* 主题 2：赛博霓虹 */
-  body[data-theme="cyber"]{
-    --bg:#080614; --hdr:#0e0a22; --panel:#120d28; --panel2:#1d1540; --sub:#0a071a;
-    --ink:#eef4ff; --mute:#9290c2; --line:#3a2768; --hi:#00f0ff; --ok:#39ff88; --bad:#ff2a85; --cool:#00f0ff;
+  /* 主题 2：🍜 中华料理后厨（暖木朱红风） */
+  body[data-theme="kitchen"]{
+    --bg:#211412; --hdr:#2d1916; --panel:#321e1a; --panel2:#472923; --sub:#241513;
+    --ink:#fff2df; --mute:#cca892; --line:#6e3a2c; --hi:#ffbe3b; --ok:#52d67a; --bad:#ff5252; --cool:#ffb366;
   }
-  /* 主题 3：阳光像素办公 */
-  body[data-theme="sunny"]{
-    --bg:#e9e1d2; --hdr:#dfd4c0; --panel:#f6f1e6; --panel2:#e6dcc8; --sub:#ebe3d3;
-    --ink:#2c2620; --mute:#6d6459; --line:#c4b69e; --hi:#e07a22; --ok:#1d8a45; --bad:#d93848; --cool:#1b76b8;
+  /* 主题 3：🏰 勇者奇幻公会（羊皮石堡紫金风） */
+  body[data-theme="fantasy"]{
+    --bg:#14111c; --hdr:#1d1729; --panel:#201a2e; --panel2:#2f2545; --sub:#161221;
+    --ink:#f5ecd8; --mute:#a599bd; --line:#4f3d6e; --hi:#f7c948; --ok:#4ade80; --bad:#f43f5e; --cool:#c084fc;
   }
-  /* 主题 4：Game Boy 复古掌机 4 色绿 */
-  body[data-theme="gb"]{
-    --bg:#0f380f; --hdr:#0f380f; --panel:#306230; --panel2:#0f380f; --sub:#0f380f;
-    --ink:#9bbc0f; --mute:#8bac0f; --line:#8bac0f; --hi:#9bbc0f; --ok:#9bbc0f; --bad:#9bbc0f; --cool:#9bbc0f;
+  /* 主题 4：🚀 星际空间站（深空金属青光风） */
+  body[data-theme="space"]{
+    --bg:#070c18; --hdr:#0b1326; --panel:#0f192e; --panel2:#172745; --sub:#081020;
+    --ink:#e6f4ff; --mute:#7fa0c4; --line:#23446e; --hi:#38e8ff; --ok:#34e89e; --bad:#ff4d6d; --cool:#38e8ff;
   }
 
   *{box-sizing:border-box}
@@ -158,17 +158,19 @@
   .rlist div{display:flex;justify-content:space-between;padding:3px 6px;background:var(--sub)}
   .rlist code{color:var(--cool)}
   .rmvp{margin:10px 0 0;padding:7px 9px;background:var(--panel2);border-left:3px solid var(--hi);font-size:12px}
+  .steer{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--sub)}
+  .steer input{flex:1;min-width:0;width:auto}
 </style>
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>DSH 像素流水线<small>会话处理实时动画原型</small></h1>
+  <h1>DSH 像素流水线<small>4 套全新重构像素世界 · 会话实时动画</small></h1>
   <div class="ctrls">
-    <select id="themeSel" title="切换场景世界主题">
+    <select id="themeSel" title="切换完全重构的像素世界主题">
       <option value="workshop">🌙 深夜工坊</option>
-      <option value="cyber">⚡ 赛博霓虹</option>
-      <option value="sunny">☀️ 阳光办公</option>
-      <option value="gb">🟩 复古掌机</option>
+      <option value="kitchen">🍜 料理后厨</option>
+      <option value="fantasy">🏰 勇者公会</option>
+      <option value="space">🚀 星际空间站</option>
     </select>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
@@ -196,7 +198,7 @@
     </div>
     <div id="miniAlert" hidden></div>
     <div class="bar">
-      <span class="lbl">互动实验（选中会话）：</span>
+      <span class="lbl">原型演戏开关（仅模拟测试用，接真实 DSH 后自动隐藏）：</span>
       <button id="btnAdd">＋ 新会话</button>
       <button id="btnApproval">✋ 等审批</button>
       <button id="btnQuestion">❓ 等提问</button>
@@ -210,7 +212,14 @@
   </section>
 
   <aside>
-    <div class="box"><h2>当前聚焦会话<span>双击小人戳它/放行</span></h2><div id="inspector"></div></div>
+    <div class="box">
+      <h2>当前聚焦会话<span>双击小人戳它/放行</span></h2>
+      <div id="inspector"></div>
+      <div class="steer">
+        <input id="steerInput" type="text" placeholder="💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话…">
+        <button id="btnSteer">纠偏</button>
+      </div>
+    </div>
     <div class="box"><h2>全部会话 SESSIONS<span id="sessCount"></span></h2><div id="sessions"></div></div>
     <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
@@ -224,6 +233,7 @@
 </div>
 
 <script src="art.js"></script>
+<script src="themes.js"></script>
 <script src="sim.js"></script>
 <script src="app.js"></script>
 </body>

@@ -32,17 +32,9 @@ window.PixelSim = (() => {
     },
   };
 
-  // 程序员 & AI 圈真实梗（随状态触发，不乱刷屏）
-  const QUIPS = {
-    loop: ['🌀 改一行，挂三个', '🌀 再试最后一次…', '🌀 先加个 console.log', '🌀 在我机器上能跑'],
-    retry: ['🔧 敲两下就好了', '⚡ 429 排队喝茶中', '🔧 拍拍反应堆…'],
-    compact: ['🗜 忘掉不重要的事…', '🗜 把 80k 压成金豆'],
-    abort: ['🛑 好好好我停了！', '🛑 收到，紧急刹车！'],
-    poke: ['👀 干嘛？在写了！', '🫡 马上好别催', '☕ 别戳，书要掉了', '🧠 别打断我思路'],
-    done: ['🎉 LGTM! 收工', '🎉 全绿通过！', '🎉 下班烤棉花糖'],
-    wait: ['✋ 等人类点允许…', '⏳ 人类还在吗？'],
-  };
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const tq = () => window.PixelArt.getTheme().quips;
+  const tm = () => window.PixelArt.getTheme().mascot;
 
   const SCENARIOS = [
     { task: '修 OAuth 登录 500', steps: [
@@ -75,7 +67,7 @@ window.PixelSim = (() => {
     ['检索历史提交', [['bash', 'git log -n 10'], ['fs.read', 'CHANGELOG.md']]],
   ];
 
-  // 常驻像素橘猫（纯吉祥物，不计入会话数）
+  // 常驻吉祥物（随主题切换为橘猫 / 三花店猫 / 蓝色史莱姆 / 太空扫地机，不计入会话数）
   const cat = {
     x: STAGES[7].x + 90, y: WALK_BOT + 2, tx: STAGES[7].x + 90,
     dir: 1, state: 'nap', timer: 4, hearts: 0, msg: '', msgT: 0,
@@ -95,10 +87,9 @@ window.PixelSim = (() => {
     } else {
       cat.timer -= dt;
       if (cat.timer <= 0) {
-        // 偶尔瞬移到二楼键盘上「猫踩键盘」，或者在一楼溜达
         if (Math.random() < 0.24 && cat.y > 200) {
           cat.y = STAGES[0].y + 98; cat.x = STAGES[0].x + 116; cat.tx = cat.x;
-          cat.state = 'sit'; cat.timer = 6; cat.msg = '🐾 猫踩键盘了!'; cat.msgT = 3.2;
+          cat.state = 'sit'; cat.timer = 6; cat.msg = tm().kbMsg; cat.msgT = 3.2;
         } else {
           cat.y = WALK_BOT + 2;
           cat.tx = STAGES[7].x + 52 + Math.random() * 340;
@@ -259,17 +250,17 @@ window.PixelSim = (() => {
     } else if (k === 'compaction/start') {
       STAGES[2].flag.compact = (STAGES[2].flag.compact || 0) + 1;
       stats.compactions++;
-      s.activity = pick(QUIPS.compact); sfx.play('compact');
-      pushHist(s, d.summary || '上下文超限，液压机压缩', 2);
+      s.activity = pick(tq().compact); sfx.play('compact');
+      pushHist(s, d.summary || '上下文超限，启动压缩', 2);
     } else if (k === 'compaction/end') {
       STAGES[2].flag.compact = Math.max(0, (STAGES[2].flag.compact || 0) - 1);
       const saved = Math.max(12000, Math.round((s.ctxPct - 22) * 800));
       stats.savedTokens += saved;
-      s.ctxPct = 22; s.activity = '✨ 压成金书！';
+      s.ctxPct = 22; s.activity = '✨ 浓缩完成！';
     } else if (k === 'agent/request') {
       s.step = d.step ?? s.step; s.tool = '';
       if (s.step >= 3) { s.loopSteps = s.step - 1; }
-      s.activity = s.loopSteps >= 3 ? pick(QUIPS.loop) : `🧠 推理 · 步${s.step}`;
+      s.activity = s.loopSteps >= 3 ? pick(tq().loop) : `🧠 推理 · 步${s.step}`;
     } else if (k === 'llm/stream') {
       const add = d.tokens || 90; s.tokens += add; stats.tokens += add;
       s.ctxPct = Math.min(96, s.ctxPct + 2);
@@ -277,14 +268,14 @@ window.PixelSim = (() => {
     } else if (k === 'llm/retry') {
       STAGES[3].flag.retry = performance.now() + 2000;
       stats.retries++; s.alert = 1.8;
-      s.activity = pick(QUIPS.retry); sfx.play('alert');
-      pushHist(s, d.summary || '限流 429，举扳手抢修', 3);
+      s.activity = pick(tq().retry); sfx.play('alert');
+      pushHist(s, d.summary || '限流 429，紧急抢修', 3);
     } else if (k === 'assistant/message') {
       s.activity = d.toolCalls > 0 ? `💡 调 ${d.toolCalls} 个工具` : '🖨 排版最终回复';
     } else if (k === 'approval/wait') {
       s.waitingFor = 'approval'; s.questionOpts = null; stats.approvals++;
       s.activity = `✋ 等批示: ${d.target || '敏感命令'}`;
-      flashQuip(s, pick(QUIPS.wait), 2.2); sfx.play('wait');
+      flashQuip(s, pick(tq().wait), 2.2); sfx.play('wait');
       pushHist(s, `✋ 等待人类批准：${d.target || ''}`, 4);
     } else if (k === 'approval/resolved') {
       s.waitingFor = null; s.hop = 0.6;
@@ -319,17 +310,17 @@ window.PixelSim = (() => {
       sfx.play('portal');
       spawn(STAGES[4].x + 50, WALK_BOT - 24, 0, -25, P.cy, 0.8, 3);
     } else if (k === 'subagent/end') {
-      s.activity = '📦 回收子代理包裹';
+      s.activity = '📦 回收子代理成果';
       if (d.child) {
         const c = sessions.get(d.child);
-        if (c) { c.returning = true; c.wp = []; c.activity = '📦 送快递给老板!'; }
+        if (c) { c.returning = true; c.wp = []; c.activity = tq().subDeliver; }
       }
     } else if (k === 'turn/end') {
       s.waitingFor = null; s.questionOpts = null; s.stalled = false;
       const ok = !d.reason || d.reason.kind === 'completed';
       if (!s.parent && ok) stats.turns++;
       if (!ok) {
-        s.alert = 3; s.hop = 0.7; s.activity = pick(QUIPS.abort); sfx.play('alert');
+        s.alert = 3; s.hop = 0.7; s.activity = pick(tq().abort); sfx.play('alert');
         pushHist(s, `轮次中断 (${d.reason.kind})`, 6);
       } else {
         s.activity = '💾 写入档案'; sfx.play('done');
@@ -343,9 +334,9 @@ window.PixelSim = (() => {
         s.tool = ''; s.loopSteps = 0; s.stalled = false;
         if (!s.parent && s.step >= 3) {
           firework(STAGES[7].x + 76, STAGES[7].y + 46);
-          flashQuip(s, pick(QUIPS.done), 2.8);
+          flashQuip(s, pick(tq().done), 2.8);
         }
-        s.activity = s.style % 2 ? '🍡 营地烤棉花糖' : '☕ 待机喝咖啡';
+        s.activity = s.style % 2 ? tq().idleB : tq().idleA;
       }
     } else if (k === 'agent/request-error') {
       s.alert = 3; s.activity = '❌ 请求失败'; sfx.play('alert');
@@ -389,7 +380,7 @@ window.PixelSim = (() => {
         const dx = par.x - s.x, dy = (par.y - 12) - s.y, d = Math.hypot(dx, dy), v = 185 * speed * dt;
         if (d <= v + 4) {
           for (let i = 0; i < 10; i++) spawn(par.x, par.y - 14, (Math.random() - 0.5) * 60, -25 - Math.random() * 25, P.ye, 0.7, 2, 40);
-          par.hop = 0.5; flashQuip(par, '👍 收到包裹！', 1.8);
+          par.hop = 0.5; flashQuip(par, tq().subRecv, 1.8);
           sessions.delete(s.id); onChange(); return;
         }
         s.x += dx / d * v; s.y += dy / d * v; s.walking = true;
@@ -544,16 +535,22 @@ window.PixelSim = (() => {
   }
   function closeSSE() { if (es) { es.close(); es = null; } }
 
-  // 互动 & 处理入口 API
+  // 互动 & 介入 API
   function petCat() {
+    const m = tm();
     stats.catPets++; cat.hearts = 1.4; cat.state = 'sit'; cat.timer = 4;
-    cat.msg = pick(['♥ 呼噜呼噜~', '♥ 喵！再撸一下', '🐾 别看代码了撸我']); cat.msgT = 2.2;
-    sfx.play('meow');
+    cat.msg = pick(m.petMsgs); cat.msgT = 2.2;
+    sfx.play(m.sound || 'meow');
+    return `<b>${m.name}（常驻吉祥物，不占会话数）</b>${cat.msg} · 已互动 ${stats.catPets} 次`;
   }
-  function quackDuck() {
-    sfx.play('quack');
-    const d = window.PixelArt.HOTSPOTS.duck;
-    spawn(d.x + 6, d.y, 0, -24, P.ye, 0.7, 2);
+  function steerSession(sid, text) {
+    const s = sessions.get(sid); if (!s || !text) return;
+    s.hop = 0.5; s.loopSteps = 0; sfx.play('poke');
+    flashQuip(s, `📢 收到纠偏：${text.slice(0, 14)}`, 2.6);
+    pushHist(s, `📢 插话纠偏(steer)：${text}`, s.stage);
+    try { window.parent !== window && window.parent.postMessage({ type: 'dsh-pixel/steer-session', sid, text }, '*'); } catch (_) {}
+    onLog({ kind: 'agent/steer', sid, data: { summary: text }, t: Date.now() }, s);
+    onChange();
   }
   function resolveWait(sid, arg) {
     const fn = waitResolvers.get(sid);
@@ -568,7 +565,6 @@ window.PixelSim = (() => {
   function jumpToSession(sid) {
     const s = sessions.get(sid); if (!s) return;
     s.hop = 0.5; sfx.play('poke');
-    // 接入 DSH 插件时由宿主捕获该 postMessage 直接切到对应会话页签
     try { window.parent !== window && window.parent.postMessage({ type: 'dsh-pixel/focus-session', sid }, '*'); } catch (_) {}
     onLog({ kind: 'ui/jump-session', sid, data: { summary: `跳转到会话 ${s.label} (${sid})` }, t: Date.now() }, s);
   }
@@ -578,7 +574,7 @@ window.PixelSim = (() => {
     if (s.waitingFor === 'question') { resolveWait(sid, s.questionOpts?.[0]); return; }
     if (s.stalled) { resolveWait(sid, 'retry'); return; }
     s.hop = 0.6; sfx.play('poke');
-    flashQuip(s, pick(QUIPS.poke), 2.0);
+    flashQuip(s, pick(tq().poke), 2.0);
   }
 
   return {
@@ -601,7 +597,7 @@ window.PixelSim = (() => {
       }
       return target;
     },
-    petCat, quackDuck, resolveWait, jumpToSession, pokeSprite,
+    petCat, steerSession, resolveWait, jumpToSession, pokeSprite,
     connectSSE, ingest, tick,
   };
 })();
