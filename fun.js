@@ -36,16 +36,16 @@ window.PixelFun = (() => {
     { id: 'director', icon: '🎬', name: '名导演',         desc: '回放一轮或导出一张 GIF' },
     { id: 'dj',       icon: '🎵', name: 'DJ 上线',        desc: '打开 8-bit 背景音乐' },
   ];
-  const unlocked = store.get('dsh_pixel_ach', {});
-  const prog = store.get('dsh_pixel_ach_prog', { human: 0, meets: 0, eggs: [], themes: [], pets: 0 });
-  const saveProg = () => store.set('dsh_pixel_ach_prog', prog);
+  const unlocked = store.get('dsh_pixel_world_ach', null) || store.get('dsh_pixel_ach', {});
+  const prog = store.get('dsh_pixel_world_ach_prog', null) || store.get('dsh_pixel_ach_prog', { human: 0, meets: 0, eggs: [], themes: [], pets: 0 });
+  const saveProg = () => store.set('dsh_pixel_world_ach_prog', prog);
   const queue = [];
   let bannerBusy = false;
 
   function unlock(id) {
     if (unlocked[id]) return;
     const a = ACH.find(x => x.id === id); if (!a) return;
-    unlocked[id] = Date.now(); store.set('dsh_pixel_ach', unlocked);
+    unlocked[id] = Date.now(); store.set('dsh_pixel_world_ach', unlocked);
     queue.push(a); showNextBanner(); refreshAchBtn();
   }
   function showNextBanner() {
@@ -72,8 +72,9 @@ window.PixelFun = (() => {
       <div style="text-align:right;margin-top:8px"><button id="achReset">重置成就</button></div>`;
     $('achReset').onclick = () => {
       if (!confirm('确定清空所有成就进度？')) return;
-      Object.keys(unlocked).forEach(k => delete unlocked[k]); store.set('dsh_pixel_ach', unlocked);
+      Object.keys(unlocked).forEach(k => delete unlocked[k]); store.set('dsh_pixel_world_ach', unlocked);
       Object.assign(prog, { human: 0, meets: 0, eggs: [], themes: [], pets: 0 }); saveProg();
+      try { localStorage.removeItem('dsh_pixel_ach'); localStorage.removeItem('dsh_pixel_ach_prog'); } catch (_) {}
       refreshAchBtn(); openAch();
     };
     $('achModal').hidden = false;
@@ -250,7 +251,7 @@ window.PixelFun = (() => {
       g.fillStyle = s.color; g.fillRect(x, y, 2, 12);
       g.fillStyle = '#ece7da'; g.fillText(txt, x + 4, y + 1);
     });
-    const wm = `DSH 像素流水线 · ${Art.getTheme().label} · ${new Date().toTimeString().slice(0, 8)}`;
+    const wm = `像素世界 · ${Art.getTheme().label} · ${new Date().toTimeString().slice(0, 8)}`;
     const ww = Math.ceil(g.measureText(wm).width) + 8;
     g.fillStyle = '#000000aa'; g.fillRect(W - ww - 2, H - 13, ww, 12);
     g.fillStyle = '#ffcc4d'; g.fillText(wm, W - ww + 2, H - 12);
@@ -434,7 +435,7 @@ window.PixelFun = (() => {
     }
     bb.u8(0x3b);
     const blob = new Blob([bb.out()], { type: 'image/gif' }), url = URL.createObjectURL(blob);
-    const name = `dsh-pixel-${Art.getTheme().id}-${Date.now()}.gif`;
+    const name = `pixel-world-${Art.getTheme().id}-${Date.now()}.gif`;
     outEl.innerHTML = `<a href="${url}" download="${name}">⬇ 下载 ${name}（${(blob.size / 1024 / 1024).toFixed(1)} MB · ${picks.length} 帧 · ${player.speed}× 速）</a>`;
     const a = outEl.querySelector('a'); a.click();
     btn.disabled = false; btn.textContent = '🎞 导出 GIF';

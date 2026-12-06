@@ -66,7 +66,7 @@
     showRoomHint(lastRoomIdx);
     renderPanels();
     if (!isPreview) {
-      try { localStorage.setItem('dsh_pixel_theme', th.id); } catch (_) {}
+      try { localStorage.setItem('dsh_pixel_world_theme', th.id); } catch (_) {}
       window.PixelFun && window.PixelFun.track('theme', th.id);
     }
   }
@@ -393,7 +393,7 @@
     simBtns.forEach(id => $(id).disabled = live);
     logEl.innerHTML = ''; selectedId = null;
     Sim.setSimMode(!live);
-    if (live) urlEl.value = urlEl.value || new URLSearchParams(location.search).get('sse') || '/dsh-pixel/events';
+    if (live) urlEl.value = urlEl.value || new URLSearchParams(location.search).get('sse') || '/pixel-world/events';
     else Sim.startDemo();
   };
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
@@ -403,7 +403,7 @@
   refreshThemeList();
   if (Studio) Studio.init(refreshThemeList, applyTheme);
   let initTheme = new URLSearchParams(location.search).get('theme');
-  if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
+  if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_world_theme') || localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
   applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
   if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 

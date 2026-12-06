@@ -6,7 +6,7 @@ window.PixelThemeKit = (() => {
   const Art = window.PixelArt, A = Art.api;
   const { W, H, RW, RH, MX, TOP_Y, BOT_Y, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, STAGES } = A;
   const { R, hash, spawn, burst, addMeteor, boostSpecial, firework } = A;
-  const FORMAT = 'dsh-pixel-theme@1';
+  const FORMAT = 'dsh-pixel-world-theme@1';
   const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
   const STAGE_KEYS = ['input', 'prep', 'context', 'infer', 'tools', 'output', 'persist', 'next'];
   const g = () => A.ctx();
@@ -41,7 +41,7 @@ window.PixelThemeKit = (() => {
     if (!pk || typeof pk !== 'object') return { ok: false, errors: ['主题包必须是一个 JSON 对象'] };
     if (JSON.stringify(pk).length > 250000) return { ok: false, errors: ['主题包过大（>250KB）'] };
     pk = scrub(pk);
-    if (pk.format && pk.format !== FORMAT) errors.push(`format 应为 ${FORMAT}（已按 v1 尝试解析）`);
+    if (pk.format && pk.format !== FORMAT && pk.format !== 'dsh-pixel-theme@1') errors.push(`format 应为 ${FORMAT}（已按 v1 尝试解析）`);
     let id = String(pk.id || pk.label || 'theme').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'theme' + Math.floor(Math.random() * 1e4);
     if (!builtin && !id.startsWith('u_')) id = 'u_' + id;
     if (builtin && id.startsWith('u_')) id = id.slice(2);
@@ -702,7 +702,7 @@ window.PixelThemeKit = (() => {
   // ==================================================================
   const UI_KEYS = ['bg', 'hdr', 'panel', 'panel2', 'sub', 'ink', 'mute', 'line', 'hi', 'ok', 'bad', 'cool'];
   const builtinPacks = {}, userPacks = {};
-  const LS = 'dsh_pixel_user_packs';
+  const LS = 'dsh_pixel_world_user_packs';
   function register(raw, opts = {}) {
     const r = normalize(raw, opts);
     if (!r.ok) return r;
@@ -713,7 +713,10 @@ window.PixelThemeKit = (() => {
   }
   function persist() { try { localStorage.setItem(LS, JSON.stringify(userPacks)); } catch (_) {} }
   function loadUser() {
-    let all = {}; try { all = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (_) {}
+    let legacy = {}, cur = {};
+    try { legacy = JSON.parse(localStorage.getItem('dsh_pixel_user_packs') || '{}'); } catch (_) {}
+    try { cur = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (_) {}
+    const all = Object.assign({}, legacy, cur);
     Object.values(all).forEach(pk => { const r = register(pk, { persist: false }); if (r.ok) userPacks[r.id] = r.pack; });
   }
   function removeUser(id) { delete userPacks[id]; delete Art.THEMES[id]; persist(); }
@@ -751,7 +754,7 @@ window.PixelThemeKit = (() => {
   // AI 生成提示词模板
   // ==================================================================
   function promptFor(idea) {
-    return `你是像素美术设计师。请为「DSH 像素流水线」设计一个像素世界主题包，主题创意：「${idea || '（在这里写你的创意，例如：赛博朋克夜市）'}」。
+    return `你是像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一个像素世界主题包，主题创意：「${idea || '（在这里写你的创意，例如：赛博朋克夜市）'}」。
 只输出一个 JSON 对象（不要 markdown、不要解释），严格遵守下面的格式 ${FORMAT}。
 
 ## 世界结构

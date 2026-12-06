@@ -28,10 +28,10 @@
     // 1. 🌀 车库传送门实验室（混乱科幻车库 & 绿光传送门风格致敬）
     // ================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'portallab',
       label: '🌀 车库传送门实验室',
-      author: 'DSH Built-in',
+      author: 'Pixel World',
       inspiredBy: '科幻车库次元冒险动画风',
       accent: '#5dff5d',
       palette: {
@@ -656,10 +656,10 @@
     // 2. ☕ 街角橙沙发咖啡馆（90 年代纽约街角咖啡馆 + 紫墙客厅风格致敬）
     // ================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'coffeelounge',
       label: '☕ 街角橙沙发咖啡馆',
-      author: 'DSH Built-in',
+      author: 'Pixel World',
       inspiredBy: '90年代纽约街角咖啡馆情景剧风',
       accent: '#ff9233',
       palette: {
@@ -1295,10 +1295,10 @@
     // 3. 🏮 七侠古镇客栈（明代市井轻喜剧武侠客栈风格致敬）
     // ================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'wulininn',
       label: '🏮 七侠古镇客栈',
-      author: 'DSH Built-in',
+      author: 'Pixel World',
       inspiredBy: '明代古镇轻喜剧武侠客栈风',
       accent: '#ffbd3b',
       palette: {

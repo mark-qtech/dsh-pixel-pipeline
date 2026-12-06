@@ -188,7 +188,7 @@ window.PixelStudio = (() => {
       };
       el.querySelector('#jDl').onclick = () => {
         const blob = new Blob([JSON.stringify(Kit.exportable(cur), null, 2)], { type: 'application/json' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dsh-theme-${cur.id || 'custom'}.json`; a.click();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `pixel-world-theme-${cur.id || 'custom'}.json`; a.click();
       };
       el.querySelector('#jUp').onchange = async e => {
         const f = e.target.files[0]; if (!f) return;
@@ -208,7 +208,7 @@ window.PixelStudio = (() => {
         </div>
         <textarea id="aiPrompt" rows="7" readonly></textarea>
         <h3 style="margin:8px 0 4px">把大模型返回的 JSON 粘贴到这里：</h3>
-        <textarea id="aiPaste" rows="7" placeholder='粘贴 {"format":"dsh-pixel-theme@1", ...}'></textarea>
+        <textarea id="aiPaste" rows="7" placeholder='粘贴 {"format":"dsh-pixel-world-theme@1", ...}'></textarea>
         <div style="text-align:right;margin-top:6px"><button id="aiImport" class="btn-ok">✨ 导入并预览</button></div>`;
       const updateP = () => { el.querySelector('#aiPrompt').value = Kit.promptFor(el.querySelector('#aiIdea').value.trim()); };
       updateP();

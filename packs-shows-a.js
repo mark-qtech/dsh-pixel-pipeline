@@ -13,10 +13,10 @@
     // 1. ❄️ 剪纸雪山小镇 (snowtown)
     // =========================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'snowtown',
       label: '❄️ 剪纸雪山小镇',
-      author: 'DSH Pixel Pipeline',
+      author: 'Pixel World',
       inspiredBy: '高海拔剪纸动画冬日雪山小镇风格致敬',
       accent: '#5ce1ff',
       ui: {
@@ -478,10 +478,10 @@
     // 2. ⚛️ 极客合租公寓 (geekapt)
     // =========================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'geekapt',
       label: '⚛️ 极客合租公寓',
-      author: 'DSH Pixel Pipeline',
+      author: 'Pixel World',
       inspiredBy: '美式情景喜剧物理系极客合租公寓风格致敬',
       accent: '#ffc93c',
       ui: {
@@ -958,10 +958,10 @@
     // 3. 🧪 沙漠房车实验室 (desertlab)
     // =========================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'desertlab',
       label: '🧪 沙漠房车实验室',
-      author: 'DSH Pixel Pipeline',
+      author: 'Pixel World',
       inspiredBy: '新墨西哥荒漠房车化学实验悬疑风格致敬',
       accent: '#38e8ff',
       ui: {
@@ -1378,10 +1378,10 @@
     // 4. 🍩 黄色小镇核电站 (yellowtown)
     // =========================================================================
     {
-      format: 'dsh-pixel-theme@1',
+      format: 'dsh-pixel-world-theme@1',
       id: 'yellowtown',
       label: '🍩 黄色小镇核电站',
-      author: 'DSH Pixel Pipeline',
+      author: 'Pixel World',
       inspiredBy: '明黄卡通郊区家庭与核电站小镇风格致敬',
       accent: '#ffd426',
       ui: {

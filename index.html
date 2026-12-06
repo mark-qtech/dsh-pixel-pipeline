@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSH 像素流水线 · 会话处理实时动画</title>
-<meta name="description" content="13 套可切换 16-bit 像素世界 + 自定义主题工坊（可分享/AI 提示词），实时展示 DeepSeek Harness 会话处理、小人互动、像素成就、负载天气、回放导出 GIF 与 8-bit 动态 BGM。">
+<title>像素世界（Pixel World） · DSH 会话实时动画</title>
+<meta name="description" content="像素世界（dsh-pixel-world）：13 套可切换 16-bit 像素世界 + 自定义主题工坊（可分享/AI 提示词），实时展示 DeepSeek Harness 会话处理、小人互动、像素成就、负载天气、回放导出 GIF 与 8-bit 动态 BGM。">
 <style>
   :root{
     --bg:#0d111c; --hdr:#101524; --panel:#161c2c; --panel2:#1f2840; --sub:#0e1424;
@@ -224,15 +224,15 @@
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>DSH 像素流水线<small>13 套像素世界 + 自定义主题工坊 · 会话实时动画</small></h1>
+  <h1>像素世界<small>Pixel World · 13 套世界 + 主题工坊 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
-    <select id="themeSel" title="切换完全重构的像素世界主题"></select>
+    <select id="themeSel" title="🌍 切换像素世界"></select>
     <button id="btnStudio" title="DIY 新主题 / 导入导出 / 生成分享链接 / AI 提示词">🎨 主题工坊</button>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
       <option value="sse">数据源：实时 SSE</option>
     </select>
-    <input id="sseUrl" type="text" placeholder="SSE 地址，如 /dsh-pixel/events" hidden>
+    <input id="sseUrl" type="text" placeholder="SSE 地址，如 /pixel-world/events" hidden>
     <button id="btnConnect" hidden>连接</button>
     <button id="btnPause">⏸ 暂停</button>
     <select id="speed" title="速度">

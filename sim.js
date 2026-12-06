@@ -646,7 +646,7 @@ window.PixelSim = (() => {
     s.hop = 0.5; s.loopSteps = 0; sfx.play('poke');
     flashQuip(s, `📢 收到纠偏：${text.slice(0, 14)}`, 2.6);
     pushHist(s, `📢 插话纠偏(steer)：${text}`, s.stage);
-    try { window.parent !== window && window.parent.postMessage({ type: 'dsh-pixel/steer-session', sid, text }, '*'); } catch (_) {}
+    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/steer-session', sid, text }, '*'); } catch (_) {}
     onLog({ kind: 'agent/steer', sid, data: { summary: text }, t: Date.now() }, s);
     onChange();
   }
@@ -663,7 +663,7 @@ window.PixelSim = (() => {
   function jumpToSession(sid) {
     const s = sessions.get(sid); if (!s) return;
     s.hop = 0.5; sfx.play('poke');
-    try { window.parent !== window && window.parent.postMessage({ type: 'dsh-pixel/focus-session', sid }, '*'); } catch (_) {}
+    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/focus-session', sid }, '*'); } catch (_) {}
     onLog({ kind: 'ui/jump-session', sid, data: { summary: `跳转到会话 ${s.label} (${sid})` }, t: Date.now() }, s);
   }
   function pokeSprite(sid) {
