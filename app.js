@@ -41,16 +41,34 @@
     hintEl.innerHTML = `<b>${idx + 1}. ${st.name}（${st.place}）</b>${esc(st.desc)} <span class="who">当前：${esc(who)}</span>`;
   }
 
-  // 4 套完整像素世界主题切换（联动画布 + 外壳样式 + 房间名 + 本地记忆）
+  // 像素世界主题切换（动态分组：经典重构 / 影视致敬 / 我的自制；联动外壳色 + 房间名 + 本地记忆）
   const themeSel = document.getElementById('themeSel');
-  function applyTheme(id) {
+  const Kit = window.PixelThemeKit, Studio = window.PixelStudio;
+  function refreshThemeList() {
+    const cur = Art.getTheme()?.id;
+    const jsBuiltins = [], showPacks = [], userOwn = [];
+    Object.values(Art.THEMES).forEach(th => {
+      if (th.id === 'u___preview' || th.id === '__preview') return;
+      if (th.id.startsWith('u_')) userOwn.push(th);
+      else if (th.isPack) showPacks.push(th);
+      else jsBuiltins.push(th);
+    });
+    const grp = (lbl, arr) => arr.length ? `<optgroup label="${lbl}">${arr.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('')}</optgroup>` : '';
+    themeSel.innerHTML = grp('✨ 独立手绘世界', jsBuiltins) + grp('🎬 影视/动画致敬', showPacks) + grp('🎨 我的自制主题', userOwn);
+    if (cur && themeSel.querySelector(`option[value="${cur}"]`)) themeSel.value = cur;
+  }
+  function applyTheme(id, isPreview) {
     const th = Art.setTheme(id);
     document.body.dataset.theme = th.id;
-    themeSel.value = th.id;
+    if (Kit) Kit.applyUI(th);
+    if (!isPreview && themeSel.querySelector(`option[value="${th.id}"]`)) themeSel.value = th.id;
     refreshRoomTags();
     showRoomHint(lastRoomIdx);
     renderPanels();
-    try { localStorage.setItem('dsh_pixel_theme', th.id); } catch (_) {}
+    if (!isPreview) {
+      try { localStorage.setItem('dsh_pixel_theme', th.id); } catch (_) {}
+      window.PixelFun && window.PixelFun.track('theme', th.id);
+    }
   }
   themeSel.onchange = e => applyTheme(e.target.value);
 
@@ -95,7 +113,7 @@
     if (hs) {
       if (hs.report) { openReport(); return; }
       if (hs.sound) Sim.sfx.play(hs.sound);
-      if (hs.hit) { hintEl.innerHTML = hs.hit(p); return; }
+      if (hs.hit) { window.PixelFun && window.PixelFun.track('egg', Art.getTheme().id + ':' + hs.id); hintEl.innerHTML = hs.hit(p); return; }
     }
     const roomIdx = Art.STAGES.findIndex(st => p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h);
     if (roomIdx >= 0) showRoomHint(roomIdx);
@@ -310,13 +328,15 @@
       .map(([k, v]) => `<div><code>${esc(k)}</code><span>${v} 次</span></div>`).join('') || '<div class="mute">还没有调用记录</div>';
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
     reportBody.innerHTML = `
-      <div class="rgrid">
+      <div class="rgrid r4">
         <div class="rcard"><b>${st.turns}</b><span>已完成轮次</span></div>
         <div class="rcard"><b>${(st.tokens / 1000).toFixed(1)}k</b><span>累计生成 Token</span></div>
         <div class="rcard"><b>${st.subagents}</b><span>派出子代理</span></div>
         <div class="rcard"><b>${st.compactions}</b><span>压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
         <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>审批 / 提问</span></div>
         <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / ${esc(Art.getTheme().mascot.name)}</span></div>
+        <div class="rcard"><b>${st.meets || 0}</b><span>小人互动</span></div>
+        <div class="rcard"><b>${window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0}/${window.PixelFun ? window.PixelFun.ACH.length : 0}</b><span>成就解锁</span></div>
       </div>
       <h3>全局耗时分布（${tb.label}）</h3>
       ${tb.bar}
@@ -378,16 +398,21 @@
   };
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
 
-  // 初始化主题（优先 URL 参数 ?theme=，其次 localStorage）
+  // 加载用户自制主题 & 初始化主题下拉框 & 检查 URL 分享链接
+  if (Kit) Kit.loadUser();
+  refreshThemeList();
+  if (Studio) Studio.init(refreshThemeList, applyTheme);
   let initTheme = new URLSearchParams(location.search).get('theme');
   if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
   applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
+  if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 
   let lastT = performance.now(), uiTick = 0;
+  const world = { meets: Sim.meets, weather: Sim.weather };
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     Sim.tick(dt, now);
-    Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused());
+    Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused(), world);
     roomTags.forEach((el, i) => el.classList.toggle('live', Art.STAGES[i].act > 0));
     syncBubbles();
     uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); renderMiniAlert(); }
@@ -397,5 +422,6 @@
   const sseParam = new URLSearchParams(location.search).get('sse');
   if (sseParam) { modeEl.value = 'sse'; modeEl.onchange(); Sim.connectSSE(sseParam); }
   else Sim.startDemo();
+  if (window.PixelFun) window.PixelFun.init(cv);
   requestAnimationFrame(frame);
 })();

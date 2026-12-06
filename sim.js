@@ -6,10 +6,14 @@ window.PixelSim = (() => {
 
   const sfx = {
     on: false, ctx: null,
+    ensure() {
+      try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (_) {}
+      return this.ctx;
+    },
     tone(freq, dur = 0.06, type = 'square', vol = 0.04, slide = 0) {
       if (!this.on) return;
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        this.ensure();
         const o = this.ctx.createOscillator(), gn = this.ctx.createGain();
         o.type = type; o.frequency.setValueAtTime(freq, this.ctx.currentTime);
         if (slide) o.frequency.exponentialRampToValueAtTime(slide, this.ctx.currentTime + dur);
@@ -29,6 +33,9 @@ window.PixelSim = (() => {
       else if (k === 'meow') this.tone(620, 0.12, 'sine', 0.05, 860);
       else if (k === 'quack') this.tone(340, 0.09, 'sawtooth', 0.04, 260);
       else if (k === 'poke') this.tone(520, 0.05, 'square', 0.04, 680);
+      else if (k === 'meet') { this.tone(660, 0.05, 'square', 0.035); setTimeout(() => this.tone(990, 0.07, 'square', 0.035), 60); }
+      else if (k === 'thunder') { this.tone(70, 0.6, 'sawtooth', 0.05, 28); setTimeout(() => this.tone(50, 0.5, 'square', 0.03, 25), 120); }
+      else if (k === 'achieve') [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, i === 5 ? 0.22 : 0.08, 'square', 0.045), i * 85));
     },
   };
 
@@ -59,6 +66,10 @@ window.PixelSim = (() => {
       ['web.fetch', 'arxiv/2611.0412'], ['todo.write', '提炼 3 个核心公式'] ] },
     { task: '清理过期接口代码', steps: [
       ['fs.glob', 'api/v1/**/*.ts'], ['fs.edit', 'api/router.ts'], ['bash', 'tsc --noEmit'] ] },
+    { task: '大规模重命名 userId', steps: [
+      ['fs.glob', 'src/**/*.ts'], ['fs.read', 'src/models/user.ts'], ['fs.edit', 'src/models/user.ts'],
+      ['fs.edit', 'src/api/session.ts'], ['fs.edit', 'src/api/profile.ts'], ['fs.edit', 'src/db/migrate.ts'],
+      ['bash', 'tsc --noEmit'], ['fs.edit', 'src/api/legacy.ts'], ['todo.write', '记录 2 处遗留 TODO'], ['bash', 'npm test'] ] },
   ];
   const SUB_TASKS = [
     ['查依赖版本冲突', [['fs.read', 'package-lock.json'], ['bash', 'npm ls']]],
@@ -102,13 +113,13 @@ window.PixelSim = (() => {
   // 今日统计（支撑像素战报）
   const stats = {
     turns: 0, tokens: 0, savedTokens: 0, subagents: 0, compactions: 0,
-    retries: 0, approvals: 0, questions: 0, stalls: 0, catPets: 0,
+    retries: 0, approvals: 0, questions: 0, stalls: 0, catPets: 0, meets: 0,
     tools: {}, timeBy: { infer: 0, tools: 0, compact: 0, wait: 0, other: 0 }, startedAt: Date.now(),
   };
   function resetStats() {
     Object.assign(stats, {
       turns: 0, tokens: 0, savedTokens: 0, subagents: 0, compactions: 0,
-      retries: 0, approvals: 0, questions: 0, stalls: 0, catPets: 0,
+      retries: 0, approvals: 0, questions: 0, stalls: 0, catPets: 0, meets: 0,
       tools: {}, timeBy: { infer: 0, tools: 0, compact: 0, wait: 0, other: 0 }, startedAt: Date.now(),
     });
   }
@@ -122,6 +133,8 @@ window.PixelSim = (() => {
   const sessions = new Map();
   let seq = 0, topNum = 0, colorIdx = 0, speed = 1, paused = false, simOn = true;
   let onLog = () => {}, onChange = () => {};
+  const evListeners = [];
+  const notify = (ev, s) => evListeners.forEach(f => { try { f(ev, s); } catch (e) { console.error(e); } });
   const flags = { abort: new Set(), compact: new Set(), subagent: new Set(), retry: new Set(), approval: new Set(), question: new Set(), stall: new Set() };
   const waitResolvers = new Map();
 
@@ -267,7 +280,7 @@ window.PixelSim = (() => {
       s.activity = `🧠 生成中 +${add}tok`;
     } else if (k === 'llm/retry') {
       STAGES[3].flag.retry = performance.now() + 2000;
-      stats.retries++; s.alert = 1.8;
+      stats.retries++; s.alert = 1.8; s.lastRetryAt = performance.now(); retryTimes.push(s.lastRetryAt);
       s.activity = pick(tq().retry); sfx.play('alert');
       pushHist(s, d.summary || '限流 429，紧急抢修', 3);
     } else if (k === 'assistant/message') {
@@ -348,13 +361,96 @@ window.PixelSim = (() => {
       if (st !== null) moveTo(s, st);
     }
     onLog(ev, s);
+    notify(ev, s);
     onChange();
   }
+
+  // ==================== 社交微剧情：走廊相遇击掌 / 同病相怜 429 / 营地闲聊 / 子代理敬礼 ====================
+  const meets = [], pairCool = new Map();
+  let meetCool = 0;
+  const recent429 = (s, now) => s.lastRetryAt && now - s.lastRetryAt < 25000;
+  function startMeet(a, b, kind) {
+    const q = tq();
+    a.dir = b.x >= a.x ? 1 : -1; b.dir = -a.dir;
+    a.meetT = b.meetT = 1.1;
+    if (kind === 'salute') {
+      const c = a.parent ? a : b, p = c === a ? b : a;
+      flashQuip(c, pick(q.salute || ['🫡 出发！']), 1.9); flashQuip(p, '👍 去吧，早点回来', 1.7);
+    } else {
+      const pool = (kind === '429' ? q.meet429 : kind === 'chat' ? q.chat : q.meet) || q.meet || [['👋 嗨', '👋 嗨']];
+      const pr = pick(pool);
+      flashQuip(a, pr[0], 2.4);
+      setTimeout(() => sessions.has(b.id) && flashQuip(b, pr[1], 2.2), 650);
+    }
+    const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y);
+    meets.push({ x: mx, y: my, age: 0, dur: 1.6, kind, a: a.id, b: b.id });
+    if (kind !== 'salute') window.PixelArt.burst(mx, my - 28, P.ye, 6, 30);
+    stats.meets++; sfx.play('meet');
+    notify({ kind: 'social/meet', sid: a.id, data: { kind, with: b.id }, t: Date.now() }, a);
+  }
+  function updateSocial(dt) {
+    for (let i = meets.length - 1; i >= 0; i--) { meets[i].age += dt; if (meets[i].age >= meets[i].dur) meets.splice(i, 1); }
+    if (meetCool > 0) { meetCool -= dt; return; }
+    const now = performance.now();
+    const list = [...sessions.values()].filter(s => !s.returning && s.mode === 'walk' && !s.waitingFor && !s.stalled && !(s.meetT > 0));
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (Math.abs(a.y - b.y) > 4) continue;
+      const dx = Math.abs(a.x - b.x);
+      const key = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
+      if ((pairCool.get(key) || 0) > now) continue;
+      let kind = null;
+      const isChild = a.parent === b.id || b.parent === a.id;
+      if (isChild) { if (dx < 26) kind = 'salute'; }
+      else if (a.parent || b.parent) continue;
+      else if (a.stage === 7 && b.stage === 7 && a.status === 'idle' && b.status === 'idle' && !a.walking && !b.walking) { if (dx < 34) kind = 'chat'; }
+      else if ((a.walking || b.walking) && dx < 18) kind = (recent429(a, now) || recent429(b, now)) ? '429' : 'meet';
+      if (!kind) continue;
+      pairCool.set(key, now + (kind === 'salute' ? 1e9 : kind === 'chat' ? 30000 : 20000));
+      startMeet(a, b, kind); meetCool = 2.2; return;
+    }
+  }
+
+  // ==================== 天气：随负载实时变化（自动 / 可强制预览） ====================
+  const retryTimes = [];
+  const weather = { level: 'calm', k: { busy: 0, storm: 0 }, rainbow: 0, score: 0, force: null, pendT: 0 };
+  function updateWeather(dt) {
+    const now = performance.now();
+    while (retryTimes.length && now - retryTimes[0] > 30000) retryTimes.shift();
+    let running = 0, block = 0, loops = 0;
+    sessions.forEach(s => {
+      if (s.parent) return;
+      if (s.status === 'running') running++;
+      if (s.waitingFor || s.stalled) block++;
+      if (s.loopSteps >= 3 && s.status === 'running') loops++;
+    });
+    const score = running + retryTimes.length * 1.5 + block + loops;
+    weather.score = score;
+    let lvl = score >= 5 ? 'storm' : score >= 3 ? 'busy' : 'calm';
+    const f = weather.force;
+    if (f) lvl = f === 'rainbow' ? 'calm' : f;
+    if (lvl !== weather.level) {
+      weather.pendT += dt;
+      if (f || weather.pendT > 2.5) {
+        const from = weather.level; weather.level = lvl; weather.pendT = 0;
+        if (from === 'storm' && lvl !== 'storm') weather.rainbow = 1;
+        notify({ kind: 'weather/change', sid: '—', data: { from, to: lvl, rainbow: weather.rainbow > 0 }, t: Date.now() }, null);
+      }
+    } else weather.pendT = 0;
+    if (f === 'rainbow') weather.rainbow = 1;
+    else if (weather.rainbow > 0) weather.rainbow = Math.max(0, weather.rainbow - dt / 14);
+    const tb = lvl !== 'calm' ? 1 : 0, ts = lvl === 'storm' ? 1 : 0, r = Math.min(1, dt * 0.9);
+    weather.k.busy += (tb - weather.k.busy) * r;
+    weather.k.storm += (ts - weather.k.storm) * r;
+  }
+  window.PixelArt.on('thunder', () => sfx.play('thunder'));
 
   function tick(dt, now) {
     if (STAGES[3].flag.retry && now > STAGES[3].flag.retry) STAGES[3].flag.retry = 0;
     if (paused) return;
     updateCat(dt * Math.min(2, speed));
+    updateSocial(dt * Math.min(2, speed));
+    updateWeather(dt);
     const ms = dt * 1000 * speed;
 
     sessions.forEach(s => {
@@ -373,6 +469,8 @@ window.PixelSim = (() => {
         s.timeBy[bucket] += ms;
         stats.timeBy[bucket] += ms;
       }
+
+      if (s.meetT > 0) { s.meetT = Math.max(0, s.meetT - dt * Math.min(2, speed)); s.walking = false; return; }
 
       if (s.returning && s.parent) {
         const par = sessions.get(s.parent);
@@ -578,12 +676,15 @@ window.PixelSim = (() => {
   }
 
   return {
-    sessions, cat, stats, sfx,
+    sessions, cat, stats, sfx, meets, weather,
+    onEvent(fn) { evListeners.push(fn); },
+    forceWeather(v) { weather.force = v || null; if (!v) weather.rainbow = 0; },
     setHandlers(logFn, changeFn) { onLog = logFn; onChange = changeFn; },
     setSpeed(v) { speed = v; },
+    getSpeed: () => speed,
     setPaused(v) { paused = v; },
     isPaused: () => paused,
-    setSimMode(on) { simOn = on; if (on) closeSSE(); sessions.clear(); waitResolvers.clear(); seq = 0; topNum = 0; resetStats(); onChange(); },
+    setSimMode(on) { simOn = on; if (on) closeSSE(); sessions.clear(); waitResolvers.clear(); meets.length = 0; pairCool.clear(); retryTimes.length = 0; seq = 0; topNum = 0; resetStats(); onChange(); },
     startDemo() { simOn = true; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 1800); setTimeout(() => simOn && spawnSimSession(4), 4200); },
     addSession: () => simOn && spawnSimSession(),
     trigger(type, sid) {

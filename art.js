@@ -149,11 +149,78 @@ window.PixelArt = (() => {
     g.beginPath(); s.trail.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.restore();
   }
 
+  // ==================== 简易事件总线（雷声、天气切换等通知给音效/成就模块） ====================
+  const listeners = {};
+  function on(evt, fn) { (listeners[evt] = listeners[evt] || []).push(fn); }
+  function emit(evt, d) { (listeners[evt] || []).forEach(f => { try { f(d); } catch (_) {} }); }
+
+  // ==================== 天气原语（雨 / 色调 / 闪电 / 彩虹） ====================
+  const DEFAULT_OUTDOOR = [
+    { x: MX, y: TOP_Y + RH, w: W - MX * 2, h: BOT_Y - TOP_Y - RH },
+  ];
+  const lightning = { flash: 0, next: 3, x: 0, seed: 0 };
+  function rain(rect, n, t, col, spd = 170, slant = -0.25, len = 5) {
+    if (n <= 0) return;
+    g.save(); g.beginPath(); g.rect(rect.x, rect.y, rect.w, rect.h); g.clip();
+    for (let i = 0; i < n; i++) {
+      const x0 = rect.x + hash(i * 3.1 + 7) * (rect.w + 40);
+      const y = rect.y + ((t * spd * (0.8 + hash(i + 9) * 0.4) + hash(i * 1.7) * rect.h) % rect.h);
+      R(x0 + (y - rect.y) * slant, y, 1, len, col);
+    }
+    g.restore();
+  }
+  function tint(col, a) { if (a <= 0.003) return; g.globalAlpha = Math.min(1, a); R(0, 0, W, H, col); g.globalAlpha = 1; }
+  function bolt(x, y0, y1, seed, col = P.wh) {
+    let cx = x;
+    for (let y = y0; y < y1; y += 6) { const nx = cx + (hash(seed + y) - 0.5) * 12; R(Math.min(cx, nx), y, Math.abs(nx - cx) + 2, 6, col); cx = nx; }
+  }
+  function rainbow(cx, cy, r, a) {
+    if (a <= 0.01) return;
+    const cols = [P.rd, P.or, P.ye, P.gr, P.bl, '#8b5cf6'];
+    g.save(); g.globalAlpha = Math.min(1, a); g.lineWidth = 3;
+    cols.forEach((c, i) => { g.strokeStyle = c; g.beginPath(); g.arc(cx, cy, r - i * 3, Math.PI, 0); g.stroke(); });
+    g.restore();
+  }
+  function updateLightning(dt, storm) {
+    if (lightning.flash > 0) lightning.flash = Math.max(0, lightning.flash - dt * 2.4);
+    if (storm < 0.55 || (curTheme && curTheme.noThunder)) { lightning.next = Math.max(lightning.next, 1.5); return; }
+    lightning.next -= dt;
+    if (lightning.next <= 0) {
+      lightning.flash = 0.45; lightning.next = 2.6 + Math.random() * 4.2;
+      lightning.x = STAGES[7].x + 24 + Math.random() * 108; lightning.seed = Math.random() * 1000;
+      emit('thunder', { theme: curTheme && curTheme.id });
+    }
+  }
+  // 默认天气：夜空乌云 + 室外下雨 + 雷暴闪电 + 雨后彩虹（主题可通过 drawWeather 覆写）
+  function drawWeatherDefault(w, t) {
+    const kb = w.k.busy, ks = w.k.storm, camp = STAGES[7];
+    const out = (curTheme && curTheme.outdoor) || [{ x: camp.x, y: camp.y, w: camp.w, h: 132 }, ...DEFAULT_OUTDOOR];
+    if (kb > 0.02) {
+      g.globalAlpha = Math.min(0.75, 0.4 * kb + 0.35 * ks);
+      for (let i = 0; i < 5; i++) R(camp.x + 4 + i * 30 + Math.sin(t * 0.4 + i) * 5, camp.y + 16 + (i % 2) * 8, 34, 10, ks > 0.4 ? '#262a3d' : '#3b4466');
+      g.globalAlpha = 1;
+      out.forEach(r => rain(r, Math.round(8 * kb + 46 * ks), t, ks > 0.4 ? '#b8d4ffaa' : '#9fc4ff77', 170 + ks * 110, -0.25 - ks * 0.25));
+    }
+    tint('#05081a', 0.18 * ks);
+    if (lightning.flash > 0) { bolt(lightning.x, camp.y + 14, camp.y + 96, lightning.seed); tint('#ffffff', lightning.flash * 0.6); }
+    if (w.rainbow > 0) rainbow(camp.x + 78, camp.y + 104, 62, w.rainbow * 0.75);
+  }
+  // 默认社交动作：头顶迸出击掌火花（主题可通过 drawMeet 覆写为碰杯/递酱油/太空击掌）
+  function drawMeetDefault(m, t) {
+    const p = m.age / m.dur, y = Math.round(m.y - 30 - p * 6), x = Math.round(m.x);
+    const c = Math.floor(t * 12) % 2 ? P.ye : P.wh;
+    if (m.kind === 'salute') { R(x - 1, y - 2, 2, 6, P.ye); R(x - 3, y, 6, 2, P.ye); return; }
+    R(x - 1, y - 5, 2, 11, c); R(x - 5, y - 1, 11, 2, c); R(x - 1, y - 1, 2, 2, P.wh);
+    R(x - 5, y - 5, 2, 2, P.or); R(x + 4, y - 5, 2, 2, P.or); R(x - 5, y + 4, 2, 2, P.or); R(x + 4, y + 4, 2, 2, P.or);
+  }
+
   // 提供给外部主题包的绘图工具箱
   const api = {
     W, H, RW, RH, MX, TOP_Y, BOT_Y, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, STAGES,
     hash, R, spawn, firework, burst, addMeteor, boostSpecial,
     drawBrickWall, drawFloor, drawLamp, drawAlert, drawHourglass, drawWaitSign, drawDizzy, drawZzz,
+    rain, tint, bolt, rainbow, drawWeatherDefault, drawMeetDefault, emit,
+    lightning: () => lightning,
     ctx: () => g,
     ctxGauge: () => ctxGauge,
     special: () => specialFX,
@@ -210,7 +277,15 @@ window.PixelArt = (() => {
       wait: ['✋ 等人类点允许…', '⏳ 人类还在吗？'],
       idleA: '☕ 待机喝咖啡', idleB: '🍡 营地烤棉花糖',
       subDeliver: '📦 送快递给老板!', subRecv: '👍 收到包裹！',
+      meet: [['👊 碰拳！', '👊 冲！'], ['🙌 击掌！', '✋ 今天也要全绿'], ['👋 嗨老哥', '☕ 一会儿喝咖啡？'], ['🔧 借个扳手', '🔧 拿去别弄丢']],
+      meet429: [['😵 你也 429 啦？', '🫠 排队喝茶中…'], ['⚡ 又被限流了', '🤝 同是天涯打工人']],
+      chat: [['🍡 棉花糖烤焦了', '😂 焦的才好吃'], ['🌠 刚才有流星！', '🙏 许愿不加班'], ['🦆 鸭子说你代码有 bug', '🦆 嘎？']],
+      salute: ['🫡 老板我出发了！', '🫡 保证完成任务！'],
     },
+    weatherNames: { calm: '🌙 静谧星夜', busy: '🌧 夜雨绵绵', storm: '⛈ 雷暴赶工', rainbow: '🌈 雨后彩虹' },
+    bgm: { bpm: 84, lead: 'triangle', bass: 'sine', root: 57, scale: [0, 3, 5, 7, 10],
+      melody: [4, null, 3, null, 2, null, 3, 4, 5, null, 4, null, 2, null, null, null, 2, null, 3, 4, 3, null, 2, 1, 0, null, 1, null, 2, null, null, null],
+      bassLine: [0, -2, -3, -1] },
     hotspots: [
       { id: 'board', x: STAGES[0].x + 54, y: STAGES[0].y + 30, w: 38, h: 30, report: true },
       { id: 'fire',  x: STAGES[7].x + 106, y: STAGES[7].y + 102, w: 34, h: 34,
@@ -435,19 +510,26 @@ window.PixelArt = (() => {
       curTheme.drawHat(s.style, x, y + 2, s.color);
     }
 
+    if (s.meetT > 0 && !climb && !walking) {
+      const ax = s.dir > 0 ? x + 9 : x - 3;
+      R(ax, y + 2, 2, 8, curTheme.armColor || s.color); R(ax, y, 2, 2, P.pe);
+    }
+
     if (!walking && s.mode !== 'climb' && s.mode !== 'tube') {
-      if (s.waitingFor) drawWaitSign(x, y, s.waitingFor, t, curTheme.id);
+      if (s.waitingFor) (curTheme.drawWaitSign || drawWaitSign)(x, y, s.waitingFor, t, curTheme.id);
       else if (s.stalled) { drawHourglass(x + 10, y + 1, t); if (Math.floor(t * 5) % 2) R(x - 3, y + 2, 2, 3, P.cy); }
       else curTheme.drawProp(s, x, y, t);
     }
     if (s.alert > 0) drawAlert(px, y - 12);
     else if (s.loopSteps >= 3 && s.status === 'running') drawDizzy(px, y, t);
-    else if (s.stage === 7 && !walking && s.status === 'idle') drawZzz(px, y, t, s.born);
+    else if (s.stage === 7 && !walking && s.status === 'idle' && !(s.meetT > 0)) drawZzz(px, y, t, s.born);
   }
 
-  function render(ctx, t, dt, sessions, mascot, selectedId, hoveredId, paused) {
+  const CALM_WEATHER = { level: 'calm', k: { busy: 0, storm: 0 }, rainbow: 0 };
+  function render(ctx, t, dt, sessions, mascot, selectedId, hoveredId, paused, world) {
     g = ctx;
-    if (!paused) updateFX(dt);
+    const weather = (world && world.weather) || CALM_WEATHER;
+    if (!paused) { updateFX(dt); updateLightning(dt, weather.k.storm); }
     R(0, 0, W, H, P.k);
 
     STAGES.forEach(st => { st.act = 0; st.flag.portal = 0; st.flag.radar = 0; });
@@ -478,6 +560,9 @@ window.PixelArt = (() => {
 
     if (mascot && curTheme.drawMascot) curTheme.drawMascot(mascot, t);
 
+    (world && world.meets || []).forEach(m => (curTheme.drawMeet || drawMeetDefault)(m, t));
+    (curTheme.drawWeather || drawWeatherDefault)(weather, t);
+
     particles.forEach(p => { g.globalAlpha = Math.max(0, p.life / p.max); R(p.x, p.y, p.size, p.size, p.col); });
     g.globalAlpha = 1;
     if (paused) { g.globalAlpha = 0.28; R(0, 0, W, H, '#000'); g.globalAlpha = 1; }
@@ -485,7 +570,7 @@ window.PixelArt = (() => {
 
   return {
     W, H, RW, RH, WALK_TOP, WALK_BOT, X_LADDER, X_TUBE, P, STAGES, TOOL_SPOTS,
-    THEMES, registerTheme, setTheme, getTheme: () => curTheme, api,
+    THEMES, registerTheme, setTheme, getTheme: () => curTheme, api, on, emit,
     render, spawn, firework, burst, addMeteor, boostSpecial,
   };
 })();

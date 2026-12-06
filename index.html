@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSH 像素流水线 · 会话处理实时动画</title>
-<meta name="description" content="4 套可切换 16-bit 像素世界主题，实时展示 DeepSeek Harness 会话处理、等审批/等提问/超时卡死、死循环预警、耗时分布与今日战报。">
+<meta name="description" content="13 套可切换 16-bit 像素世界 + 自定义主题工坊（可分享/AI 提示词），实时展示 DeepSeek Harness 会话处理、小人互动、像素成就、负载天气、回放导出 GIF 与 8-bit 动态 BGM。">
 <style>
   :root{
     --bg:#0d111c; --hdr:#101524; --panel:#161c2c; --panel2:#1f2840; --sub:#0e1424;
@@ -24,6 +24,16 @@
   body[data-theme="space"]{
     --bg:#070c18; --hdr:#0b1326; --panel:#0f192e; --panel2:#172745; --sub:#081020;
     --ink:#e6f4ff; --mute:#7fa0c4; --line:#23446e; --hi:#38e8ff; --ok:#34e89e; --bad:#ff4d6d; --cool:#38e8ff;
+  }
+  /* 主题 5：🚂 蒸汽魔法列车（黄铜红木夜行风） */
+  body[data-theme="train"]{
+    --bg:#120d0c; --hdr:#1c1411; --panel:#241915; --panel2:#35241e; --sub:#160f0d;
+    --ink:#f7ead4; --mute:#b89c84; --line:#694631; --hi:#f2b84b; --ok:#52d67a; --bad:#ff5a5f; --cool:#7fd6e8;
+  }
+  /* 主题 6：🏯 修仙宗门（青玉朱砂云海风） */
+  body[data-theme="xianxia"]{
+    --bg:#0c1418; --hdr:#122026; --panel:#16262d; --panel2:#203842; --sub:#0f1b20;
+    --ink:#eef4eb; --mute:#92b0a8; --line:#355d5c; --hi:#f5c75d; --ok:#4ade99; --bad:#f25c54; --cool:#6be3c8;
   }
 
   *{box-sizing:border-box}
@@ -160,18 +170,64 @@
   .rmvp{margin:10px 0 0;padding:7px 9px;background:var(--panel2);border-left:3px solid var(--hi);font-size:12px}
   .steer{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--sub)}
   .steer input{flex:1;min-width:0;width:auto}
+
+  .pill{background:var(--sub);color:var(--cool)}
+  .pill.storm{background:#3a1030;color:#ffd1f0;animation:pulse .9s infinite alternate}
+  .rec{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4d;margin-right:5px;vertical-align:1px;animation:blink 1.4s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .ach-banner{position:absolute;left:50%;top:6px;transform:translate(-50%,-140%);z-index:8;display:flex;gap:10px;align-items:center;
+    padding:7px 14px 7px 10px;background:#1b1230f2;border:2px solid #ffcc4d;box-shadow:0 0 0 2px #000,0 6px 0 #0008;color:#fff3cf;
+    transition:transform .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none;min-width:240px}
+  .ach-banner.show{transform:translate(-50%,0)}
+  .ach-banner i{font-style:normal;font-size:26px}
+  .ach-banner small{display:block;color:#ffcc4d;font-size:10px;letter-spacing:.1em}
+  .ach-banner b{display:block;font-size:14px}
+  .ach-banner span{display:block;font-size:11px;color:#cdbfe8}
+  .mcard.wide{width:min(640px,100%)}
+  .mcard.xwide{width:min(700px,100%)}
+  .agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:60vh;overflow:auto}
+  @media (max-width:600px){.agrid{grid-template-columns:repeat(2,1fr)}}
+  .acard{background:var(--sub);padding:7px;text-align:center;box-shadow:inset 0 0 0 1px var(--line);opacity:.5;filter:grayscale(1)}
+  .acard.on{opacity:1;filter:none;box-shadow:inset 0 0 0 1px var(--hi)}
+  .acard i{display:block;font-style:normal;font-size:22px}
+  .acard b{display:block;font-size:12px;margin:2px 0}
+  .acard span{display:block;font-size:10px;color:var(--mute);line-height:1.3}
+  .acard em{display:block;font-size:9px;color:var(--hi);font-style:normal;margin-top:2px}
+  #replayCv{width:100%;aspect-ratio:16/9;image-rendering:pixelated;background:#000;display:block;margin:6px 0}
+  .rp-row{display:flex;gap:6px;align-items:center}
+  .rp-row select:first-child{flex:1;min-width:0}
+  #replaySeek{flex:1}
+  #gifOut a{color:var(--hi)}
+  .rgrid.r4{grid-template-columns:repeat(4,1fr)}
+  #shareBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel2);border-bottom:2px solid var(--hi);font-size:12px}
+  #shareBar[hidden]{display:none !important}
+  .st-tabs,.st-rooms{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+  @media (max-width:600px){.st-grid{grid-template-columns:repeat(2,1fr)}}
+  .st-grid label,.st-col label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
+  .st-col{display:flex;flex-direction:column;gap:6px}
+  .st-body{max-height:58vh;overflow:auto;padding-right:4px}
+  .st-body textarea{width:100%;font:inherit;font-size:11px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:6px;resize:vertical}
+  .st-body input,.st-body select{width:100%}
+  .st-body input[type=color]{height:26px;padding:1px 2px}
+  .st-body input[type=checkbox]{width:auto}
+  .st-add{display:flex;gap:6px;align-items:center;margin:6px 0}
+  .st-add select{width:auto}
+  .st-props{display:flex;flex-direction:column;gap:4px;font-size:11px}
+  .st-props>div{display:flex;gap:5px;align-items:center;background:var(--sub);padding:4px 6px}
+  .st-props input[type=number]{width:54px}
+  .st-list{display:flex;flex-wrap:wrap;gap:6px}
+  .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--sub);padding:4px 7px;font-size:11px}
+  .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--line)}
+  .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
 </style>
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>DSH 像素流水线<small>4 套全新重构像素世界 · 会话实时动画</small></h1>
+  <h1>DSH 像素流水线<small>13 套像素世界 + 自定义主题工坊 · 会话实时动画</small></h1>
   <div class="ctrls">
-    <select id="themeSel" title="切换完全重构的像素世界主题">
-      <option value="workshop">🌙 深夜工坊</option>
-      <option value="kitchen">🍜 料理后厨</option>
-      <option value="fantasy">🏰 勇者公会</option>
-      <option value="space">🚀 星际空间站</option>
-    </select>
+    <select id="themeSel" title="切换完全重构的像素世界主题"></select>
+    <button id="btnStudio" title="DIY 新主题 / 导入导出 / 生成分享链接 / AI 提示词">🎨 主题工坊</button>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
       <option value="sse">数据源：实时 SSE</option>
@@ -184,17 +240,23 @@
       <option value="2">2×</option><option value="4">4×</option>
     </select>
     <button id="btnBubbles" class="on">💬 全部气泡</button>
+    <button id="weatherPill" class="pill" title="天气随负载变化，点击可预览">🌙 静谧星夜</button>
+    <button id="btnReplay" title="回放最近一轮 / 导出 GIF"><span id="recDot" class="rec"></span>⏪ 回放</button>
+    <button id="btnAch" title="像素成就">🏆 0/20</button>
     <button id="btnReport">📊 战报</button>
     <button id="btnMini">🖼 迷你挂窗</button>
     <button id="btnSfx">🔇 音效</button>
+    <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
   </div>
 </header>
+<div id="shareBar" hidden></div>
 
 <main>
   <section class="left">
     <div class="stage" id="stage">
       <canvas id="cv" width="640" height="360"></canvas>
       <div id="bubbles"></div>
+      <div id="achBanner" class="ach-banner"></div>
     </div>
     <div id="miniAlert" hidden></div>
     <div class="bar">
@@ -232,9 +294,49 @@
   </div>
 </div>
 
+<div id="achModal" class="modal" hidden>
+  <div class="mcard wide">
+    <div class="mhead"><h2>🏆 像素成就图鉴</h2><button id="closeAch">✕ 关闭</button></div>
+    <div id="achBody"></div>
+  </div>
+</div>
+
+<div id="replayModal" class="modal" hidden>
+  <div class="mcard xwide">
+    <div class="mhead"><h2>⏪ 回放最近一轮</h2><button id="closeReplay">✕ 关闭</button></div>
+    <div class="rp-row"><select id="replaySeg"></select>
+      <select id="replaySpeed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+    </div>
+    <canvas id="replayCv" width="640" height="360"></canvas>
+    <div class="rp-row"><button id="replayPlay">⏸</button><input id="replaySeek" type="range" min="0" max="1" value="0"><span id="replayTime" class="mute"></span>
+      <button id="gifBtn">🎞 导出 GIF</button></div>
+    <div id="gifOut" class="mute"></div>
+    <p class="mute" style="margin:6px 0 0;font-size:11px">自动录制最近 90 秒（8 帧/秒，只存在本机内存里）。每一轮从「开始」录到「回到待机」，导出的 GIF 会带上会话标签和水印。</p>
+  </div>
+</div>
+
+<div id="studioModal" class="modal" hidden>
+  <div class="mcard xwide">
+    <div class="mhead"><h2>🎨 像素主题工坊（创作 · 分享 · AI 生成）</h2><button id="closeStudio">✕ 关闭</button></div>
+    <div id="stTabs" class="st-tabs"></div>
+    <div id="stBody" class="st-body"></div>
+    <div class="st-foot">
+      <span id="stErr" class="mute" style="font-size:11px"></span>
+      <div class="rp-row"><button id="stShare">🔗 复制分享链接</button><button id="stSave" class="btn-ok">💾 保存到本地</button></div>
+    </div>
+  </div>
+</div>
+
 <script src="art.js"></script>
 <script src="themes.js"></script>
+<script src="theme-train.js"></script>
+<script src="theme-xianxia.js"></script>
+<script src="themekit.js"></script>
+<script src="packs-shows-a.js"></script>
+<script src="packs-shows-b.js"></script>
 <script src="sim.js"></script>
+<script src="fun.js"></script>
+<script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

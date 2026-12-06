@@ -696,4 +696,166 @@
       if (cat.hearts > 0) { const hy = y - 14 - (1.4 - cat.hearts) * 8; R(x - 2, hy, 2, 2, P.cy); R(x + 1, hy, 2, 2, P.cy); R(x - 1, hy + 1, 3, 2, P.wh); }
     },
   });
+
+  // =========================================================================
+  // 三个世界的社交动作 / 天气氛围 / 8-bit BGM（各自完全不同）
+  // =========================================================================
+  const alpha = (a, fn) => { const g = A.ctx(); g.globalAlpha = Math.max(0, Math.min(1, a)); fn(); g.globalAlpha = 1; };
+  const CORR = { x: MX, y: TOP_Y + RH, w: W - MX * 2, h: BOT_Y - TOP_Y - RH };
+  const camp = STAGES[7];
+
+  // ---------- 🍜 后厨：递酱油 / 碰茶杯 / 爆单排长队 ----------
+  const K = Art.THEMES.kitchen;
+  Object.assign(K.quips, {
+    meet: [['🍶 递瓶酱油！', '🙏 谢了兄弟'], ['🧂 盐在哪？', '👉 左手第二格'], ['🔥 让一让，热油！', '😱 闪！'], ['🥢 尝一口？', '😋 绝了']],
+    meet429: [['😵 你的灶也断火了？', '🫠 煤气公司限流了…'], ['⚡ 又 429 了', '🍵 先喝口茶等等']],
+    chat: [['🍵 这茶不错', '🍡 来个包子'], ['🪭 今天单子真多', '😮‍💨 腰都直不起来'], ['🐱 猫又偷鱼了', '😂 让它吃吧']],
+    salute: ['🫡 主厨，我去拿料！', '🏃 马上端回来！'],
+  });
+  K.weatherNames = { calm: '🍵 清闲时段', busy: '🔥 上客了', storm: '🧾 爆单高峰！', rainbow: '🎉 打烊庆功' };
+  K.noThunder = true;
+  K.bgm = { bpm: 112, lead: 'square', bass: 'triangle', root: 62, scale: [0, 2, 4, 7, 9],
+    melody: [0, 2, 4, 2, 4, 5, 4, null, 7, null, 5, 4, 2, null, null, null, 2, 4, 5, 4, 2, 0, 2, null, 4, 2, 0, -1, 0, null, null, null],
+    bassLine: [0, 3, 1, 2] };
+  K.drawMeet = (m, t) => {
+    const p = m.age / m.dur, x = Math.round(m.x), y = Math.round(m.y - 30);
+    if (m.kind === 'salute') { R(x - 3, y - 2, 6, 4, P.wh); R(x - 2, y - 5, 4, 3, P.wh); return; }
+    if (m.kind === 'chat') { R(x - 7, y, 5, 4, P.wh); R(x + 2, y, 5, 4, P.wh); R(x - 6, y + 1, 3, 1, '#9e6b3b'); R(x + 3, y + 1, 3, 1, '#9e6b3b');
+      if (Math.random() < 0.2) spawn(x, y - 2, 0, -12, '#ffffff88', 0.6, 1); return; }
+    // 酱油瓶抛物线传递
+    const bx = Math.round(x - 10 + p * 20), by = Math.round(y + 4 - Math.sin(Math.min(1, p) * Math.PI) * 12);
+    R(bx, by, 4, 8, '#3b1d0e'); R(bx + 1, by - 2, 2, 2, '#3b1d0e'); R(bx, by + 3, 4, 3, P.rd); R(bx + 1, by - 3, 2, 1, P.ye);
+    if (m.kind === '429') { R(x - 1, y - 12, 2, 5, P.or); R(x - 1, y - 6, 2, 2, P.or); }
+  };
+  K.drawWeather = (w, t) => {
+    const kb = w.k.busy, ks = w.k.storm;
+    if (kb > 0.03) {
+      // 走廊排队的食客剪影（越忙排越长）
+      const n = Math.round(3 * kb + 11 * ks);
+      for (let i = 0; i < n; i++) {
+        const qx = CORR.x + 54 + i * 13, bob = Math.floor(t * 3 + i) % 2;
+        alpha(0.85, () => { R(qx, CORR.y + 9 - bob, 6, 4, '#1a0d0b'); R(qx - 1, CORR.y + 13 - bob, 8, 9, ['#4a2a22', '#2e3a4f', '#3f4a2a'][i % 3]); });
+        if (ks > 0.5 && i % 3 === 0 && Math.floor(t * 2 + i) % 3 === 0) R(qx + 7, CORR.y + 6, 2, 2, P.rd); // 不耐烦的红点
+      }
+      // 订单小票满天飞
+      const tickets = Math.round(4 * kb + 22 * ks);
+      for (let i = 0; i < tickets; i++) {
+        const tx = CORR.x + ((hash(i * 5.3) * CORR.w + t * (30 + hash(i) * 40)) % CORR.w);
+        const ty = 20 + ((hash(i * 2.1) * 320 + t * (28 + hash(i + 3) * 30)) % 320);
+        alpha(0.75, () => { R(tx, ty, 5, 6, P.wh); R(tx + 1, ty + 1, 3, 1, P.rd); R(tx + 1, ty + 3, 3, 1, P.dk); });
+      }
+    }
+    if (ks > 0.05) {
+      const blink = Math.floor(t * 3) % 2;
+      A.tint('#ff3b1f', 0.06 * ks * (blink ? 1 : 0.4));
+      const sx = W / 2 - 26; R(sx, CORR.y + 3, 52, 18, blink ? '#e02834' : '#8f1018'); R(sx + 2, CORR.y + 5, 48, 14, '#1a0606');
+      const g = A.ctx(); g.font = 'bold 11px ui-monospace, Menlo, "PingFang SC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = blink ? P.ye : P.or; g.fillText('爆单!!', W / 2, CORR.y + 12); g.textAlign = 'left';
+    }
+    if (w.rainbow > 0) {
+      A.rainbow(camp.x + 78, camp.y + 96, 58, w.rainbow * 0.7);
+      for (let i = 0; i < 10; i++) { const cx = camp.x + hash(i * 3) * 150, cy = camp.y + ((t * 30 + hash(i) * 120) % 120);
+        alpha(w.rainbow, () => R(cx, cy, 2, 2, [P.rd, P.ye, P.gr, P.pk, P.cy][i % 5])); }
+    }
+  };
+
+  // ---------- 🏰 公会：碰麦酒杯 / 血月 Boss 战 / 雨后彩虹 ----------
+  const F = Art.THEMES.fantasy;
+  Object.assign(F.quips, {
+    meet: [['🍺 干杯！', '🍺 为了公会！'], ['⚔ 一起刷副本？', '🛡 我来坦'], ['🧙 借根法杖', '✨ 记得还'], ['📜 有新悬赏！', '💰 分我一半']],
+    meet429: [['😵 你也被魔力冷却了？', '🫠 法力值见底…'], ['⚡ 又 429 了', '🍺 喝一杯回回蓝']],
+    chat: [['🎵 来首吟游诗？', '🍺 先干了这杯'], ['🐉 听说龙巢有宝', '😏 明天组队'], ['💧 史莱姆又跳柜台了', '😂 它是吉祥物']],
+    salute: ['🧚 主人，我去去就回！', '✨ 使魔出击！'],
+  });
+  F.weatherNames = { calm: '🌙 双月静夜', busy: '🌫 魔雾弥漫', storm: '🩸 血月 Boss 战！', rainbow: '🌈 雨后彩虹' };
+  F.bgm = { bpm: 92, lead: 'triangle', bass: 'square', root: 57, scale: [0, 2, 3, 5, 7, 8, 10],
+    melody: [4, null, 5, 6, 7, null, 6, 5, 4, null, 2, null, 3, 4, null, null, 4, null, 2, 3, 4, null, 3, 2, 1, null, 2, null, 0, null, null, null],
+    bassLine: [0, 5, 3, 4] };
+  F.drawMeet = (m, t) => {
+    const p = m.age / m.dur, x = Math.round(m.x), y = Math.round(m.y - 30);
+    if (m.kind === 'salute') { R(x - 1, y - 3, 2, 2, P.ye); R(x - 4, y, 2, 2, P.pk); R(x + 2, y, 2, 2, P.pk); return; }
+    const gap = Math.max(0, Math.round(8 - p * 20));
+    const mug = mx => { R(mx, y, 6, 7, '#c98a3a'); R(mx, y - 2, 6, 2, P.wh); R(mx + 6, y + 2, 2, 3, '#8a5a24'); R(mx + 1, y + 2, 1, 4, '#e8b060'); };
+    mug(x - 7 - gap); mug(x + 1 + gap);
+    if (gap === 0 && Math.random() < 0.5) spawn(x, y - 3, (Math.random() - 0.5) * 30, -20 - Math.random() * 10, P.wh, 0.5, 2, 60);
+    if (m.kind === '429') { R(x - 6, y - 14, 12, 4, '#4a3d6b'); R(x - 1, y - 10, 2, 4, P.ye); }
+  };
+  F.drawWeather = (w, t) => {
+    const kb = w.k.busy, ks = w.k.storm;
+    if (kb > 0.03) {
+      // 紫色魔雾在走廊与庭院流动
+      for (let i = 0; i < 7; i++) { const mx = CORR.x + ((i * 92 + t * 14) % (CORR.w + 60)) - 60;
+        alpha(0.22 * kb, () => R(mx, CORR.y + 4 + (i % 3) * 5, 70, 8, '#a78bfa')); }
+      A.rain({ x: camp.x, y: camp.y, w: camp.w, h: 132 }, Math.round(6 * kb + 30 * ks), t, '#c4b5fd88', 160 + ks * 100, -0.3);
+    }
+    if (ks > 0.03) {
+      A.tint('#5a0010', 0.2 * ks);
+      // 血月
+      alpha(ks, () => { R(camp.x + 106, camp.y + 22, 22, 22, '#d1122e'); R(camp.x + 104, camp.y + 26, 26, 14, '#d1122e'); R(camp.x + 112, camp.y + 28, 5, 4, '#9a0a20'); });
+      alpha(0.18 * ks, () => R(camp.x + 92, camp.y + 10, 50, 46, '#ff2040'));
+      // Boss 巨龙剪影掠过走廊上空
+      const dx = ((t * 46) % (W + 160)) - 80, dy = CORR.y - 2 + Math.round(Math.sin(t * 2) * 3), wing = Math.floor(t * 4) % 2;
+      alpha(0.9 * ks, () => {
+        R(dx, dy + 6, 30, 8, '#1a0508'); R(dx + 28, dy + 3, 10, 7, '#1a0508'); R(dx + 36, dy + 5, 4, 2, P.rd);
+        R(dx - 12, dy + 9, 14, 3, '#1a0508'); R(dx - 18, dy + 11, 8, 2, '#1a0508');
+        if (wing) { R(dx + 6, dy - 8, 16, 14, '#2a0a10'); R(dx + 2, dy - 12, 10, 6, '#2a0a10'); }
+        else { R(dx + 6, dy + 12, 16, 10, '#2a0a10'); }
+      });
+      const L = A.lightning();
+      if (L.flash > 0) { A.bolt(L.x, camp.y + 14, camp.y + 96, L.seed, '#ff9db0'); A.tint('#ffd0d8', L.flash * 0.5); }
+    }
+    if (w.rainbow > 0) A.rainbow(camp.x + 78, camp.y + 100, 60, w.rainbow * 0.8);
+  };
+
+  // ---------- 🚀 空间站：零重力击掌 / 红色警报 + 流星雨 / 极光 ----------
+  const S = Art.THEMES.space;
+  Object.assign(S.quips, {
+    meet: [['🙌 零重力击掌！', '🌀 转起来了！'], ['🚀 舱外见？', '🛰 记得系安全绳'], ['☕ 太空咖啡来一包', '🧃 吸管给你'], ['👽 看到 UFO 了吗', '🤫 别告诉指挥官']],
+    meet429: [['😵 你也被地面站限流了？', '📡 信号排队中…'], ['⚡ 429 again', '🫠 Houston, we have a problem']],
+    chat: [['🌍 地球真蓝', '🥹 想家了'], ['🧑‍🚀 今天第 3 次日出', '😴 生物钟乱了'], ['🤖 扫地机又撞墙了', '😂 它在巡逻']],
+    salute: ['🫡 指挥官，探测器出发！', '🛰 卫星入轨！'],
+  });
+  S.weatherNames = { calm: '✨ 星空巡航', busy: '🟠 黄色戒备', storm: '🚨 红色警报！', rainbow: '🌌 极光庆祝' };
+  S.noThunder = true;
+  S.bgm = { bpm: 100, lead: 'sawtooth', bass: 'sine', root: 52, scale: [0, 3, 5, 7, 10],
+    melody: [0, 2, 4, 7, 4, 2, 0, 2, 1, 3, 5, 8, 5, 3, 1, 3, 0, 2, 4, 7, 9, 7, 4, 2, 3, 5, 7, 10, 7, 5, 3, null],
+    bassLine: [0, 1, -2, -1] };
+  S.drawMeet = (m, t) => {
+    const p = m.age / m.dur, x = Math.round(m.x), y = Math.round(m.y - 26);
+    if (m.kind === 'salute') { R(x - 1, y - 4, 2, 4, P.lg); R(x - 2, y - 6, 4, 2, Math.floor(t * 8) % 2 ? P.rd : P.cy); return; }
+    const g = A.ctx(), col = m.kind === '429' ? P.rd : P.cy;
+    g.save(); g.strokeStyle = col; g.globalAlpha = 1 - p; g.lineWidth = 1;
+    g.beginPath(); g.arc(x, y, 3 + p * 16, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(x, y, 1 + p * 9, 0, Math.PI * 2); g.stroke(); g.restore();
+    for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.57; R(x + Math.cos(a) * (6 + p * 10), y + Math.sin(a) * (6 + p * 10), 2, 2, P.wh); }
+  };
+  S.drawWeather = (w, t) => {
+    const kb = w.k.busy, ks = w.k.storm, sky = { x: camp.x + 6, y: camp.y + 18, w: 144, h: 74 };
+    if (kb > 0.03) {
+      // 走廊信标灯
+      const on = Math.floor(t * (ks > 0.5 ? 4 : 1.5)) % 2;
+      for (let i = 0; i < 6; i++) { const bx = CORR.x + 40 + i * 104; R(bx, CORR.y + 2, 6, 4, P.dk);
+        R(bx + 1, CORR.y + 3, 4, 2, on ? (ks > 0.5 ? P.rd : P.or) : '#3a2a1a');
+        if (on) alpha(0.18, () => R(bx - 10, CORR.y + 6, 26, 16, ks > 0.5 ? P.rd : P.or)); }
+      A.tint('#ff9a1f', 0.04 * kb * (1 - ks));
+    }
+    if (ks > 0.03) {
+      A.tint('#ff1030', (Math.sin(t * 6) > 0 ? 0.13 : 0.04) * ks);
+      // 流星雨划过观景窗与走廊
+      const g = A.ctx(); g.save(); g.beginPath(); g.rect(sky.x, sky.y, sky.w, sky.h); g.rect(CORR.x, CORR.y, CORR.w, CORR.h); g.clip();
+      for (let i = 0; i < Math.round(14 * ks); i++) {
+        const sp = 120 + hash(i) * 80, ph = (t * sp / 300 + hash(i * 7)) % 1;
+        const mx = sky.x + 300 - ph * 420 + hash(i * 3) * 200, my = (i % 2 ? sky.y : CORR.y) + ph * 40 + hash(i * 5) * 20;
+        R(mx, my, 3, 2, P.wh); R(mx + 3, my - 1, 8, 1, P.or); R(mx + 11, my - 2, 6, 1, '#ff4d6d88');
+      }
+      g.restore();
+    }
+    if (w.rainbow > 0) {
+      // 极光（绿/紫波浪光带）
+      for (let band = 0; band < 3; band++) for (let i = 0; i < 36; i++) {
+        const ax = sky.x + i * 4, ay = sky.y + 10 + band * 9 + Math.sin(t * 1.5 + i * 0.35 + band) * 6;
+        alpha(w.rainbow * (0.35 - band * 0.08), () => R(ax, ay, 4, 10 + band * 2, band === 1 ? '#a78bfa' : '#34e89e'));
+      }
+    }
+  };
 })();
