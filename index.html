@@ -52,9 +52,35 @@
   input[type=text]{width:190px;cursor:text}
 
   main{display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:12px;padding:12px 16px;align-items:start}
-  @media (max-width:1080px){main{grid-template-columns:1fr}}
+  @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
+  @media (max-width:780px){main{grid-template-columns:1fr}}
+  body.mini header{padding:5px 8px;gap:4px 6px}
+  body.mini header h1,body.mini #btnStudio,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
+  body.is-floating.mini main,body.float-card.mini main{max-width:none;padding:6px}
   body.mini aside,body.mini .bar,body.mini .hint,body.mini h1 small{display:none}
+  body.is-floating .bar{display:none}
+
+  #standaloneBackdrop{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);
+    background:radial-gradient(circle at center,#161c2c 0%,#080b12 100%);z-index:1}
+  #standaloneBackdrop[hidden]{display:none !important}
+  #standaloneBackdrop .sb-card{max-width:460px;padding:18px 22px;background:var(--panel);border:2px dashed var(--line);border-radius:8px;line-height:1.6}
+  #standaloneBackdrop b{color:var(--hi)}
+  #floatBar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 8px;background:var(--hdr);
+    border-bottom:1px solid var(--line);font-size:12px;cursor:grab;user-select:none;touch-action:none;flex:none}
+  #floatBar[hidden]{display:none !important}
+  body.float-card.dragging #floatBar{cursor:grabbing}
+  #floatBar .fb-title{font-weight:700;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #floatBar .fb-title span{font-weight:400;color:var(--mute);margin-left:6px;font-size:11px}
+  #floatBar .fb-btns{display:flex;gap:4px;flex:none}
+  #floatBar .fb-btns button{padding:2px 7px;font-size:11px}
+  #floatGrip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:10;touch-action:none;
+    background:linear-gradient(135deg,transparent 50%,var(--hi) 50%,var(--hi) 62%,transparent 62%,transparent 76%,var(--hi) 76%)}
+  #floatGrip[hidden]{display:none !important}
+  body.float-card #floatWrap{position:fixed;z-index:50;display:flex;flex-direction:column;background:var(--bg);
+    border:2px solid var(--hi);border-radius:6px;box-shadow:0 14px 38px #000c;overflow:hidden}
+  body.float-card #floatScroll{flex:1 1 auto;min-height:0;overflow:auto}
 
   .left{display:flex;flex-direction:column;gap:8px;min-width:0}
   .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #0004;overflow:hidden}
@@ -91,6 +117,7 @@
     background:#332608;color:#fff7cc;border:2px solid #ffec27;font-size:12px}
   #miniAlert[hidden]{display:none !important}
   body.mini #miniAlert{display:flex}
+  #miniAlert .ma-btns{display:flex;gap:5px;flex-wrap:wrap;flex:none}
   #miniAlert button{background:#ffec27;color:#111;font-weight:700;padding:3px 8px}
 
   .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line)}
@@ -154,7 +181,7 @@
   .ev .d{grid-column:3;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mute{color:var(--mute)}
 
-  .modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20;padding:16px}
+  .modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:80;padding:16px}
   .modal[hidden]{display:none}
   .mcard{width:min(470px,100%);background:var(--panel);box-shadow:0 0 0 2px var(--hi),0 10px 30px #000c;padding:14px 16px}
   .mhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:2px solid var(--line);margin-bottom:10px}
@@ -220,12 +247,29 @@
   .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--sub);padding:4px 7px;font-size:11px}
   .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--line)}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
-  body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect{display:none !important}
+  body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,button[hidden]{display:none !important}
   #liveBadge{display:inline-flex;align-items:center;gap:4px}
   #liveBadge[hidden]{display:none !important}
 </style>
 </head>
 <body data-theme="workshop">
+<div id="standaloneBackdrop" hidden>
+  <div class="sb-card">
+    <div>🪟 <b>像素世界正以自由悬浮窗模式运行</b></div>
+    <div style="margin-top:6px">按住悬浮窗顶部标题栏可<b>拖动到任意位置</b>，右下角可缩放；点击 <b>🗖 展开 / 🗕 迷你</b> 后依然保持悬浮可拖动。<br>点击 <b>📌 桌面置顶</b> 可弹出到系统桌面独立小窗（支持跨应用/多显示器）。</div>
+    <button id="sbRestore" type="button" style="margin-top:12px" class="btn-ok">⤢ 还原为铺满页面</button>
+  </div>
+</div>
+<div id="floatWrap">
+<div id="floatBar" hidden>
+  <div class="fb-title">⠿ 像素世界<span>按住拖动 · 迷你/展开皆可移位</span></div>
+  <div class="fb-btns">
+    <button id="fbSize" type="button">🗖 展开</button>
+    <button id="fbPip" type="button">📌 桌面置顶</button>
+    <button id="fbDock" type="button">⤢ 还原</button>
+  </div>
+</div>
+<div id="floatScroll">
 <header>
   <h1>像素世界<small>Pixel World · 13 套世界 + 主题工坊 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
@@ -248,7 +292,9 @@
     <button id="btnReplay" title="回放最近一轮 / 导出 GIF"><span id="recDot" class="rec"></span>⏪ 回放</button>
     <button id="btnAch" title="像素成就">🏆 0/20</button>
     <button id="btnReport">📊 战报</button>
-    <button id="btnMini">🖼 迷你挂窗</button>
+    <button id="btnFloat" title="在页面/会话上方变为可自由拖放缩放的悬浮挂窗（迷你与展开状态皆可拖动）">🪟 悬浮窗</button>
+    <button id="btnMini" title="切换紧凑迷你视图 / 完整展开面板（悬浮状态下保持可拖动）">🗕 迷你视图</button>
+    <button id="btnPip" title="弹出跨应用/多显示器的系统级置顶独立小窗">📌 桌面置顶</button>
     <button id="btnSfx">🔇 音效</button>
     <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
   </div>
@@ -290,6 +336,9 @@
     <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
 </main>
+</div>
+<div id="floatGrip" title="拖动缩放大小" hidden></div>
+</div>
 
 <div id="reportModal" class="modal" hidden>
   <div class="mcard">
