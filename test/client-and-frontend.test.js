@@ -6,7 +6,7 @@ import vm from 'node:vm'
 
 const ROOT = resolve(import.meta.dirname, '..')
 
-test('client.js registers main + sidebar slots (no shell.overlay) and coordinates external pin via SSE & postMessage', () => {
+test('client.js registers main + sidebar slots (no shell.overlay) and coordinates external pin & user-DS prompts', async () => {
   const clientCode = readFileSync(resolve(ROOT, 'client.js'), 'utf8')
   const stripped = clientCode.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
   assert.equal(/^\s*(?:import|export)\b/m.test(stripped), false, 'client.js must contain no raw ESM syntax')
@@ -217,18 +217,47 @@ test('client.js registers main + sidebar slots (no shell.overlay) and coordinate
   assert.equal(openedSessions.length, 2)
   bridgeInstances[0].emit({ kind: 'dsh/pin-status', data: { open: false } })
   assert.equal(renderComp(mainSlot.comp).type, 'iframe')
+
+  // Direct user-DS theme generation via pixel-world/ds-theme-prompt
+  const dsReplies = []
+  const dsPrompts = []
+  const dsRenames = []
+  fakeCtx.sessions.create = async () => 'ses_ds_new'
+  fakeCtx.sessions.using = async (sid, _opts, fn) => fn({
+    sessionId: sid,
+    ready: Promise.resolve({
+      sessionId: sid,
+      session: {
+        rename: async (t) => { dsRenames.push(t); return { ok: true } },
+        prompt: async (parts, mode) => { dsPrompts.push({ sid, parts, mode }); return { ok: true } },
+      },
+    }),
+  })
+  emitWindow('message', {
+    origin: 'http://localhost:3120',
+    source: { postMessage: (msg, origin) => dsReplies.push({ msg, origin }) },
+    data: { type: 'pixel-world/ds-theme-prompt', reqId: 'r1', title: '🎨 像素世界：火锅店', prompt: '造一个火锅店主题' },
+  })
+  await new Promise(r => setTimeout(r, 20))
+  assert.equal(dsRenames[0], '🎨 像素世界：火锅店')
+  assert.equal(dsPrompts.length, 1)
+  assert.equal(dsPrompts[0].sid, 'ses_ds_new')
+  assert.equal(dsPrompts[0].mode, 'queue')
+  assert.equal(dsReplies[0].msg.type, 'pixel-world/ds-theme-started')
+  assert.equal(dsReplies[0].msg.sid, 'ses_ds_new')
 })
 
-test('index.html, app.js, and studio.js expose converged pin controls and Studio 2.0 split-screen dock', () => {
+test('index.html, app.js, and studio.js expose converged pin controls and minimal user-DS Studio dock without API-key inputs', () => {
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
   const studioCode = readFileSync(resolve(ROOT, 'studio.js'), 'utf8')
-  for (const id of ['btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar']) {
+  for (const id of ['btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar', 'stSubmit']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
   for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar', 'studioModal']) {
     assert.equal(html.includes(`id="${oldId}"`), false, `index.html must not contain #${oldId}`)
   }
+  assert.equal(studioCode.includes('byokKey'), false, 'studio.js must not ask users for separate API keys')
   assert.doesNotThrow(() => new vm.Script(appCode, { filename: 'app.js' }))
   assert.doesNotThrow(() => new vm.Script(studioCode, { filename: 'studio.js' }))
   assert.match(appCode, /\/pixel-world\/pin/)
@@ -236,7 +265,8 @@ test('index.html, app.js, and studio.js expose converged pin controls and Studio
   assert.match(appCode, /setPinnedViewMode/)
   assert.match(appCode, /documentPictureInPicture/)
   assert.match(appCode, /loadCommunityPack/)
-  assert.match(studioCode, /\/pixel-world\/theme-gen\?stream=1/)
+  assert.match(studioCode, /pixel-world\/ds-theme-prompt/)
+  assert.match(studioCode, /dsh\/theme-ready/)
   assert.match(studioCode, /community\/index\.json/)
 })
 
@@ -370,4 +400,12 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
 
   Sim.ingest({ sid: 'ses_a', kind: 'session/disposed', data: {}, t: 6 })
   assert.equal(Sim.sessions.has('ses_a'), false)
+
+  // dsh/theme-ready must notify listeners without spawning phantom sessions
+  const heard = []
+  Sim.onEvent(ev => heard.push(ev))
+  const sizeBefore = Sim.sessions.size
+  Sim.ingest({ sid: 'ses_phantom', kind: 'dsh/theme-ready', data: { isPatch: false, pack: { id: 'x', label: '测试' } }, t: 7 })
+  assert.equal(Sim.sessions.size, sizeBefore)
+  assert.equal(heard.some(e => e.kind === 'dsh/theme-ready'), true)
 })

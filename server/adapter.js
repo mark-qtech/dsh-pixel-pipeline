@@ -5,6 +5,7 @@ import {
   summarizeToolTarget,
   summarizeUserMessage,
 } from './sanitize.js'
+import { extractJsonObject, sanitizeThemePack, sanitizeThemePatch } from './theme-schema.js'
 
 const STREAM_THROTTLE_MS = 350
 const STALL_WATCH_MS = 2000
@@ -318,6 +319,41 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
             },
             t: time,
           })
+          // 若用户自己的 DS 回复了像素世界主题包或补丁，自动校验脱敏并实时推送到画布
+          const content = msg?.content
+          const replyText = typeof content === 'string'
+            ? content
+            : (Array.isArray(content)
+              ? content.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n')
+              : '')
+          if (replyText && (replyText.includes('dsh-pixel-world-theme@1') || replyText.includes('dsh-pixel-theme@1') || replyText.includes('pixelWorldPatch'))) {
+            const rawObj = extractJsonObject(replyText)
+            if (rawObj) {
+              if (rawObj.pixelWorldPatch === true) {
+                const patch = sanitizeThemePatch(rawObj)
+                if (patch) {
+                  broadcast({
+                    sid,
+                    parent,
+                    kind: 'dsh/theme-ready',
+                    data: { sid, isPatch: true, mode: typeof patch.mode === 'string' ? patch.mode : 'refine', patch },
+                    t: time,
+                  })
+                }
+              } else {
+                const res = sanitizeThemePack(rawObj)
+                if (res.ok) {
+                  broadcast({
+                    sid,
+                    parent,
+                    kind: 'dsh/theme-ready',
+                    data: { sid, isPatch: false, pack: res.pack, warnings: res.errors },
+                    t: time,
+                  })
+                }
+              }
+            }
+          }
         }
         return
       }

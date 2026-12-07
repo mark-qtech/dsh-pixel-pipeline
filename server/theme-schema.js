@@ -380,6 +380,25 @@ export function sanitizeThemePack(raw) {
   return { ok: true, errors, pack: out }
 }
 
+const PATCH_ALLOWED_KEYS = new Set([
+  'pixelWorldPatch', 'mode', 'roomIndex', 'label', 'summary', 'tags', 'accent', 'ui',
+  'connectors', 'places', 'descs', 'roomColors', 'roomPatches', 'rooms',
+  'character', 'subagent', 'mascot', 'mascotName', 'petMsgs', 'quips',
+  'weatherNames', 'weather', 'bgm', 'place', 'desc', 'room',
+])
+
+export function sanitizeThemePatch(raw) {
+  const obj = typeof raw === 'string' ? extractJsonObject(raw) : raw
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
+  if (JSON.stringify(obj).length > 160_000) return null
+  const clean = scrub(obj)
+  const out = {}
+  for (const k of Object.keys(clean)) {
+    if (PATCH_ALLOWED_KEYS.has(k)) out[k] = clean[k]
+  }
+  return Object.keys(out).length ? out : null
+}
+
 export function mergePartialTheme(mode, basePack, rawPatch, roomIndex = 0) {
   const baseRes = sanitizeThemePack(basePack)
   if (!baseRes.ok) return baseRes

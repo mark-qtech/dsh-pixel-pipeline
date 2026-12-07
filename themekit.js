@@ -849,21 +849,22 @@ window.PixelThemeKit = (() => {
     const safeIdea = idea || '（在这里写你的创意，例如：赛博朋克夜市）';
     const rulesBlock = formatRulesHint(rules);
     if (mode === 'refine' && currentPack) {
-      return `你是 16-bit 像素世界主题设计师。用户正在修改现有主题「${currentPack.label || '当前主题'}」。
+      return `你是 16-bit 像素世界主题设计师。请不要调用任何文件或命令工具，直接修改现有主题「${currentPack.label || '当前主题'}」。
 当前主题摘要：
 ${summarizePackForRefine(currentPack)}
 
-用户的修改要求：「${safeIdea}」${rulesBlock}
-只输出 1 个紧凑合法的 JSON 增量补丁对象（仅包含需要改动的字段，未提及的不要输出；不要 markdown、不要解释）：
+修改要求：「${safeIdea}」${rulesBlock}
+只输出 1 个紧凑合法的 JSON 增量补丁对象（必须包含 "pixelWorldPatch":true、"mode":"refine" 及需要改动的字段；不要多余解释）：
 可选字段：label, summary, tags, accent, ui, connectors, places(8个), descs(8句), roomColors(8个{wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{wall,floor,useDefaults:false,props}}), character, subagent, mascot, quips, weatherNames, weather, bgm(${Object.keys(BGM_PRESETS).join('|')})。
 若涉及 roomPatches，可用道具：
 ${PROP_DOCS}
 所有颜色一律 #hex；不使用受版权保护角色名或商标。`;
     }
     if (mode === 'character' && currentPack) {
-      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新主角穿搭、子代理造型和像素吉祥物。${rulesBlock}
-只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+      return `请不要调用任何工具，为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计主角穿搭、子代理和像素吉祥物。${rulesBlock}
+只输出 1 个紧凑 JSON 对象：
 {
+  "pixelWorldPatch": true, "mode": "character",
   "character": {"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"},
   "subagent": {"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},
   "mascot": {"name":"emoji+吉祥物名","kbMsg":"踩键盘台词","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["6~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}}
@@ -871,20 +872,22 @@ ${PROP_DOCS}
 所有颜色必须为 #hex。`;
     }
     if (mode === 'palette' && currentPack) {
-      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。${rulesBlock}
-只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+      return `请不要调用任何工具，为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套高对比度配色方案。${rulesBlock}
+只输出 1 个紧凑 JSON 对象：
 {
+  "pixelWorldPatch": true, "mode": "palette",
   "accent": "#hex",
   "ui": {"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},
   "connectors": {"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex"},
   "roomColors": [8 个 {"wallC1":"#hex","wallC2":"#hex","floorC1":"#hex","floorC2":"#hex"}]
 }
-所有颜色必须为 #hex，保持高对比度、可读性强、氛围鲜明。`;
+所有颜色必须为 #hex。`;
     }
     if (mode === 'quips' && currentPack) {
-      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重写所有有趣有梗的中文台词与场景名称。
-只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+      return `请不要调用任何工具，为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重写所有有趣有梗的中文台词与场景名称。
+只输出 1 个紧凑 JSON 对象：
 {
+  "pixelWorldPatch": true, "mode": "quips",
   "places": [8 个简短场景名(2~6字)],
   "descs": [8 句简短场景说明(≤20字)],
   "mascotName": "emoji+吉祥物名",
@@ -902,15 +905,15 @@ ${PROP_DOCS}
     if (mode === 'room' && currentPack) {
       const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
       const hints = ['0 输入(input,x18~34有梯子)', '1 预处理(prep)', '2 上下文(context,须含gauge+compactor)', '3 推理(infer,须含core,x>118有电梯)', '4 工具(tools,工位x:24/48/74/82/108,x>118有电梯)', '5 输出(output)', '6 归档(persist)', '7 休息区(next,偏户外,x18~34有梯子)'];
-      return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。${rulesBlock}
+      return `请不要调用任何工具，为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。${rulesBlock}
 坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。
 可用道具：
 ${PROP_DOCS}
-只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
-{"place":"2~6字名","desc":"≤20字说明","room":{"wall":{"style":"${Object.keys(WALLS).join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${Object.keys(FLOORS).join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[6~10个道具]}}`;
+只输出 1 个紧凑 JSON 对象：
+{"pixelWorldPatch":true,"mode":"room","roomIndex":${idx},"place":"2~6字名","desc":"≤20字说明","room":{"wall":{"style":"${Object.keys(WALLS).join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${Object.keys(FLOORS).join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[6~10个道具]}}`;
     }
-    return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}
-只输出 1 个紧凑合法的 JSON 对象（不要 markdown 代码块、不要多余解释、不要注释），严格遵守格式 ${FORMAT}。
+    return `你是 16-bit 像素美术设计师。请不要调用任何文件或命令行工具，直接为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}
+只输出 1 个紧凑合法的 JSON 对象（不要多余解释、不要注释），严格遵守格式 ${FORMAT}。
 
 ## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）
 0 输入(input, x18~34有梯子) | 1 预处理(prep) | 2 上下文(context, 必须含 gauge+compactor) | 3 推理(infer, 必须含 core, x>118有电梯) | 4 工具(tools, 工位x:24/48/74/82/108, x>118有电梯) | 5 输出(output) | 6 归档(persist) | 7 休息区(next, 偏户外, x18~34有梯子)。

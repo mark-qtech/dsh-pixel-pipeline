@@ -177,6 +177,53 @@ function pixelWorld(require) {
             }),
           }).catch(() => {})
         } catch {}
+      } else if (data.type === 'pixel-world/ds-theme-prompt') {
+        const reqId = typeof data.reqId === 'string' ? data.reqId : ''
+        const prompt = typeof data.prompt === 'string' ? data.prompt.trim() : ''
+        if (!prompt) return
+        const replyOrigin = expectedOrigin || '*'
+        const replySource = event.source
+        const sessions = (() => {
+          try { return ctx.get?.('sessions') ?? ctx.sessions } catch { return ctx.sessions }
+        })()
+        if (!sessions || typeof sessions.create !== 'function' || typeof sessions.using !== 'function') {
+          try {
+            replySource.postMessage({ type: 'pixel-world/ds-theme-error', reqId, fallback: true, error: '当前宿主不支持直发 DS 会话' }, replyOrigin)
+          } catch {}
+          return
+        }
+        void (async () => {
+          let sid = typeof data.sessionId === 'string' && data.sessionId.trim() ? data.sessionId.trim() : ''
+          const isNew = !sid
+          try {
+            if (!sid) sid = await sessions.create()
+            await sessions.using(sid, { source: 'controllerOperation' }, async (ref) => {
+              const binding = await ref.ready
+              const sess = binding?.session
+              if (!sess || typeof sess.prompt !== 'function') throw new Error('DS 会话未就绪')
+              if (isNew && data.title && typeof sess.rename === 'function') {
+                try { await sess.rename(String(data.title).slice(0, 48)) } catch {}
+              }
+              const res = await sess.prompt([{ type: 'text', text: prompt }], 'queue')
+              if (res && res.ok === false) {
+                throw new Error(res.error?.message || 'DS 拒绝接收提示词')
+              }
+            })
+            try {
+              replySource.postMessage({ type: 'pixel-world/ds-theme-started', reqId, sid }, replyOrigin)
+            } catch {}
+            if (data.openChat) focusSession(sid, null)
+          } catch (err) {
+            try {
+              replySource.postMessage({
+                type: 'pixel-world/ds-theme-error',
+                reqId,
+                fallback: true,
+                error: err?.message || String(err),
+              }, replyOrigin)
+            } catch {}
+          }
+        })()
       } else if (data.type === 'pixel-world/pin-local') {
         const nextOpen = Boolean(data.open)
         setPinnedOpen(nextOpen)

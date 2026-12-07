@@ -256,6 +256,10 @@ window.PixelSim = (() => {
       onLog(ev, null); notify(ev, null); onChange();
       return;
     }
+    if (k.startsWith('dsh/')) {
+      notify(ev, sessions.get(ev.sid) || null);
+      return;
+    }
     if (k === 'session/disposed' || k === 'agent/disposed') {
       const existing = sessions.get(ev.sid);
       waitResolvers.delete(ev.sid);

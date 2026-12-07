@@ -321,3 +321,64 @@ test('waterfall listeners delegate via next() and control routes call real agent
     handlers.dispose()
   }
 })
+
+test('adapter auto-detects sanitized Pixel World themes & patches from user DS assistant/message and ignores normal replies', async () => {
+  const { ctx } = createMockHost()
+  const handlers = createHandlers(ctx, Config({}))
+  const sseReq = makeReq({ url: '/pixel-world/events' })
+  const sseRes = makeSseRes()
+  await handlers.prefixRoute(sseReq, sseRes)
+
+  try {
+    const sess = { id: 'ses_ds', parentSessionId: null }
+
+    // Normal assistant chat must NOT emit dsh/theme-ready
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 1000,
+      data: { turn: 1, step: 1, message: { content: [{ type: 'text', text: '普通对话回复，不应泄露内容' }] } },
+    })
+    assert.equal(sseRes.events.some(e => e.kind === 'dsh/theme-ready'), false)
+
+    // Full theme JSON in DS reply emits sanitized dsh/theme-ready
+    const themeJson = JSON.stringify({
+      format: 'dsh-pixel-world-theme@1',
+      id: 'ds_hotpot',
+      label: '🍲 重庆<script>x</script>火锅',
+      accent: '#ff4422',
+      rooms: [{ wall: { style: 'wood' }, floor: { style: 'planks' }, props: [{ type: 'fire', x: 40, y: 90 }] }],
+    })
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 2000,
+      data: { turn: 1, step: 2, message: { content: [{ type: 'text', text: '```json\n' + themeJson + '\n```' }] } },
+    })
+    const themeEvs = sseRes.events.filter(e => e.kind === 'dsh/theme-ready')
+    assert.equal(themeEvs.length, 1)
+    assert.equal(themeEvs[0].data.isPatch, false)
+    assert.equal(themeEvs[0].data.pack.id, 'ds_hotpot')
+    assert.ok(!themeEvs[0].data.pack.label.includes('<script>'))
+
+    // Follow-up patch JSON in DS reply emits sanitized patch
+    const patchJson = JSON.stringify({
+      pixelWorldPatch: true,
+      mode: 'refine',
+      accent: '#ff88cc',
+      evilKey: 'should_drop',
+      mascot: { name: '🐶 柴<b>犬</b>' },
+    })
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 3000,
+      data: { turn: 2, step: 1, message: { content: [{ type: 'text', text: patchJson }] } },
+    })
+    const patchEvs = sseRes.events.filter(e => e.kind === 'dsh/theme-ready' && e.data.isPatch)
+    assert.equal(patchEvs.length, 1)
+    assert.equal(patchEvs[0].data.patch.accent, '#ff88cc')
+    assert.equal(patchEvs[0].data.patch.evilKey, undefined)
+    assert.ok(!patchEvs[0].data.patch.mascot.name.includes('<b>'))
+  } finally {
+    sseReq.emit('close')
+    handlers.dispose()
+  }
+})

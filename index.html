@@ -213,39 +213,35 @@
   #shareBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel2);border-bottom:2px solid var(--hi);font-size:12px}
   #shareBar[hidden]{display:none !important}
 
-  /* AI 主题工坊：极简分屏工作台（全 AI 生成 + 规则预设 + 社区广场） */
+  /* AI 主题工坊：极简分屏工作台（交给用户自己的 DS 生成 + 社区广场） */
   .studio-dock{background:var(--panel);box-shadow:inset 0 0 0 2px var(--hi),0 8px 24px #0006;padding:10px 12px;
     display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 76px)}
   .studio-dock[hidden]{display:none !important}
   .studio-dock .mhead{padding-bottom:6px;margin-bottom:8px}
   .studio-dock .mhead h2{font-size:13px}
-  .studio-dock h3{font-size:11px;color:var(--mute);margin:8px 0 4px}
   .st-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
   .st-tabs button{padding:6px 8px;font-size:12px}
-  .st-body{flex:1;overflow:auto;padding-right:4px;min-height:220px}
-  .st-body textarea{width:100%;font:inherit;font-size:12px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:7px 8px;resize:vertical}
+  .st-body{flex:1;overflow:auto;padding-right:4px;min-height:200px}
+  .st-body textarea{width:100%;font:inherit;font-size:12px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:8px;resize:vertical}
   .st-body input,.st-body select{width:100%}
-  .st-sec{background:var(--sub);border:1px solid var(--line);padding:8px 9px;margin-bottom:8px}
-  .st-sec-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
-  .st-sec-head b{font-size:12px;color:var(--hi)}
-  .st-rules{display:flex;flex-direction:column;gap:5px;margin:6px 0 8px}
-  .st-rule-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-  .st-rule-row>span{font-size:10px;color:var(--mute);min-width:34px}
-  .st-cur{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;margin-bottom:8px;
+  .st-cur{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;margin-bottom:8px;
     background:var(--sub);border:1px solid var(--line);border-left:3px solid var(--hi)}
   .st-cur-info{min-width:0}
-  .st-cur-info b{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .st-cur-info span{display:block;font-size:10px;color:var(--mute);margin-top:1px}
-  .st-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:6px}
-  .st-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
-  .st-list{display:flex;flex-wrap:wrap;gap:5px}
-  .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--panel2);padding:3px 6px;font-size:11px}
-  .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex-wrap:wrap}
+  .st-cur-info b{display:block;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st-cur-info span{display:block;font-size:10px;color:var(--mute)}
+  .st-label-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;color:var(--mute)}
+  .st-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+  .st-actions button{padding:7px 8px;font-size:12px}
+  .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}
+  .st-grid label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--mute)}
+  .st-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .st-list>span{display:inline-flex;gap:3px;align-items:center;background:var(--sub);border:1px solid var(--line);padding:2px 5px;font-size:11px}
+  .st-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex-wrap:wrap}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
   .st-draft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:8px;
     background:#332608;border:1px solid var(--hi);color:#fff3cc;font-size:11px}
   .st-draft[hidden]{display:none !important}
-  .st-status{padding:7px 9px;margin:6px 0;background:var(--panel2);border-left:3px solid var(--cool);font-size:11px;line-height:1.45}
+  .st-status{padding:7px 9px;margin:6px 0;background:var(--sub);border-left:3px solid var(--cool);font-size:11px;line-height:1.45}
   .st-status[hidden]{display:none !important}
   .st-status.busy{border-left-color:var(--hi);color:var(--ink)}
   .st-status.ok{border-left-color:var(--ok);color:#d7fce3}
@@ -254,11 +250,11 @@
   .st-bar i{display:block;height:100%;width:38%;background:var(--hi);animation:stslide 1.2s ease-in-out infinite}
   @keyframes stslide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
   .st-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
-  .st-chip{font-size:11px;padding:3px 7px;background:var(--panel);border:1px solid var(--line);box-shadow:none}
+  .st-chip{font-size:11px;padding:3px 7px;background:var(--sub);border:1px solid var(--line);box-shadow:none}
   .st-chip:hover:not(:disabled){border-color:var(--hi);color:var(--hi)}
   .st-chip.on{background:var(--hi);color:#121212;border-color:var(--hi);font-weight:700}
-  .st-byok{margin-top:6px;padding:6px 8px;background:var(--sub);border:1px solid var(--line)}
-  .st-byok summary{cursor:pointer;font-size:11px;color:var(--cool);user-select:none}
+  .st-more{margin-top:8px;padding:6px 8px;background:var(--sub);border:1px solid var(--line)}
+  .st-more summary{cursor:pointer;font-size:11px;color:var(--mute);user-select:none}
   .st-gallery{display:flex;flex-direction:column;gap:8px;margin-top:6px}
   .st-card{background:var(--sub);border:1px solid var(--line);border-top:3px solid var(--hi);padding:8px 9px}
   .st-card-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
@@ -339,22 +335,20 @@
     <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
 
-  <section id="studioDock" class="studio-dock" hidden aria-label="像素主题工坊与社区广场">
+  <section id="studioDock" class="studio-dock" hidden aria-label="AI 主题工坊与社区广场">
     <div class="mhead">
-      <h2 id="stTitle">🎨 像素主题工坊 · 实时分屏预览</h2>
-      <div class="rp-row">
-        <button id="stSubmitTop" title="导出 JSON 并前往 GitHub 投稿社区广场">📤 投稿</button>
-        <button id="closeStudio">✕ 返回面板</button>
-      </div>
+      <h2 id="stTitle">✨ AI 造世界</h2>
+      <button id="closeStudio">✕ 返回面板</button>
     </div>
     <div id="stDraftBar" class="st-draft" hidden></div>
     <div id="stTabs" class="st-tabs"></div>
     <div id="stBody" class="st-body"></div>
     <div class="st-foot">
-      <span id="stErr" class="mute" style="font-size:11px;flex:1;min-width:120px"></span>
+      <span id="stErr" class="mute" style="font-size:11px;flex:1;min-width:100px"></span>
       <div class="rp-row">
-        <button id="stShare">🔗 分享链接</button>
-        <button id="stSave" class="btn-ok">💾 保存到本地</button>
+        <button id="stSubmit" title="复制 JSON 并前往 GitHub 投稿社区广场">📤 投稿</button>
+        <button id="stShare">🔗 分享</button>
+        <button id="stSave" class="btn-ok">💾 保存</button>
       </div>
     </div>
   </section>
