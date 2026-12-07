@@ -1,9 +1,12 @@
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
-import { extractJsonObject, sanitizeThemePack } from '../server/theme-schema.js'
+import { extractJsonObject, generateShortId, sanitizeThemePack } from '../server/theme-schema.js'
 
 const PAGES_BASE = 'https://mark-qtech.github.io/dsh-pixel-world'
+const ROOT_DIR = resolve(import.meta.dirname, '..')
+const THEMES_DIR = resolve(ROOT_DIR, 'community', 'themes')
+const GENERIC_SLUGS = new Set(['', 'theme', 'mytheme', 'my-theme', 'custom', 'preview', 'untitled'])
 
 export function decodeSharePack(text) {
   if (typeof text !== 'string') return null
@@ -59,9 +62,9 @@ function pickSection(sections, patterns) {
   return ''
 }
 
-export function parseThemeIssueBody(body, { issueAuthor = '' } = {}) {
+export function parseThemeIssueBody(body, { issueAuthor = '', checkCollision = false } = {}) {
   const sections = parseIssueFormSections(body)
-  const rawSlug = pickSection(sections, [/slug/i, /英文短/])
+  const rawSlug = pickSection(sections, [/slug/i, /英文短/, /唯一编号/, /编号/])
   const rawSummary = pickSection(sections, [/一句话介绍/, /summary/i])
   const rawTags = pickSection(sections, [/分类标签/, /tags/i])
   const rawAuthor = pickSection(sections, [/作者署名/, /author/i])
@@ -83,14 +86,35 @@ export function parseThemeIssueBody(body, { issueAuthor = '' } = {}) {
     return { ok: false, errors: ['未在投稿内容中识别到有效的 #pack=... 试玩链接或 dsh-pixel-world-theme@1 JSON'] }
   }
 
-  const cleanSlug = (rawSlug || rawObj.id || '')
+  const extraWarnings = []
+  let cleanSlug = (rawSlug || rawObj.id || '')
     .replace(/^u_/, '')
     .replace(/_/g, '-')
     .replace(/[^a-z0-9-]/gi, '')
     .toLowerCase()
     .slice(0, 32)
-  if (!cleanSlug || cleanSlug.length < 2) {
-    return { ok: false, errors: ['slug 无效：请提供 2~32 位小写字母/数字/短横线英文短 ID'] }
+  if (!cleanSlug || cleanSlug.length < 2 || GENERIC_SLUGS.has(cleanSlug)) {
+    cleanSlug = generateShortId()
+    extraWarnings.push(`已自动分配唯一编号 ${cleanSlug}`)
+  }
+
+  if (checkCollision) {
+    const existingPath = resolve(THEMES_DIR, `${cleanSlug}.json`)
+    if (existsSync(existingPath)) {
+      let sameAuthor = false
+      try {
+        const prev = JSON.parse(readFileSync(existingPath, 'utf8'))
+        const prevHandle = String(prev?.author || '').replace(/^@/, '').toLowerCase()
+        if (issueAuthor && prevHandle && prevHandle === issueAuthor.replace(/^@/, '').toLowerCase()) {
+          sameAuthor = true
+        }
+      } catch {}
+      if (!sameAuthor) {
+        const oldSlug = cleanSlug
+        do { cleanSlug = generateShortId() } while (existsSync(resolve(THEMES_DIR, `${cleanSlug}.json`)))
+        extraWarnings.push(`编号 ${oldSlug} 已被占用，已自动重新分配唯一编号 ${cleanSlug}`)
+      }
+    }
   }
 
   const merged = { ...rawObj, id: cleanSlug }
@@ -119,7 +143,7 @@ export function parseThemeIssueBody(body, { issueAuthor = '' } = {}) {
     sourceKind,
     pack,
     propCount,
-    warnings: sanitized.errors,
+    warnings: [...extraWarnings, ...sanitized.errors],
     shareUrl,
   }
 }
@@ -128,15 +152,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2)
   const body = process.env.ISSUE_BODY || ''
   const issueAuthor = process.env.ISSUE_AUTHOR || ''
-  const res = parseThemeIssueBody(body, { issueAuthor })
+  const res = parseThemeIssueBody(body, { issueAuthor, checkCollision: true })
 
   if (args.includes('--write')) {
     if (!res.ok) {
       console.error(res.errors.join('\n'))
       process.exit(1)
     }
-    const ROOT = resolve(import.meta.dirname, '..')
-    const outPath = resolve(ROOT, 'community', 'themes', `${res.slug}.json`)
+    const outPath = resolve(THEMES_DIR, `${res.slug}.json`)
     writeFileSync(outPath, JSON.stringify(res.pack, null, 2) + '\n', 'utf8')
     console.log(`Wrote ${outPath} (${res.pack.label}, ${res.propCount} props)`)
     process.exit(0)

@@ -492,8 +492,55 @@ test('one-click submit pre-fills all GitHub Issue Form fields (including #pack p
   assert.ok(builtHuge.url.length <= 7500)
   assert.equal(new URL(builtHuge.url).searchParams.get('json'), null)
 
-  // Theme issue template must not contain un-prefillable required checkboxes
+  // Theme issue template must not contain un-prefillable required checkboxes and slug must be optional
   const tpl = readFileSync(resolve(ROOT, '.github/ISSUE_TEMPLATE/theme-submission.yml'), 'utf8')
   assert.equal(tpl.includes('type: checkboxes'), false)
   assert.equal(tpl.includes('render: json'), false)
+
+  // Submitting a generic/remix ID auto-mints a unique 12-char Crockford Base32 short ID
+  const remixPack = { ...structuredClone(catCafe), id: 'cat-cafe_remix' }
+  const builtRemix = await sandbox.PixelStudio.buildSubmitUrl(remixPack)
+  const remixSlug = new URL(builtRemix.url).searchParams.get('slug')
+  assert.match(remixSlug, /^[0-9a-hjkmnp-tv-z]{12}$/)
+  assert.equal(builtRemix.clean.id, remixSlug)
+
+  // Blank slug OR colliding existing community slug in GitHub Issue auto-mints unique short ID
+  const blankSlugBody = [
+    '### 主题唯一编号（已自动生成，无需手填）\n\n_No response_',
+    '### 一句话介绍\n\n无手动编号投稿',
+    '### 主题数据包\n\n```json\n' + JSON.stringify({ ...catCafe, id: 'mytheme' }) + '\n```',
+  ].join('\n\n')
+  const parsedBlank = parseThemeIssueBody(blankSlugBody, { issueAuthor: 'charlie', checkCollision: true })
+  assert.equal(parsedBlank.ok, true)
+  assert.match(parsedBlank.slug, /^[0-9a-hjkmnp-tv-z]{12}$/)
+
+  const collidingBody = [
+    '### 主题唯一编号（已自动生成，无需手填）\n\ncat-cafe',
+    '### 一句话介绍\n\n撞名测试',
+    '### 主题数据包\n\n```json\n' + JSON.stringify(catCafe) + '\n```',
+  ].join('\n\n')
+  const parsedCollide = parseThemeIssueBody(collidingBody, { issueAuthor: 'other-user', checkCollision: true })
+  assert.equal(parsedCollide.ok, true)
+  assert.notEqual(parsedCollide.slug, 'cat-cafe')
+  assert.match(parsedCollide.slug, /^[0-9a-hjkmnp-tv-z]{12}$/)
+})
+
+test('generateShortId and PixelThemeKit.genId are high-performance, monotonic, and collision-free across 10,000 IDs', async () => {
+  const { generateShortId, isShortId } = await import('../server/theme-schema.js')
+  const t0 = performance.now()
+  const seen = new Set()
+  let prev = ''
+  for (let i = 0; i < 10_000; i++) {
+    const id = generateShortId()
+    assert.equal(isShortId(id), true, `invalid short id: ${id}`)
+    assert.equal(seen.has(id), false, `duplicate id at ${i}: ${id}`)
+    if (prev && id.slice(0, 6) === prev.slice(0, 6)) {
+      assert.ok(id > prev || prev.endsWith('zzzzzz'), `expected monotonic order: ${prev} -> ${id}`)
+    }
+    seen.add(id)
+    prev = id
+  }
+  const elapsedMs = performance.now() - t0
+  assert.equal(seen.size, 10_000)
+  assert.ok(elapsedMs < 500, `expected 10k IDs in <500ms, took ${elapsedMs.toFixed(1)}ms`)
 })

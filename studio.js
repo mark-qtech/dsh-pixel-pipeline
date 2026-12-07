@@ -174,13 +174,31 @@ window.PixelStudio = (() => {
     if ($('stTitle')) $('stTitle').textContent = tab === 'gallery' ? '🌐 社区广场' : '✨ AI 造世界';
   }
 
+  const GENERIC_IDS = new Set(['', 'mytheme', 'my-theme', 'theme', 'custom', 'preview', '__preview', 'untitled']);
+  function needsFreshId(id) {
+    const s = String(id || '').replace(/^u_/, '').toLowerCase();
+    if (!s || GENERIC_IDS.has(s) || /[_-](copy|remix)$/.test(s)) return true;
+    if (galleryState.themes.some(t => t.slug === s)) return true;
+    return false;
+  }
+  function ensureUniqueId(id) {
+    const clean = String(id || '').replace(/^u_/, '').replace(/_/g, '-').replace(/[^a-z0-9-]/gi, '').toLowerCase().slice(0, 32);
+    if (Kit.isShortId && Kit.isShortId(clean)) return clean;
+    if (!needsFreshId(clean) && clean.length >= 2) return clean;
+    return Kit.genId();
+  }
+
   function loadBasePack(baseId) {
     const src = Kit.userPacks[baseId] || Kit.builtinPacks[baseId];
     if (src) {
       cur = clone(src);
-      if (Kit.builtinPacks[baseId]) { cur.id = baseId + '_copy'; cur.label = cur.label + ' 改'; }
+      if (Kit.builtinPacks[baseId]) {
+        cur.id = Kit.genId();
+        cur.label = cur.label + ' 改';
+      }
     } else {
       cur = clone(Kit.normalize(Kit.example).pack);
+      cur.id = Kit.genId();
     }
     cur.id = cur.id.replace(/^u_/, '');
   }
@@ -267,7 +285,8 @@ window.PixelStudio = (() => {
 
   async function buildSubmitUrl(pack) {
     const clean = Kit.exportable(pack);
-    const slug = (clean.id || 'my-theme').replace(/^u_/, '').replace(/_/g, '-').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'my-theme';
+    const slug = ensureUniqueId(clean.id);
+    clean.id = slug;
     const fallbackSummary = Array.isArray(clean.places) && clean.places.length
       ? `${clean.label || slug}：${clean.places.slice(0, 4).join(' / ')}`.slice(0, 60)
       : `${clean.label || slug} 像素世界主题`;
@@ -275,7 +294,7 @@ window.PixelStudio = (() => {
     const tags = Array.isArray(clean.tags) && clean.tags.length ? clean.tags.join(', ') : '像素世界, 社区共创';
     const baseFields = {
       template: 'theme-submission.yml',
-      title: `[主题投稿] ${clean.label || clean.id || slug}`,
+      title: `[主题投稿] ${clean.label || slug}`,
       slug,
       summary,
       tags,
@@ -292,10 +311,10 @@ window.PixelStudio = (() => {
     const fullUrl = `${REPO_URL}/issues/new?${fullParams.toString()}`;
     if (payload && fullUrl.length <= MAX_SUBMIT_URL_LEN) {
       prefilledPayload = true;
-      return { url: fullUrl, prefilledPayload, clean };
+      return { url: fullUrl, prefilledPayload, clean, slug };
     }
     const shortParams = new URLSearchParams(baseFields);
-    return { url: `${REPO_URL}/issues/new?${shortParams.toString()}`, prefilledPayload: false, clean };
+    return { url: `${REPO_URL}/issues/new?${shortParams.toString()}`, prefilledPayload: false, clean, slug };
   }
 
   async function openSubmitToCommunity() {
@@ -410,17 +429,23 @@ window.PixelStudio = (() => {
 
   function applyGeneratedPack(nextPack, sourceLabel, mode) {
     pushUndo();
+    const prevIdVal = cur?.id || '';
     const prevAuthor = cur?.author || '';
     const prevBasedOn = cur?.basedOn || '';
     cur = nextPack;
     cur.id = cur.id.replace(/^u_/, '');
+    if (mode === 'full') {
+      if (!Kit.isShortId || !Kit.isShortId(cur.id)) cur.id = Kit.genId();
+    } else if (prevIdVal) {
+      cur.id = prevIdVal;
+    }
     if (prevAuthor && (!cur.author || cur.author === 'DSH AI')) cur.author = prevAuthor;
     if (mode !== 'full' && prevBasedOn && !cur.basedOn) cur.basedOn = prevBasedOn;
     if (mode === 'refine') inputText = '';
     preview(true);
     saveDraft();
     aiStatus = { state: 'ok', text: `✅ ${sourceLabel}已完成「${cur.label}」，左侧画布已实时换装！` };
-    setStatus(`✅ 「${cur.label}」就绪`);
+    setStatus(`✅ 「${cur.label}」就绪（编号 ${cur.id}）`);
     if (opened && tab === 'ai') renderBody();
   }
 
@@ -617,7 +642,7 @@ window.PixelStudio = (() => {
     if (remix) {
       pushUndo();
       cur = clone(pk);
-      cur.id = (slug + '_remix').slice(0, 32);
+      cur.id = Kit.genId();
       cur.label = (cur.label + ' 改').slice(0, 40);
       cur.basedOn = slug;
       cur.author = '';
@@ -675,6 +700,7 @@ window.PixelStudio = (() => {
           <div class="st-cur-info">
             <input id="fLabel" class="st-inline title" value="${esc(cur.label || '')}" placeholder="点击直接改主题名（如：🌙 深夜咖啡馆）" title="点击直接编辑主题名">
             <input id="fSummary" class="st-inline sub" value="${esc(cur.summary || '')}" placeholder="点这里写一句话简介（${esc(mascotHint)}）" title="点击直接编辑简介（投稿卡片展示用）">
+            <button type="button" id="aiCopyId" class="st-id" title="自动生成的全局唯一分享编号（投稿后可直接用 ?theme= 分享，点此复制）">编号 #${esc(cur.id)}</button>
           </div>
           <div class="rp-row" style="flex:none">
             <button type="button" id="aiRename" class="st-chip" title="直接改主题名与简介">✏️</button>
@@ -744,9 +770,14 @@ window.PixelStudio = (() => {
 
       const labelEl = el.querySelector('#fLabel');
       const summaryEl = el.querySelector('#fSummary');
+      const idEl = el.querySelector('#aiCopyId');
       labelEl.oninput = () => { cur.label = labelEl.value.slice(0, 40); preview(); saveDraft(); };
       summaryEl.oninput = () => { cur.summary = summaryEl.value.slice(0, 120); saveDraft(); };
       el.querySelector('#aiRename').onclick = () => { labelEl.focus(); labelEl.select(); };
+      idEl.onclick = async () => {
+        try { await navigator.clipboard.writeText(cur.id); } catch (_) {}
+        setStatus(`📋 已复制主题编号：${cur.id}`);
+      };
 
       const inputEl = el.querySelector('#aiInput');
       inputEl.oninput = () => { inputText = inputEl.value; };
@@ -760,7 +791,7 @@ window.PixelStudio = (() => {
 
       el.querySelector('#aiRandom').onclick = () => {
         const pick = pickRandomIdea();
-        cur.id = pick.id;
+        cur.id = Kit.genId();
         cur.label = pick.label;
         cur.summary = pick.summary;
         cur.tags = [...pick.tags];
@@ -768,6 +799,7 @@ window.PixelStudio = (() => {
         inputText = pick.idea;
         labelEl.value = cur.label;
         summaryEl.value = cur.summary;
+        idEl.textContent = `编号 #${cur.id}`;
         inputEl.value = inputText;
         const cardEl = el.querySelector('.st-cur');
         if (cardEl) cardEl.style.borderLeftColor = cur.accent;
@@ -833,15 +865,15 @@ window.PixelStudio = (() => {
     } else if (tab === 'gallery') {
       const live = isLiveHost();
       const allTags = [...new Set(galleryState.themes.flatMap(t => Array.isArray(t.tags) ? t.tags : []))];
-      const q = galleryState.query.trim().toLowerCase();
+      const q = galleryState.query.trim().toLowerCase().replace(/^#/, '');
       const filtered = galleryState.themes.filter(t => {
         if (galleryState.tag && !(t.tags || []).includes(galleryState.tag)) return false;
         if (!q) return true;
-        return [t.label, t.summary, t.author, ...(t.tags || [])].some(x => String(x || '').toLowerCase().includes(q));
+        return [t.slug, t.id, t.label, t.summary, t.author, ...(t.tags || [])].some(x => String(x || '').toLowerCase().includes(q));
       });
       el.innerHTML = `
         <div class="rp-row" style="margin-bottom:6px">
-          <input id="galSearch" value="${esc(galleryState.query)}" placeholder="搜索主题 / 标签 / 作者…" style="flex:1;min-width:130px">
+          <input id="galSearch" value="${esc(galleryState.query)}" placeholder="搜索主题 / 编号 / 标签 / 作者…" style="flex:1;min-width:130px">
           <button id="galSync" title="${live ? '按需从线上社区拉取最新主题' : '刷新广场列表'}">${live ? '🔄 更新广场' : '🔄 刷新'}</button>
         </div>
         <div class="st-chips">
@@ -855,7 +887,7 @@ window.PixelStudio = (() => {
             <div class="st-card" style="border-top-color:${esc(t.accent || '#ffcc4d')}">
               <div class="st-card-top">
                 <b>${esc(t.label)}</b>
-                <span class="mute" style="font-size:10px">${t.propCount || 0} 道具</span>
+                <button type="button" class="st-id" data-glink="${esc(t.slug)}" title="点击复制短链 ?theme=${esc(t.slug)}">#${esc(t.slug)}</button>
               </div>
               <div class="st-card-meta">
                 ${t.authorUrl ? `<a href="${esc(t.authorUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--cool)">${esc(t.author || '匿名')}</a>` : esc(t.author || '社区共创')}
@@ -934,7 +966,8 @@ window.PixelStudio = (() => {
           $('shareBar').hidden = true;
           pushUndo();
           cur = clone(r.pack);
-          cur.id = cur.id.replace(/^u_/, '') + '_remix';
+          cur.basedOn = cur.id.replace(/^u_/, '');
+          cur.id = Kit.genId();
           cur.author = '';
           delete cur.authorUrl;
           aiStatus = { state: 'ok', text: `🧬 已载入「${r.pack.label}」，直接输入想法让 DS 改造！` };

@@ -76,6 +76,44 @@ window.PixelThemeKit = (() => {
     return null;
   }
 
+  const ID_ALPHA = '0123456789abcdefghjkmnpqrstvwxyz'; // Crockford Base32（剔除易混淆 i/l/o/u）
+  const ID_EPOCH_SEC = 1735689600; // 2025-01-01T00:00:00Z（30-bit 秒级时间戳可用至 2059 年）
+  const SHORT_ID_RE = /^[0-9a-hjkmnp-tv-z]{12}$/;
+  let _lastIdSec = -1;
+  const _lastIdRand = new Uint8Array(6);
+
+  function isShortId(s) { return typeof s === 'string' && SHORT_ID_RE.test(s); }
+
+  function genId() {
+    const sec = Math.max(0, Math.floor(Date.now() / 1000) - ID_EPOCH_SEC);
+    const rand = new Uint8Array(6);
+    if (sec === _lastIdSec) {
+      rand.set(_lastIdRand);
+      for (let i = 5; i >= 0; i--) {
+        rand[i] = (rand[i] + 1) & 31;
+        if (rand[i] !== 0) break;
+      }
+    } else {
+      if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        crypto.getRandomValues(rand);
+        for (let i = 0; i < 6; i++) rand[i] &= 31;
+      } else {
+        for (let i = 0; i < 6; i++) rand[i] = (Math.random() * 32) | 0;
+      }
+      _lastIdSec = sec;
+    }
+    _lastIdRand.set(rand);
+
+    let t = sec;
+    const chars = new Array(12);
+    for (let i = 5; i >= 0; i--) {
+      chars[i] = ID_ALPHA[t & 31];
+      t = Math.floor(t / 32);
+    }
+    for (let i = 0; i < 6; i++) chars[6 + i] = ID_ALPHA[rand[i]];
+    return chars.join('');
+  }
+
   function normalize(raw, { builtin = false } = {}) {
     const errors = [];
     let pk = raw;
@@ -90,7 +128,7 @@ window.PixelThemeKit = (() => {
     if (JSON.stringify(pk).length > 250000) return { ok: false, errors: ['主题包过大（>250KB）'] };
     pk = scrub(pk);
     if (pk.format && pk.format !== FORMAT && pk.format !== 'dsh-pixel-theme@1') errors.push(`format 应为 ${FORMAT}（已按 v1 尝试解析）`);
-    let id = String(pk.id || pk.label || 'theme').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'theme' + Math.floor(Math.random() * 1e4);
+    let id = String(pk.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || genId();
     if (!builtin && !id.startsWith('u_')) id = 'u_' + id;
     if (builtin && id.startsWith('u_')) id = id.slice(2);
     const tags = Array.isArray(pk.tags)
@@ -1048,6 +1086,6 @@ ${PROP_DOCS}
     rooms: [{ wall: { style: 'wood' }, floor: { style: 'planks' }, useDefaults: true, props: [{ type: 'sign', x: 40, y: 24, w: 70, h: 14, text: '欢迎光临', fg: '#ff77a8' }] }],
   };
 
-  return { FORMAT, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser, applyUI, promptFor,
+  return { FORMAT, genId, isShortId, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser, applyUI, promptFor,
     userPacks, builtinPacks, PROP_TYPES, WALL_STYLES: Object.keys(WALLS), FLOOR_STYLES: Object.keys(FLOORS), BGM_PRESETS, example };
 })();

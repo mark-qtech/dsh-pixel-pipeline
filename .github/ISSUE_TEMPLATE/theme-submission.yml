@@ -13,11 +13,11 @@ body:
   - type: input
     id: slug
     attributes:
-      label: 英文短 ID（slug）
-      description: 仅限小写字母、数字、下划线或短横线（用于社区短链 ?theme=<slug>）
-      placeholder: midnight-office
+      label: 主题唯一编号（已自动生成，无需手填）
+      description: 点「📤 投稿」时会自动生成全局唯一的 12 位短编号，入库后可直接作为分享短链 ?theme=<编号>（留空也会由机器人自动分配）
+      placeholder: 留空自动生成（例如 1t6f8k9m2p7x）
     validations:
-      required: true
+      required: false
 
   - type: input
     id: summary

@@ -12,6 +12,46 @@ export const BGM_PRESETS = ['lofi', 'chiptune', 'sitcom', 'western', 'rpg', 'syn
 export const UI_KEYS = ['bg', 'hdr', 'panel', 'panel2', 'sub', 'ink', 'mute', 'line', 'hi', 'ok', 'bad', 'cool']
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+const ID_ALPHA = '0123456789abcdefghjkmnpqrstvwxyz'
+const ID_EPOCH_SEC = 1735689600 // 2025-01-01T00:00:00Z
+const SHORT_ID_RE = /^[0-9a-hjkmnp-tv-z]{12}$/
+let lastIdSec = -1
+const lastIdRand = new Uint8Array(6)
+
+export function isShortId(s) {
+  return typeof s === 'string' && SHORT_ID_RE.test(s)
+}
+
+export function generateShortId() {
+  const sec = Math.max(0, Math.floor(Date.now() / 1000) - ID_EPOCH_SEC)
+  const rand = new Uint8Array(6)
+  if (sec === lastIdSec) {
+    rand.set(lastIdRand)
+    for (let i = 5; i >= 0; i--) {
+      rand[i] = (rand[i] + 1) & 31
+      if (rand[i] !== 0) break
+    }
+  } else {
+    if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(rand)
+      for (let i = 0; i < 6; i++) rand[i] &= 31
+    } else {
+      for (let i = 0; i < 6; i++) rand[i] = (Math.random() * 32) | 0
+    }
+    lastIdSec = sec
+  }
+  lastIdRand.set(rand)
+
+  let t = sec
+  const chars = new Array(12)
+  for (let i = 5; i >= 0; i--) {
+    chars[i] = ID_ALPHA[t & 31]
+    t = Math.floor(t / 32)
+  }
+  for (let i = 0; i < 6; i++) chars[6 + i] = ID_ALPHA[rand[i]]
+  return chars.join('')
+}
+
 const PROP_SET = new Set(PROP_TYPES)
 const WALL_SET = new Set(WALL_STYLES)
 const FLOOR_SET = new Set(FLOOR_STYLES)
@@ -321,8 +361,8 @@ export function sanitizeThemePack(raw) {
   if (pk.format && pk.format !== FORMAT && pk.format !== 'dsh-pixel-theme@1') {
     errors.push(`format 已规范为 ${FORMAT}`)
   }
-  let id = String(pk.id || pk.label || 'theme').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
-  if (!id) id = 'ai_' + Math.floor(1000 + Math.random() * 9000)
+  let id = String(pk.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
+  if (!id) id = generateShortId()
   if (id.startsWith('u_')) id = id.slice(2)
 
   const tags = Array.isArray(pk.tags)
