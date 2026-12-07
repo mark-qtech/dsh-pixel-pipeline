@@ -243,8 +243,10 @@ test('client.js registers main + sidebar slots (no shell.overlay) and coordinate
   assert.equal(dsPrompts.length, 1)
   assert.equal(dsPrompts[0].sid, 'ses_ds_new')
   assert.equal(dsPrompts[0].mode, 'queue')
-  assert.equal(dsReplies[0].msg.type, 'pixel-world/ds-theme-started')
+  assert.equal(dsReplies[0].msg.type, 'pixel-world/ds-theme-sid')
   assert.equal(dsReplies[0].msg.sid, 'ses_ds_new')
+  assert.equal(dsReplies[1].msg.type, 'pixel-world/ds-theme-started')
+  assert.equal(dsReplies[1].msg.sid, 'ses_ds_new')
 })
 
 test('index.html, app.js, and studio.js expose converged pin controls and minimal user-DS Studio dock without API-key inputs', () => {

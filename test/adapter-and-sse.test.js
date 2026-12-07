@@ -377,6 +377,37 @@ test('adapter auto-detects sanitized Pixel World themes & patches from user DS a
     assert.equal(patchEvs[0].data.patch.accent, '#ff88cc')
     assert.equal(patchEvs[0].data.patch.evilKey, undefined)
     assert.ok(!patchEvs[0].data.patch.mascot.name.includes('<b>'))
+
+    // Multi-turn follow-up in a known theme session still detects JSON patch even if DS omits pixelWorldPatch
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 4000,
+      data: {
+        turn: 3,
+        step: 1,
+        message: { content: [{ type: 'text', text: '```json\n{"accent":"#00f5d4","label":"🌸 樱花夜市","evil":1}\n```' }] },
+      },
+    })
+    const patchEvs2 = sseRes.events.filter(e => e.kind === 'dsh/theme-ready' && e.data.isPatch)
+    assert.equal(patchEvs2.length, 2)
+    assert.equal(patchEvs2[1].data.patch.accent, '#00f5d4')
+    assert.equal(patchEvs2[1].data.patch.evil, undefined)
+
+    // Unrelated JSON in a theme session produces no event, and session/disposed clears themeSessionIds
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 4500,
+      data: { turn: 4, step: 1, message: { content: [{ type: 'text', text: '{"unrelated": true}' }] } },
+    })
+    assert.equal(sseRes.events.filter(e => e.kind === 'dsh/theme-ready').length, 3)
+
+    ctx.emit('session/disposed', sess)
+    ctx.emit('session/event', sess, {
+      type: 'assistant/message',
+      time: 5000,
+      data: { turn: 5, step: 1, message: { content: [{ type: 'text', text: '{"accent":"#112233"}' }] } },
+    })
+    assert.equal(sseRes.events.filter(e => e.kind === 'dsh/theme-ready').length, 3)
   } finally {
     sseReq.emit('close')
     handlers.dispose()

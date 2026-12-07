@@ -32,6 +32,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
   const trackedSessions = new Map() // sid -> state
   const activeSubagentRuns = new Map() // childSid -> parentSid
   const disposedSids = new Set()
+  const themeSessionIds = new Set() // sids known to be Pixel World theme creation sessions
   const pendingApprovals = new Map() // sid -> { id, resolve, cleanup }
   const pendingQuestions = new Map() // sid -> { questionId, question, options, resolve, cleanup }
   const sseSubscribers = new Set() // fn(eventObj)
@@ -171,6 +172,15 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
       }
 
       case 'user/message': {
+        const rawUser = (() => {
+          const c = d.message?.content ?? d.content ?? d.text
+          if (typeof c === 'string') return c
+          if (Array.isArray(c)) return c.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n')
+          return ''
+        })()
+        if (rawUser && (rawUser.includes('dsh-pixel-world-theme@1') || rawUser.includes('pixelWorldPatch'))) {
+          themeSessionIds.add(sid)
+        }
         const msgSummary = summarizeUserMessage(d)
         if (msgSummary && (s.task === '等待任务' || s.task === '执行子任务')) {
           s.task = msgSummary
@@ -326,12 +336,15 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
             : (Array.isArray(content)
               ? content.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n')
               : '')
-          if (replyText && (replyText.includes('dsh-pixel-world-theme@1') || replyText.includes('dsh-pixel-theme@1') || replyText.includes('pixelWorldPatch'))) {
+          const hasMarker = Boolean(replyText && (replyText.includes('dsh-pixel-world-theme@1') || replyText.includes('dsh-pixel-theme@1') || replyText.includes('pixelWorldPatch')))
+          if (replyText && (hasMarker || (themeSessionIds.has(sid) && replyText.includes('{')))) {
             const rawObj = extractJsonObject(replyText)
             if (rawObj) {
-              if (rawObj.pixelWorldPatch === true) {
+              const isFullTheme = rawObj.format === 'dsh-pixel-world-theme@1' || rawObj.format === 'dsh-pixel-theme@1' || Array.isArray(rawObj.rooms)
+              if (rawObj.pixelWorldPatch === true || (!isFullTheme && themeSessionIds.has(sid))) {
                 const patch = sanitizeThemePatch(rawObj)
                 if (patch) {
+                  themeSessionIds.add(sid)
                   broadcast({
                     sid,
                     parent,
@@ -340,9 +353,10 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
                     t: time,
                   })
                 }
-              } else {
+              } else if (isFullTheme) {
                 const res = sanitizeThemePack(rawObj)
                 if (res.ok) {
+                  themeSessionIds.add(sid)
                   broadcast({
                     sid,
                     parent,
@@ -696,6 +710,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
       pendingQuestions.get(sid)?.cleanup?.()
       trackedSessions.delete(sid)
       activeSubagentRuns.delete(sid)
+      themeSessionIds.delete(sid)
       broadcast({ sid, parent, kind: 'session/disposed', data: { summary: '会话已关闭' }, t: Date.now() })
     })
 

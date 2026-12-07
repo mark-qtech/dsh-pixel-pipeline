@@ -195,6 +195,9 @@ export function pixelWorld(require) {
           const isNew = !sid
           try {
             if (!sid) sid = await sessions.create()
+            try {
+              replySource.postMessage({ type: 'pixel-world/ds-theme-sid', reqId, sid }, replyOrigin)
+            } catch {}
             await sessions.using(sid, { source: 'controllerOperation' }, async (ref) => {
               const binding = await ref.ready
               const sess = binding?.session

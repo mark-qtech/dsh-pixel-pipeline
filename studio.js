@@ -276,7 +276,7 @@ window.PixelStudio = (() => {
       const timer = setTimeout(() => {
         pendingHostReqs.delete(reqId);
         reject(new Error('host-timeout'));
-      }, 4500);
+      }, 15000);
       pendingHostReqs.set(reqId, {
         resolve: sid => { clearTimeout(timer); resolve(sid); },
         reject: err => { clearTimeout(timer); reject(err); },
@@ -409,9 +409,11 @@ window.PixelStudio = (() => {
           sessionId: reuseSid,
         });
         dsSessionId = sid;
-        dsPendingSid = sid;
-        aiStatus = { state: 'busy', text: `🤖 你的 DS 已接单正在${MODE_LABELS[mode] || '创作'}…（左侧画布可看它跑动，完成后自动换装）` };
-        renderBody();
+        if (!dsGotThemeForTurn) {
+          dsPendingSid = sid;
+          aiStatus = { state: 'busy', text: `🤖 你的 DS 已接单正在${MODE_LABELS[mode] || '创作'}…（左侧画布可看它跑动，完成后自动换装）` };
+          renderBody();
+        }
         return;
       } catch (_) {
         // 宿主不支持会话直发时静默无缝回退到 /pixel-world/theme-gen 流式接口
@@ -823,7 +825,12 @@ window.PixelStudio = (() => {
       if (location.origin && location.origin !== 'null' && ev.origin !== location.origin) return;
       const d = ev.data;
       if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
-      if (d.type === 'pixel-world/ds-theme-started') {
+      if (d.type === 'pixel-world/ds-theme-sid' && typeof d.sid === 'string' && d.sid) {
+        if (pendingHostReqs.has(d.reqId)) {
+          dsSessionId = d.sid;
+          dsPendingSid = d.sid;
+        }
+      } else if (d.type === 'pixel-world/ds-theme-started') {
         const pending = pendingHostReqs.get(d.reqId);
         if (pending) { pendingHostReqs.delete(d.reqId); pending.resolve(d.sid); }
       } else if (d.type === 'pixel-world/ds-theme-error') {
