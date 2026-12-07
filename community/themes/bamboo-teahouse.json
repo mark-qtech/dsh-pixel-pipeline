@@ -1,0 +1,214 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "bamboo-teahouse",
+  "label": "🍵 竹林烟雨茶馆",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "青石山门、炭炉煮茶台、藏茶书阁、听雨亭、文房工坊与云雾竹径，清雅国风治愈系。",
+  "tags": ["国风", "治愈", "禅意"],
+  "accent": "#6ee7b7",
+  "palette": {
+    "jade": "#6ee7b7",
+    "bamboo": "#34d399",
+    "ink": "#13221c",
+    "gold": "#eab308"
+  },
+  "ui": {
+    "bg": "#0e1714",
+    "hdr": "#15231e",
+    "panel": "#1a2b25",
+    "panel2": "#253d34",
+    "sub": "#111c18",
+    "ink": "#f0fdf4",
+    "mute": "#9cb8ac",
+    "line": "#35574a",
+    "hi": "#6ee7b7",
+    "ok": "#34d399",
+    "bad": "#fb7185",
+    "cool": "#fde047"
+  },
+  "places": [
+    "青石茶门",
+    "净手焚香案",
+    "藏茶书阁",
+    "炭炉煮茶核",
+    "文房工坊",
+    "奉茶出盏台",
+    "茶经卷宗室",
+    "烟雨竹林亭"
+  ],
+  "descs": [
+    "竹影摇曳青石门，迎君品茗启新篇",
+    "净手焚香定心神，厘清来意与章法",
+    "整卷藏茶收上下文，盈满则筛叶精炼",
+    "紫砂炭炉文火慢烹，429 时水沸稍候",
+    "研墨、翻卷、修辞、遣青鸟传书",
+    "斟满一盏清茶，雅致呈上终稿",
+    "落印归档茶经，留存今朝墨迹",
+    "听雨亭中观烟雨竹林，静候下一问"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "wood", "c1": "#2a3d33", "c2": "#1f2e26" },
+      "floor": { "style": "tiles", "c1": "#3b4c45", "c2": "#2d3b35" },
+      "useDefaults": false,
+      "props": [
+        { "type": "window", "x": 42, "y": 24, "w": 46, "h": 34, "frame": "#d97706", "scene": "day", "scroll": 0 },
+        { "type": "sign", "x": 94, "y": 24, "w": 54, "h": 14, "text": "烟雨茶舍", "bg": "#1e3a2f", "fg": "#fde047" },
+        { "type": "plant", "x": 134, "y": 104, "c": "#34d399", "c2": "#059669", "pot": "#78350f" },
+        { "type": "rug", "x": 50, "y": 134, "w": 56, "c": "#1f4d3a", "c2": "#eab308" },
+        { "type": "lamp", "x": 76, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#304439", "c2": "#24352c" },
+      "floor": { "style": "planks", "c1": "#5c4433", "c2": "#4a3627" },
+      "useDefaults": false,
+      "props": [
+        { "type": "poster", "x": 20, "y": 28, "w": 32, "h": 48, "c": "#fef3c7", "c2": "#1f2937" },
+        { "type": "counter", "x": 64, "y": 102, "w": 76, "h": 30, "c": "#5c3d28", "top": "#d97706" },
+        { "type": "cup", "x": 88, "y": 93, "c": "#6ee7b7" },
+        { "type": "emitter", "x": 116, "y": 96, "c": "#d1fae5", "rate": 2, "vx": 0, "vy": -8, "life": 1.3, "size": 1, "spread": 10 },
+        { "type": "lamp", "x": 78, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#293b31", "c2": "#1e2c24" },
+      "floor": { "style": "planks", "c1": "#574030", "c2": "#463326" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 16, "y": 32, "h": 84, "c": "#6ee7b7" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 64, "c": "#3b5246", "c2": "#6ee7b7", "hot": "#fde047", "steam": true },
+        { "type": "shelf", "x": 116, "y": 42, "w": 30, "h": 86, "rows": 4, "frame": "#78350f", "bg": "#15211c", "colors": ["#6ee7b7", "#fde047", "#34d399", "#fef3c7"] },
+        { "type": "sign", "x": 46, "y": 24, "w": 64, "h": 14, "text": "压茶饼机", "bg": "#1e3a2f", "fg": "#fde047" },
+        { "type": "lamp", "x": 78, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "stone", "c1": "#25362e", "c2": "#1b2922" },
+      "floor": { "style": "tiles", "c1": "#354a40", "c2": "#283931" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#34d399", "c2": "#fde047" },
+        { "type": "fire", "x": 54, "y": 118, "w": 20, "c1": "#f97316", "c2": "#fde047" },
+        { "type": "sign", "x": 14, "y": 24, "w": 84, "h": 14, "text": "炭炉煮茗核", "bg": "#1e3a2f", "fg": "#a7f3d0" },
+        { "type": "lamp", "x": 64, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#2e4237", "c2": "#22332a" },
+      "floor": { "style": "planks", "c1": "#5c4433", "c2": "#4a3628" },
+      "useDefaults": false,
+      "props": [
+        { "type": "table", "x": 10, "y": 110, "w": 24, "h": 22, "c": "#5c3d28", "top": "#fef3c7" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#5c3d28", "frame": "#eab308", "glow": "#6ee7b7" },
+        { "type": "table", "x": 66, "y": 110, "w": 36, "h": 22, "c": "#5c3d28", "top": "#fef3c7" },
+        { "type": "cup", "x": 82, "y": 101, "c": "#6ee7b7" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#34d399", "dish": "#fde047", "tip": "#6ee7b7", "wave": "#a7f3d0" },
+        { "type": "sign", "x": 16, "y": 24, "w": 76, "h": 14, "text": "文房茶案", "bg": "#1e3a2f", "fg": "#fde047" },
+        { "type": "lamp", "x": 66, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#2c3f34", "c2": "#203027" },
+      "floor": { "style": "planks", "c1": "#5e4635", "c2": "#4b382a" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 20, "y": 100, "w": 116, "h": 32, "c": "#5c3d28", "top": "#fef3c7" },
+        { "type": "cup", "x": 48, "y": 91, "c": "#6ee7b7" },
+        { "type": "cup", "x": 78, "y": 91, "c": "#fde047" },
+        { "type": "cup", "x": 108, "y": 91, "c": "#a7f3d0" },
+        { "type": "sign", "x": 40, "y": 24, "w": 76, "h": 14, "text": "奉茶出盏", "bg": "#1e3a2f", "fg": "#fde047" },
+        { "type": "lamp", "x": 78, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#26382e", "c2": "#1c2b23" },
+      "floor": { "style": "planks", "c1": "#553f2f", "c2": "#443225" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 16, "y": 44, "w": 56, "h": 84, "rows": 4, "frame": "#78350f", "bg": "#15211c", "colors": ["#fef3c7", "#6ee7b7", "#fde047", "#a7f3d0"] },
+        { "type": "cabinet", "x": 86, "y": 58, "h": 72, "drawers": 4, "c": "#5c3d28", "c2": "#eab308" },
+        { "type": "lamp", "x": 76, "c": "#fde047" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#102824", "c2": "#2c5e50", "stars": false },
+      "floor": { "style": "grass", "c1": "#2d6a4f", "c2": "#1b4332" },
+      "useDefaults": false,
+      "props": [
+        { "type": "mountains", "x": 38, "y": 56, "w": 116, "h": 76, "c1": "#28594b", "c2": "#1b3d33", "snow": "#d1fae5" },
+        { "type": "clouds", "x": 40, "y": 24, "w": 86, "n": 3, "speed": 4, "c": "#d1fae5" },
+        { "type": "tree", "x": 52, "y": 92, "style": "pine", "c": "#34d399", "trunk": "#065f46" },
+        { "type": "tree", "x": 134, "y": 94, "style": "pine", "c": "#10b981", "trunk": "#065f46" },
+        { "type": "table", "x": 78, "y": 112, "w": 44, "h": 20, "c": "#5c3d28", "top": "#fef3c7" },
+        { "type": "cup", "x": 98, "y": 103, "c": "#6ee7b7" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#15231e",
+    "edge": "#6ee7b7",
+    "accent": "#fde047",
+    "divider": "#35574a",
+    "ladder": { "style": "vine", "c1": "#34d399", "c2": "#065f46" },
+    "lift": { "style": "rope", "c1": "#eab308", "c2": "#6ee7b7" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffdfca",
+    "hair": "#1f2937",
+    "pants": "#1b4332",
+    "outfit": "robe",
+    "outfitColor": "session",
+    "hat": "bun",
+    "hatColor": "session",
+    "hatTrim": "#fde047",
+    "eyes": "dots",
+    "accessory": "none",
+    "emblem": "none"
+  },
+  "subagent": { "style": "bird", "c1": "session", "carry": "#6ee7b7" },
+  "mascot": {
+    "name": "🐢 禅意小茶龟",
+    "kbMsg": "小茶龟慢悠悠爬过案几，浮躁一扫而空",
+    "petMsgs": ["心静自然无 Bug~", "不急不急，且饮一盏明前茶", "稳步前行，比盲跑更快"],
+    "sound": "poke",
+    "pixels": [
+      "..gggg..",
+      ".gddddg.",
+      "ggddddgl",
+      ".gggggk."
+    ],
+    "colors": { "g": "#34d399", "d": "#065f46", "l": "#6ee7b7", "k": "#0f172a" }
+  },
+  "quips": {
+    "loop": ["竹径回环，且换一径寻幽", "莫执一念，转弯见晴"],
+    "retry": ["茶沸微溢，稍候片刻再斟", "烟雨遮信，静候须臾"],
+    "compact": ["精压茶饼，去芜存菁", "收卷藏茶，清心明目"],
+    "abort": ["收盏停炉，改日再叙", "且歇片刻，留白亦美"],
+    "poke": ["正慢火焙茶构思呢~", "莫急，茶香马上就出！"],
+    "done": ["茶香满室，雅作已成！", "云开雨霁，圆满收卷！"],
+    "wait": ["茶已斟好，请君定夺~", "小茶龟静候您的批示"],
+    "idleA": "听雨亭中看竹影摇曳…",
+    "idleB": "慢慢温一壶明前龙井~",
+    "subDeliver": "遣青鸟穿过竹林传书",
+    "subRecv": "青鸟携佳音归来矣",
+    "meet": [["茶友今日可顺遂？", "文火慢烹，一气呵成！"], ["听雨写码真惬意", "来尝尝新焙的明前茶"]],
+    "meet429": [["雨大风急遇限流了？", "进亭避雨喝盏热茶"]],
+    "chat": [["竹叶沙沙声真治愈", "比咖啡还提神醒脑"]],
+    "salute": ["青鸟领命，片刻即回！"]
+  },
+  "weatherNames": {
+    "calm": "🍵 清风竹影",
+    "busy": "🌧 江南烟雨",
+    "storm": "⛈ 竹林骤雨",
+    "rainbow": "🌈 雨后晴岚"
+  },
+  "weather": { "busy": "leaves", "storm": "thunder", "clear": "rainbow" },
+  "bgm": "pentatonic",
+  "hotspots": [
+    { "room": 0, "x": 94, "y": 24, "w": 54, "h": 18, "report": true },
+    { "room": 7, "x": 78, "y": 102, "w": 46, "h": 28, "title": "🍵 听雨品茗", "text": "竹风拂面茶香四溢，思绪豁然开朗！", "fx": "burst", "color": "#6ee7b7", "sound": "done" }
+  ]
+}

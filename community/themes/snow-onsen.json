@@ -1,0 +1,214 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "snow-onsen",
+  "label": "♨️ 雪山温泉旅馆",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "大雪纷飞的木屋旅馆：暖炉迎宾、竹筒汤泉、清酒冰柜、榻榻米茶室与飘雪露天风吕。",
+  "tags": ["冬雪", "治愈", "温泉"],
+  "accent": "#7dd3fc",
+  "palette": {
+    "snow": "#e0f2fe",
+    "cedar": "#7c4a2d",
+    "steam": "#bae6fd",
+    "amber": "#fbbf24"
+  },
+  "ui": {
+    "bg": "#111824",
+    "hdr": "#192334",
+    "panel": "#1f2c40",
+    "panel2": "#2c3d57",
+    "sub": "#151e2d",
+    "ink": "#f0f9ff",
+    "mute": "#9fb7cf",
+    "line": "#3d5575",
+    "hi": "#7dd3fc",
+    "ok": "#6ee7b7",
+    "bad": "#fda4af",
+    "cool": "#fbbf24"
+  },
+  "places": [
+    "暖炉玄关",
+    "浴衣更衣室",
+    "热泉蓄水仓",
+    "地热沸泉核",
+    "榻榻米茶房",
+    "怀石出餐台",
+    "旅馆宿帐阁",
+    "露天雪风吕"
+  ],
+  "descs": [
+    "抖落一身风雪，进暖炉大堂领任务",
+    "换上暖和浴衣，理清本轮思路",
+    "调节温泉水位与上下文，太满就排汽减压",
+    "地热温泉芯澎湃推理，429 时热泉喷雾",
+    "煮茶、翻书、写代码、派雪雀送信",
+    "精致怀石便当摆盘，端出最终答复",
+    "记好住宿日志与成果归档",
+    "在飘雪露天汤池泡着温泉待机"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "wood", "c1": "#5c3d2e", "c2": "#452c20" },
+      "floor": { "style": "planks", "c1": "#78513c", "c2": "#62402e" },
+      "useDefaults": false,
+      "props": [
+        { "type": "window", "x": 42, "y": 24, "w": 46, "h": 34, "frame": "#cbd5e1", "scene": "snow", "scroll": 0 },
+        { "type": "sign", "x": 94, "y": 24, "w": 54, "h": 14, "text": "雪山温泉屋", "bg": "#1e3a5f", "fg": "#e0f2fe" },
+        { "type": "campfire", "x": 106, "y": 114, "c1": "#fb923c", "c2": "#fde047", "log": "#451a03" },
+        { "type": "rug", "x": 46, "y": 134, "w": 52, "c": "#991b1b", "c2": "#fbbf24" },
+        { "type": "lamp", "x": 76, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#56392a", "c2": "#422a1e" },
+      "floor": { "style": "planks", "c1": "#744e3a", "c2": "#5f3e2d" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 18, "y": 46, "w": 42, "h": 82, "rows": 4, "frame": "#92400e", "bg": "#2b1c14", "colors": ["#7dd3fc", "#fda4af", "#fde68a", "#e0f2fe"] },
+        { "type": "counter", "x": 70, "y": 102, "w": 72, "h": 30, "c": "#6b442a", "top": "#e2e8f0" },
+        { "type": "cup", "x": 92, "y": 93, "c": "#bae6fd" },
+        { "type": "poster", "x": 94, "y": 28, "w": 36, "h": 40, "c": "#1e3a5f", "c2": "#7dd3fc" },
+        { "type": "lamp", "x": 78, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "stone", "c1": "#3b4759", "c2": "#2a3342" },
+      "floor": { "style": "tiles", "c1": "#526278", "c2": "#404d60" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 16, "y": 32, "h": 84, "c": "#7dd3fc" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 64, "c": "#475569", "c2": "#7dd3fc", "hot": "#fbbf24", "steam": true },
+        { "type": "emitter", "x": 78, "y": 60, "c": "#e0f2fe", "rate": 3, "vx": 0, "vy": -12, "life": 1.3, "size": 2, "spread": 20 },
+        { "type": "sign", "x": 46, "y": 24, "w": 64, "h": 14, "text": "泉眼泄压阀", "bg": "#1e293b", "fg": "#7dd3fc" },
+        { "type": "lamp", "x": 78, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "stone", "c1": "#2e3b4e", "c2": "#212b3a" },
+      "floor": { "style": "tiles", "c1": "#3f536b", "c2": "#2f3f52" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#38bdf8", "c2": "#fbbf24" },
+        { "type": "emitter", "x": 64, "y": 100, "c": "#e0f2fe", "rate": 4, "vx": 0, "vy": -14, "life": 1.4, "size": 2, "spread": 22 },
+        { "type": "sign", "x": 14, "y": 24, "w": 84, "h": 14, "text": "地热温泉核", "bg": "#0c4a6e", "fg": "#bae6fd" },
+        { "type": "lamp", "x": 64, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#583c2d", "c2": "#442c20" },
+      "floor": { "style": "carpet", "c1": "#5f7153", "c2": "#4d5c42" },
+      "useDefaults": false,
+      "props": [
+        { "type": "table", "x": 10, "y": 110, "w": 24, "h": 22, "c": "#78350f", "top": "#fde68a" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#7c4a2d", "frame": "#e2e8f0", "glow": "#7dd3fc" },
+        { "type": "table", "x": 66, "y": 110, "w": 34, "h": 22, "c": "#78350f", "top": "#fde68a" },
+        { "type": "cup", "x": 80, "y": 101, "c": "#6ee7b7" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#94a3b8", "dish": "#e0f2fe", "tip": "#7dd3fc", "wave": "#bae6fd" },
+        { "type": "window", "x": 14, "y": 24, "w": 76, "h": 28, "frame": "#92400e", "scene": "snow", "scroll": 0 },
+        { "type": "lamp", "x": 66, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#5a3d2d", "c2": "#462e21" },
+      "floor": { "style": "planks", "c1": "#764f3b", "c2": "#613f2e" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 20, "y": 100, "w": 116, "h": 32, "c": "#6b442a", "top": "#fef3c7" },
+        { "type": "cup", "x": 46, "y": 91, "c": "#6ee7b7" },
+        { "type": "cup", "x": 78, "y": 91, "c": "#fbbf24" },
+        { "type": "cup", "x": 110, "y": 91, "c": "#fda4af" },
+        { "type": "sign", "x": 38, "y": 24, "w": 80, "h": 14, "text": "怀石清酒台", "bg": "#3b2316", "fg": "#fde68a" },
+        { "type": "lamp", "x": 78, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#4f3a31", "c2": "#3e2d26" },
+      "floor": { "style": "planks", "c1": "#6e4a38", "c2": "#5a3c2d" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 16, "y": 44, "w": 54, "h": 84, "rows": 4, "frame": "#78350f", "bg": "#281c16", "colors": ["#7dd3fc", "#fde68a", "#fda4af", "#cbd5e1"] },
+        { "type": "cabinet", "x": 86, "y": 58, "h": 72, "drawers": 4, "c": "#7c4a2d", "c2": "#fde68a" },
+        { "type": "lamp", "x": 76, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#10203a", "c2": "#2a4365", "stars": true },
+      "floor": { "style": "snow", "c1": "#e0f2fe", "c2": "#bae6fd" },
+      "useDefaults": false,
+      "props": [
+        { "type": "mountains", "x": 36, "y": 58, "w": 118, "h": 74, "c1": "#334e6f", "c2": "#1f324d", "snow": "#f0f9ff" },
+        { "type": "snowfall", "x": 36, "y": 20, "w": 118, "h": 110, "n": 24 },
+        { "type": "tree", "x": 46, "y": 92, "style": "pine", "c": "#1e4d3b", "trunk": "#5c3a21", "snow": "#f0f9ff" },
+        { "type": "rect", "x": 72, "y": 116, "w": 68, "h": 18, "c": "#38bdf8" },
+        { "type": "emitter", "x": 106, "y": 114, "c": "#ffffff", "rate": 3, "vx": 0, "vy": -10, "life": 1.3, "size": 2, "spread": 26 }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#241b18",
+    "edge": "#7dd3fc",
+    "accent": "#fbbf24",
+    "divider": "#3d5575",
+    "ladder": { "style": "stairs", "c1": "#cbd5e1", "c2": "#7c4a2d" },
+    "lift": { "style": "rope", "c1": "#fbbf24", "c2": "#7dd3fc" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffdfca",
+    "hair": "#2d2638",
+    "pants": "#334155",
+    "outfit": "robe",
+    "outfitColor": "session",
+    "hat": "bun",
+    "hatColor": "session",
+    "hatTrim": "#fbbf24",
+    "eyes": "dots",
+    "accessory": "none",
+    "emblem": "none"
+  },
+  "subagent": { "style": "bird", "c1": "session", "carry": "#e0f2fe" },
+  "mascot": {
+    "name": "🐒 泡汤雪猴",
+    "kbMsg": "雪猴顶着热毛巾泡进温泉，舒坦极了！",
+    "petMsgs": ["唔~ 水温刚刚好 42 度！", "头顶毛巾不许抢，泡完再写代码", "下雪天就该喝热清酒呀"],
+    "sound": "poke",
+    "pixels": [
+      "..wwww..",
+      ".bppppb.",
+      ".bpkpkb.",
+      "..pppp..",
+      ".bssssb."
+    ],
+    "colors": { "w": "#f8fafc", "b": "#7c5a43", "p": "#fca5a5", "k": "#1e293b", "s": "#38bdf8" }
+  },
+  "quips": {
+    "loop": ["像泡晕了头，再绕一圈醒醒", "缓口气，换条雪路走"],
+    "retry": ["大雪封山信号弱，稍等重试", "泉眼冒热气，先歇两秒"],
+    "compact": ["整理好浴衣与上下文包袱", "排汽降温，轻装上阵"],
+    "abort": ["先出池擦干，暂停本轮", "掌柜喊停，稍后再续"],
+    "poke": ["正泡着暖汤构思呢~", "马上暖烘烘地写好！"],
+    "done": ["泡汤完工，通体舒畅！", "大雪初晴，圆满收工！"],
+    "wait": ["客官，请批示下一步~", "温酒已热好，等你点头"],
+    "idleA": "露天风吕看飘雪发呆…",
+    "idleB": "和雪猴一起顶热毛巾~",
+    "subDeliver": "派出雪雀穿过松林探路",
+    "subRecv": "雪雀衔回清晰结果啦",
+    "meet": [["池水暖和吗？", "头顶飘雪身子暖透了！"], ["清酒温好了", "干一杯再改下一个需求"]],
+    "meet429": [["外面暴风雪限流啦", "进屋烤烤暖炉等一下"]],
+    "chat": [["今晚雪下得好静", "最适合安心写代码了"]],
+    "salute": ["雪雀出动，风雪无阻！"]
+  },
+  "weatherNames": {
+    "calm": "❄️ 静谧飘雪",
+    "busy": "🌨 鹅毛大雪",
+    "storm": "🌬 雪山暴风雪",
+    "rainbow": "🌌 雪夜极光"
+  },
+  "weather": { "busy": "snow", "storm": "blizzard", "clear": "aurora" },
+  "bgm": "pentatonic",
+  "hotspots": [
+    { "room": 0, "x": 94, "y": 24, "w": 54, "h": 18, "report": true },
+    { "room": 7, "x": 72, "y": 106, "w": 68, "h": 28, "title": "♨️ 露天雪风吕", "text": "热气腾腾驱散疲惫，全员回血满格！", "fx": "burst", "color": "#7dd3fc", "sound": "done" }
+  ]
+}

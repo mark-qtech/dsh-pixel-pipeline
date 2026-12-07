@@ -351,6 +351,10 @@
     const st = Sim.stats, tb = timeBarHTML(st.timeBy);
     const topTools = Object.entries(st.tools).sort((a, b) => b[1] - a[1]).slice(0, 5)
       .map(([k, v]) => `<div><code>${esc(k)}</code><span>${v} 次</span></div>`).join('') || '<div class="mute">还没有调用记录</div>';
+    const th = Art.getTheme();
+    const cleanId = String(th?.id || 'workshop').replace(/^u_/, '');
+    const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
+    const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 0;
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
     reportBody.innerHTML = `
       <div class="rgrid r4">
@@ -359,15 +363,26 @@
         <div class="rcard"><b>${st.subagents}</b><span>派出子代理</span></div>
         <div class="rcard"><b>${st.compactions}</b><span>压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
         <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>审批 / 提问</span></div>
-        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / ${esc(Art.getTheme().mascot.name)}</span></div>
+        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / ${esc(th.mascot.name)}</span></div>
         <div class="rcard"><b>${st.meets || 0}</b><span>小人互动</span></div>
-        <div class="rcard"><b>${window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0}/${window.PixelFun ? window.PixelFun.ACH.length : 0}</b><span>成就解锁</span></div>
+        <div class="rcard"><b>${achUnlocked}/${achTotal}</b><span>成就解锁</span></div>
       </div>
       <h3>全局耗时分布（${tb.label}）</h3>
       ${tb.bar}
       <h3>最忙工具榜</h3>
       <div class="rlist">${topTools}</div>
-      ${mvp ? `<p class="rmvp">🏆 当前最卷会话：<b>${esc(mvp.label)} ${esc(mvp.task)}</b>（${(mvp.tokens / 1000).toFixed(1)}k tok）</p>` : ''}`;
+      ${mvp ? `<p class="rmvp">🏆 当前最卷会话：<b>${esc(mvp.label)} ${esc(mvp.task)}</b>（${(mvp.tokens / 1000).toFixed(1)}k tok）</p>` : ''}
+      <div class="rp-row" style="justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px">
+        <span class="mute">dsh-pixel-world · ${esc(th.label)}${cleanId !== '__preview' ? ` · <code>#${esc(cleanId)}</code>` : ''}</span>
+        <button id="copyReportBtn" class="btn-ok">📋 复制晒图战报</button>
+      </div>`;
+    const copyBtn = document.getElementById('copyReportBtn');
+    if (copyBtn) copyBtn.onclick = async () => {
+      const shareUrl = `https://mark-qtech.github.io/dsh-pixel-world/${cleanId && cleanId !== '__preview' ? `?theme=${encodeURIComponent(cleanId)}` : ''}`;
+      const text = `🎮 今日 DeepSeek 像素世界战报（${th.label}${cleanId !== '__preview' ? ` · #${cleanId}` : ''}）：完成 ${st.turns} 轮 · 生成 ${(st.tokens / 1000).toFixed(1)}k tok · 派出 ${st.subagents} 个子代理 · 互动 ${st.meets || 0} 次 · 解锁 ${achUnlocked}/${achTotal} 成就！\n在线试玩：${shareUrl}`;
+      try { await navigator.clipboard.writeText(text); copyBtn.textContent = '✅ 已复制，去晒图吧！'; }
+      catch (_) { copyBtn.textContent = '⚠ 请手动截图分享'; }
+    };
     modal.hidden = false;
   }
   document.getElementById('btnReport').onclick = openReport;

@@ -1,0 +1,216 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "cyber-hotpot",
+  "label": "🍲 赛博重庆火锅夜市",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "暴雨夜轻轨穿楼、九宫格麻辣锅底、霓虹义体修配摊与江边江风天台。",
+  "tags": ["赛博", "美食", "夜景"],
+  "accent": "#ff2e88",
+  "palette": {
+    "neon": "#00f5d4",
+    "pink": "#ff2e88",
+    "broth": "#ff4d2e",
+    "steel": "#1e293b"
+  },
+  "ui": {
+    "bg": "#0b0d19",
+    "hdr": "#13172b",
+    "panel": "#171c34",
+    "panel2": "#242c4f",
+    "sub": "#0f1324",
+    "ink": "#f5f3ff",
+    "mute": "#9aa4c7",
+    "line": "#35416e",
+    "hi": "#ff2e88",
+    "ok": "#00f5d4",
+    "bad": "#ff595e",
+    "cool": "#00f5d4"
+  },
+  "places": [
+    "轻轨穿楼站",
+    "选锅取号台",
+    "底料高压仓",
+    "九宫格红汤核",
+    "夜市义体摊",
+    "出锅端菜口",
+    "老火锅账簿",
+    "洪崖江边台"
+  ],
+  "descs": [
+    "轻轨轰鸣穿楼，雨夜迎来新单子",
+    "选微辣还是特辣，验单开火进入新轮",
+    "压榨牛油底料与上下文，太满就猛火收汁",
+    "九宫格沸腾推理，429 时锅底红油炸泡",
+    "调蘸料、修义体、翻菜谱、派飞鸟跑腿",
+    "滚烫麻辣端上桌，热气腾腾出终稿",
+    "结账记账入库，留好今夜烟火日志",
+    "雨停后到江边吹风，看对岸赛博霓虹"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "brick", "c1": "#1d223c", "c2": "#14182c" },
+      "floor": { "style": "tiles", "c1": "#2a304d", "c2": "#1f243b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "window", "x": 42, "y": 24, "w": 50, "h": 34, "frame": "#00f5d4", "scene": "city", "scroll": 28 },
+        { "type": "sign", "x": 96, "y": 24, "w": 52, "h": 14, "text": "赛博老火锅", "bg": "#3b0a2a", "fg": "#ff2e88", "blink": true },
+        { "type": "poster", "x": 100, "y": 46, "w": 36, "h": 42, "c": "#102838", "c2": "#00f5d4" },
+        { "type": "emitter", "x": 70, "y": 124, "c": "#00f5d4", "rate": 2, "vx": 0, "vy": -8, "life": 1.2, "size": 1, "spread": 18 },
+        { "type": "lamp", "x": 76, "c": "#ff2e88" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1a2038", "c2": "#11162a" },
+      "floor": { "style": "metal", "c1": "#293148", "c2": "#1e2538" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gate", "x": 22, "y": 54, "w": 28, "c": "#334155", "top": "#ff2e88", "beam": "#00f5d4" },
+        { "type": "counter", "x": 62, "y": 102, "w": 78, "h": 30, "c": "#262f4d", "top": "#ff2e88" },
+        { "type": "screen", "x": 76, "y": 36, "w": 46, "h": 28, "frame": "#475569", "bg": "#081221", "c": "#00f5d4", "c2": "#ff2e88" },
+        { "type": "cup", "x": 116, "y": 93, "c": "#00f5d4" },
+        { "type": "lamp", "x": 80, "c": "#00f5d4" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1b1d35", "c2": "#121326" },
+      "floor": { "style": "metal", "c1": "#2a2f46", "c2": "#1f2336" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 16, "y": 32, "h": 84, "c": "#ff2e88" },
+        { "type": "compactor", "x": 44, "y": 64, "w": 66, "c": "#334155", "c2": "#ff2e88", "hot": "#ff6b35", "steam": true },
+        { "type": "shelf", "x": 116, "y": 42, "w": 30, "h": 86, "rows": 4, "frame": "#475569", "bg": "#0f172a", "colors": ["#ff4d2e", "#ff2e88", "#00f5d4", "#ffd166"] },
+        { "type": "sign", "x": 44, "y": 24, "w": 66, "h": 14, "text": "牛油收汁压", "bg": "#3a0e22", "fg": "#ffd166" },
+        { "type": "lamp", "x": 78, "c": "#ff6b35" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#2b1629", "c2": "#1e0e1d" },
+      "floor": { "style": "tiles", "c1": "#342238", "c2": "#27182b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#ff4d2e", "c2": "#ff2e88" },
+        { "type": "fire", "x": 52, "y": 118, "w": 24, "c1": "#ff4d2e", "c2": "#ffd166" },
+        { "type": "sign", "x": 14, "y": 24, "w": 84, "h": 14, "text": "特辣九宫格", "bg": "#4c0f1f", "fg": "#ffd166", "blink": true },
+        { "type": "emitter", "x": 64, "y": 98, "c": "#ff9f1c", "rate": 3, "vx": 0, "vy": -14, "life": 1.1, "size": 2, "spread": 16 },
+        { "type": "lamp", "x": 64, "c": "#ff4d2e" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#182038", "c2": "#11172a" },
+      "floor": { "style": "metal", "c1": "#262e45", "c2": "#1b2234" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 64, "w": 24, "h": 66, "c": "#334155", "lights": 3, "light": "#00f5d4" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#1e293b", "frame": "#ff2e88", "glow": "#00f5d4" },
+        { "type": "anvil", "x": 74, "y": 106, "c": "#475569", "c2": "#ff2e88", "top": "#00f5d4" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#64748b", "dish": "#00f5d4", "tip": "#ff2e88", "wave": "#00f5d4" },
+        { "type": "sign", "x": 16, "y": 24, "w": 76, "h": 14, "text": "义体毛肚摊", "bg": "#0b2b34", "fg": "#00f5d4" },
+        { "type": "lamp", "x": 66, "c": "#00f5d4" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#252138", "c2": "#1b182a" },
+      "floor": { "style": "check", "c1": "#2e2845", "c2": "#211d34" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 18, "y": 100, "w": 118, "h": 32, "c": "#3b1733", "top": "#ff2e88" },
+        { "type": "conveyor", "x": 22, "y": 94, "w": 110, "c": "#334155", "items": ["#ff4d2e", "#00f5d4", "#ffd166"] },
+        { "type": "sign", "x": 38, "y": 24, "w": 78, "h": 14, "text": "七上八下出锅", "bg": "#4c0f1f", "fg": "#ffd166" },
+        { "type": "cup", "x": 120, "y": 91, "c": "#00f5d4" },
+        { "type": "lamp", "x": 78, "c": "#ff2e88" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#1c2036", "c2": "#131728" },
+      "floor": { "style": "planks", "c1": "#3b2c38", "c2": "#2d212b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 18, "y": 58, "h": 72, "drawers": 4, "c": "#334155", "c2": "#ff2e88" },
+        { "type": "printer", "x": 62, "y": 98, "c": "#1e293b", "top": "#475569", "light": "#00f5d4", "paper": "#f8fafc", "ink": "#ff2e88" },
+        { "type": "shelf", "x": 106, "y": 44, "w": 38, "h": 84, "rows": 4, "frame": "#475569", "bg": "#0f172a", "colors": ["#ff2e88", "#00f5d4", "#ffd166"] },
+        { "type": "lamp", "x": 76, "c": "#00f5d4" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#080b1c", "c2": "#2e1240", "stars": true },
+      "floor": { "style": "tiles", "c1": "#232942", "c2": "#181d30" },
+      "useDefaults": false,
+      "props": [
+        { "type": "building", "x": 42, "y": 46, "w": 26, "h": 86, "c": "#161d36", "roof": "#ff2e88", "windows": "#00f5d4" },
+        { "type": "building", "x": 72, "y": 32, "w": 30, "h": 100, "c": "#1d1838", "roof": "#00f5d4", "windows": "#ffd166" },
+        { "type": "building", "x": 106, "y": 54, "w": 28, "h": 78, "c": "#151f38", "roof": "#ff4d2e", "windows": "#ff2e88" },
+        { "type": "moon", "x": 136, "y": 28, "r": 9, "c": "#ffd166", "sky": "#080b1c", "crescent": true },
+        { "type": "table", "x": 58, "y": 112, "w": 44, "h": 20, "c": "#334155", "top": "#ff2e88" },
+        { "type": "cup", "x": 76, "y": 103, "c": "#00f5d4" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#13172b",
+    "edge": "#ff2e88",
+    "accent": "#00f5d4",
+    "divider": "#35416e",
+    "ladder": { "style": "ladder", "c1": "#00f5d4", "c2": "#1e293b" },
+    "lift": { "style": "beam", "c1": "#ff2e88", "c2": "#00f5d4" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffd7ba",
+    "hair": "#1f2438",
+    "pants": "#111827",
+    "outfit": "hoodie",
+    "outfitColor": "session",
+    "hat": "cap",
+    "hatColor": "session",
+    "hatTrim": "#00f5d4",
+    "eyes": "shades",
+    "accessory": "none",
+    "emblem": "bolt"
+  },
+  "subagent": { "style": "drone", "c1": "session", "carry": "#00f5d4" },
+  "mascot": {
+    "name": "🌶️ 麻辣小辣怪",
+    "kbMsg": "小辣怪跳进九宫格，红油噼啪升温！",
+    "petMsgs": ["莫怕，微辣就是重庆人的温柔！", "再来一盘鲜毛肚，Bug 全涮没！", "嘶哈~ 霓虹夜市永不打烊"],
+    "sound": "poke",
+    "pixels": [
+      "...gg...",
+      "..rrrr..",
+      ".rwrwrw.",
+      ".rrrrrr.",
+      "..rrrr..",
+      "...rr..."
+    ],
+    "colors": { "r": "#ff2e4d", "g": "#00f5d4", "w": "#ffffff" }
+  },
+  "quips": {
+    "loop": ["勒个循环像立交桥绕晕咯", "再绕两圈毛肚都老咯"],
+    "retry": ["429 爆锅咯，先退一步加冰粉！", "红油太滚，凉两秒再涮"],
+    "compact": ["大火收汁，浓缩都是精华！", "牛油压实，腾出锅位"],
+    "abort": ["熄火停筷！老板喊停！", "先撤盘，下轮再烫"],
+    "poke": ["马上起锅，莫催莫催！", "加一份冰汤圆降降温~"],
+    "done": ["巴适得板！圆满出锅！", "麻辣鲜香，完美收工！"],
+    "wait": ["老板，微辣还是特辣给个准话？", "锅烧开了，等你点头下菜"],
+    "idleA": "江边吹夜风看轻轨…",
+    "idleB": "嗦一碗冰粉待机中~",
+    "subDeliver": "派无人机去端鲜毛肚",
+    "subRecv": "无人机把战利品拎回来咯",
+    "meet": [["你那锅卡壳没？", "涮完两轮正香着呢！"], ["今晚暴雨好大", "正好配特辣九宫格"]],
+    "meet429": [["你也吃到 429 啦？", "来口冰粉降降火"]],
+    "chat": [["轻轨刚从头顶开过去", "赛博山城真带感"]],
+    "salute": ["要得！这就飞去办妥"]
+  },
+  "weatherNames": {
+    "calm": "🌃 赛博夜霓虹",
+    "busy": "🌧 山城夜雨",
+    "storm": "⛈ 暴雨雷电夜",
+    "rainbow": "🌈 江面霓虹虹"
+  },
+  "weather": { "busy": "rain", "storm": "thunder", "clear": "aurora" },
+  "bgm": "synth",
+  "hotspots": [
+    { "room": 0, "x": 96, "y": 24, "w": 52, "h": 18, "report": true },
+    { "room": 3, "x": 44, "y": 56, "w": 42, "h": 44, "title": "🍲 九宫格沸腾", "text": "特辣红油翻滚，灵感热度 +100%！", "fx": "firework", "color": "#ff2e88", "sound": "done" }
+  ]
+}

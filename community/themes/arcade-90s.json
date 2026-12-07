@@ -1,0 +1,210 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "arcade-90s",
+  "label": "🕹️ 90年代霓虹街机厅",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "投币换币台、霓虹格斗对战区、主板电烙铁修机桌、娃娃机矩阵与夜市冰汽水摊。",
+  "tags": ["复古", "游戏", "赛博"],
+  "accent": "#ffd43b",
+  "palette": {
+    "gold": "#ffd43b",
+    "violet": "#a855f7",
+    "cyan": "#22d3ee",
+    "pink": "#f43f5e"
+  },
+  "ui": {
+    "bg": "#120c21",
+    "hdr": "#1b1233",
+    "panel": "#21163e",
+    "panel2": "#31215c",
+    "sub": "#160f29",
+    "ink": "#faf5ff",
+    "mute": "#b8a6db",
+    "line": "#4c3585",
+    "hi": "#ffd43b",
+    "ok": "#22d3ee",
+    "bad": "#f43f5e",
+    "cool": "#c084fc"
+  },
+  "places": [
+    "换币前台",
+    "投币选人屏",
+    "卡带压缩机",
+    "Boss 对战核",
+    "街机主板桌",
+    "高分出票口",
+    "排行榜机台",
+    "门口汽水摊"
+  ],
+  "descs": [
+    "叮当投入一枚游戏币，开局新关卡",
+    "挑好角色和连招表，按下 Start 键",
+    "给内存条清灰压卡带，防止爆栈卡帧",
+    "高频搓招打 Boss，429 时屏幕闪红投币续关",
+    "敲终端、焊主板、翻攻略、派 2P 帮打",
+    "吐出一长串高分彩票，结算终极答复",
+    "在排行榜刻下 3 个字母高分存档",
+    "通关后在门口喝冰橘子汽水待机"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "stripes", "c1": "#26184a", "c2": "#1d123a" },
+      "floor": { "style": "carpet", "c1": "#311b5c", "c2": "#4c2889" },
+      "useDefaults": false,
+      "props": [
+        { "type": "sign", "x": 42, "y": 24, "w": 74, "h": 14, "text": "INSERT COIN", "bg": "#4c1d95", "fg": "#ffd43b", "blink": true },
+        { "type": "counter", "x": 52, "y": 102, "w": 84, "h": 30, "c": "#3b1c6e", "top": "#ffd43b" },
+        { "type": "poster", "x": 120, "y": 46, "w": 26, "h": 36, "c": "#be123c", "c2": "#22d3ee" },
+        { "type": "lamp", "x": 78, "c": "#ffd43b" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#211542", "c2": "#180f33" },
+      "floor": { "style": "carpet", "c1": "#2e1a57", "c2": "#43257a" },
+      "useDefaults": false,
+      "props": [
+        { "type": "screen", "x": 20, "y": 38, "w": 52, "h": 34, "frame": "#a855f7", "bg": "#090617", "c": "#22d3ee", "c2": "#ffd43b" },
+        { "type": "machine", "x": 86, "y": 64, "w": 26, "h": 66, "c": "#4c1d95", "lights": 3, "light": "#ffd43b" },
+        { "type": "machine", "x": 118, "y": 64, "w": 26, "h": 66, "c": "#be123c", "lights": 3, "light": "#22d3ee" },
+        { "type": "lamp", "x": 78, "c": "#22d3ee" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1f143d", "c2": "#150d2b" },
+      "floor": { "style": "metal", "c1": "#2b204a", "c2": "#201738" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 16, "y": 32, "h": 84, "c": "#ffd43b" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 64, "c": "#4c1d95", "c2": "#ffd43b", "hot": "#f43f5e", "steam": true },
+        { "type": "shelf", "x": 116, "y": 44, "w": 30, "h": 84, "rows": 4, "frame": "#a855f7", "bg": "#120a24", "colors": ["#ffd43b", "#22d3ee", "#f43f5e", "#a855f7"] },
+        { "type": "sign", "x": 46, "y": 24, "w": 64, "h": 14, "text": "卡带压缩槽", "bg": "#3b0764", "fg": "#ffd43b" },
+        { "type": "lamp", "x": 78, "c": "#a855f7" }
+      ]
+    },
+    {
+      "wall": { "style": "stripes", "c1": "#2a133d", "c2": "#1f0d2e" },
+      "floor": { "style": "check", "c1": "#3b1d5e", "c2": "#271240" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#a855f7", "c2": "#ffd43b" },
+        { "type": "portal", "x": 24, "y": 90, "r": 14, "c": "#22d3ee", "c2": "#f43f5e" },
+        { "type": "sign", "x": 14, "y": 24, "w": 84, "h": 14, "text": "BOSS STAGE", "bg": "#881337", "fg": "#ffd43b", "blink": true },
+        { "type": "lamp", "x": 64, "c": "#f43f5e" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1d143b", "c2": "#140d2b" },
+      "floor": { "style": "carpet", "c1": "#2e1a57", "c2": "#412478" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 64, "w": 24, "h": 66, "c": "#3b1c6e", "lights": 3, "light": "#22d3ee" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#2e1065", "frame": "#ffd43b", "glow": "#22d3ee" },
+        { "type": "screen", "x": 66, "y": 82, "w": 32, "h": 24, "frame": "#f43f5e", "bg": "#090617", "c": "#ffd43b", "c2": "#22d3ee" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#a855f7", "dish": "#ffd43b", "tip": "#22d3ee", "wave": "#f43f5e" },
+        { "type": "sign", "x": 16, "y": 24, "w": 78, "h": 14, "text": "联机对战区", "bg": "#3b0764", "fg": "#22d3ee" },
+        { "type": "lamp", "x": 66, "c": "#ffd43b" }
+      ]
+    },
+    {
+      "wall": { "style": "stripes", "c1": "#241645", "c2": "#1b1036" },
+      "floor": { "style": "check", "c1": "#331e5c", "c2": "#241442" },
+      "useDefaults": false,
+      "props": [
+        { "type": "conveyor", "x": 20, "y": 98, "w": 114, "c": "#4c1d95", "items": ["#ffd43b", "#22d3ee", "#f43f5e"] },
+        { "type": "printer", "x": 64, "y": 104, "c": "#3b1c6e", "top": "#a855f7", "light": "#ffd43b", "paper": "#fef08a", "ink": "#f43f5e" },
+        { "type": "sign", "x": 38, "y": 24, "w": 80, "h": 14, "text": "HIGH SCORE", "bg": "#4c1d95", "fg": "#ffd43b" },
+        { "type": "lamp", "x": 78, "c": "#22d3ee" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1d1338", "c2": "#140d29" },
+      "floor": { "style": "carpet", "c1": "#2b1952", "c2": "#3d2273" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 18, "y": 58, "h": 72, "drawers": 4, "c": "#4c1d95", "c2": "#ffd43b" },
+        { "type": "board", "x": 72, "y": 36, "w": 68, "h": 48, "bg": "#0b0719", "frame": "#ffd43b", "ink": "#22d3ee", "ink2": "#f43f5e" },
+        { "type": "lamp", "x": 78, "c": "#ffd43b" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#0d0821", "c2": "#361659", "stars": true },
+      "floor": { "style": "tiles", "c1": "#281c45", "c2": "#1c1333" },
+      "useDefaults": false,
+      "props": [
+        { "type": "moon", "x": 132, "y": 32, "r": 10, "c": "#ffd43b", "sky": "#0d0821", "crescent": true },
+        { "type": "building", "x": 44, "y": 52, "w": 30, "h": 80, "c": "#1d1238", "roof": "#f43f5e", "windows": "#ffd43b" },
+        { "type": "sign", "x": 82, "y": 46, "w": 56, "h": 14, "text": "冰橘子汽水", "bg": "#4c1d95", "fg": "#22d3ee", "blink": true },
+        { "type": "sofa", "x": 84, "y": 112, "w": 52, "c": "#f43f5e", "c2": "#ffd43b" },
+        { "type": "cup", "x": 106, "y": 103, "c": "#ffd43b" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#19102e",
+    "edge": "#a855f7",
+    "accent": "#ffd43b",
+    "divider": "#4c3585",
+    "ladder": { "style": "ladder", "c1": "#ffd43b", "c2": "#a855f7" },
+    "lift": { "style": "beam", "c1": "#22d3ee", "c2": "#f43f5e" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffdfca",
+    "hair": "#3b1c6e",
+    "pants": "#1e1b4b",
+    "outfit": "hoodie",
+    "outfitColor": "session",
+    "hat": "headband",
+    "hatColor": "session",
+    "hatTrim": "#ffd43b",
+    "eyes": "big",
+    "accessory": "none",
+    "emblem": "star"
+  },
+  "subagent": { "style": "clone", "c1": "session", "carry": "#ffd43b" },
+  "mascot": {
+    "name": "👾 像素小怪兽",
+    "kbMsg": "小怪兽帮你打出 99 连击，爽飞了！",
+    "petMsgs": ["1UP！再送你一条命！", "上下上下左右左右 BA！", "别让老板发现你一币通关啦"],
+    "sound": "done",
+    "pixels": [
+      ".p....p.",
+      "..pppp..",
+      ".pwppwp.",
+      "pppppppp",
+      "p.pppp.p",
+      "..p..p.."
+    ],
+    "colors": { "p": "#22d3ee", "w": "#ffd43b" }
+  },
+  "quips": {
+    "loop": ["卡在隐藏关打转啦，换招！", "这招被 Boss 格挡了，变招"],
+    "retry": ["CONTINUE? 9..8.. 投币重试！", "掉帧 429！吹一下卡带"],
+    "compact": ["清掉多余存档，腾出内存！", "压缩卡带，满血复活"],
+    "abort": ["GAME OVER！玩家主动退币", "按暂停键撤退！"],
+    "poke": ["正在搓大招呢别碰摇杆！", "连击数还在涨！"],
+    "done": ["一币通关！ALL CLEAR！", "刷新排行榜第一名！"],
+    "wait": ["2P 请按键确认！", "选分支关卡，等你拍按键"],
+    "idleA": "在门口喝冰汽水看别人打街机…",
+    "idleB": "研究隐藏秘籍中~",
+    "subDeliver": "呼唤 2P 队友进场双打！",
+    "subRecv": "2P 队友打出完美助攻",
+    "meet": [["你一币打到第几关了？", "刚把 Boss 无伤秒了！"], ["借我一枚游戏币", "走，去双打通关"]],
+    "meet429": [["你也吃 429 掉币啦？", "吹吹卡带一起续关"]],
+    "chat": [["90 年代像素音乐真洗脑", "一听就停不下来"]],
+    "salute": ["2P READY！冲鸭！"]
+  },
+  "weatherNames": {
+    "calm": "🕹️ 满币畅玩",
+    "busy": "⚡ 街机爆满",
+    "storm": "👾 BOSS 狂暴",
+    "rainbow": "🏆 一币通关"
+  },
+  "weather": { "busy": "sparkle", "storm": "thunder", "clear": "confetti" },
+  "bgm": "chiptune",
+  "hotspots": [
+    { "room": 0, "x": 42, "y": 24, "w": 74, "h": 18, "report": true },
+    { "room": 3, "x": 44, "y": 56, "w": 42, "h": 42, "title": "🕹️ 秘籍激活", "text": "↑↑↓↓←→←→BA！全屏放烟花！", "fx": "firework", "color": "#ffd43b", "sound": "done" }
+  ]
+}

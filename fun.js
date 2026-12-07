@@ -251,7 +251,10 @@ window.PixelFun = (() => {
       g.fillStyle = s.color; g.fillRect(x, y, 2, 12);
       g.fillStyle = '#ece7da'; g.fillText(txt, x + 4, y + 1);
     });
-    const wm = `像素世界 · ${Art.getTheme().label} · ${new Date().toTimeString().slice(0, 8)}`;
+    const th = Art.getTheme();
+    const cleanId = String(th?.id || '').replace(/^u_/, '');
+    const idTag = cleanId && cleanId !== '__preview' ? ` · #${cleanId}` : '';
+    const wm = `dsh-pixel-world · ${th.label}${idTag} · ${new Date().toTimeString().slice(0, 8)}`;
     const ww = Math.ceil(g.measureText(wm).width) + 8;
     g.fillStyle = '#000000aa'; g.fillRect(W - ww - 2, H - 13, ww, 12);
     g.fillStyle = '#ffcc4d'; g.fillText(wm, W - ww + 2, H - 12);

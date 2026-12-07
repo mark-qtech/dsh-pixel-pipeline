@@ -1,7 +1,39 @@
 {
   "schemaVersion": 1,
-  "count": 3,
+  "count": 8,
   "themes": [
+    {
+      "slug": "arcade-90s",
+      "id": "arcade-90s",
+      "label": "🕹️ 90年代霓虹街机厅",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "投币换币台、霓虹格斗对战区、主板电烙铁修机桌、娃娃机矩阵与夜市冰汽水摊。",
+      "tags": [
+        "复古",
+        "游戏",
+        "赛博"
+      ],
+      "accent": "#ffd43b",
+      "bgm": "chiptune",
+      "file": "community/themes/arcade-90s.json"
+    },
+    {
+      "slug": "bamboo-teahouse",
+      "id": "bamboo-teahouse",
+      "label": "🍵 竹林烟雨茶馆",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "青石山门、炭炉煮茶台、藏茶书阁、听雨亭、文房工坊与云雾竹径，清雅国风治愈系。",
+      "tags": [
+        "国风",
+        "治愈",
+        "禅意"
+      ],
+      "accent": "#6ee7b7",
+      "bgm": "pentatonic",
+      "file": "community/themes/bamboo-teahouse.json"
+    },
     {
       "slug": "boba-shop",
       "id": "boba_shop",
@@ -35,6 +67,38 @@
       "file": "community/themes/cat-cafe.json"
     },
     {
+      "slug": "code-icu",
+      "id": "code-icu",
+      "label": "🏥 代码急诊室 ICU",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "线上告警分诊台、日志化验室、429 除颤抢救核、热修复手术间与楼顶透气花园。",
+      "tags": [
+        "职场",
+        "玩梗",
+        "实用"
+      ],
+      "accent": "#2dd4bf",
+      "bgm": "lofi",
+      "file": "community/themes/code-icu.json"
+    },
+    {
+      "slug": "cyber-hotpot",
+      "id": "cyber-hotpot",
+      "label": "🍲 赛博重庆火锅夜市",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "暴雨夜轻轨穿楼、九宫格麻辣锅底、霓虹义体修配摊与江边江风天台。",
+      "tags": [
+        "赛博",
+        "美食",
+        "夜景"
+      ],
+      "accent": "#ff2e88",
+      "bgm": "synth",
+      "file": "community/themes/cyber-hotpot.json"
+    },
+    {
       "slug": "midnight-office",
       "id": "midnight_office",
       "label": "🏢 深夜大厂工位",
@@ -49,6 +113,22 @@
       "accent": "#38bdf8",
       "bgm": "lofi",
       "file": "community/themes/midnight-office.json"
+    },
+    {
+      "slug": "snow-onsen",
+      "id": "snow-onsen",
+      "label": "♨️ 雪山温泉旅馆",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "大雪纷飞的木屋旅馆：暖炉迎宾、竹筒汤泉、清酒冰柜、榻榻米茶室与飘雪露天风吕。",
+      "tags": [
+        "冬雪",
+        "治愈",
+        "温泉"
+      ],
+      "accent": "#7dd3fc",
+      "bgm": "pentatonic",
+      "file": "community/themes/snow-onsen.json"
     }
   ]
 }
