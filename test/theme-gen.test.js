@@ -371,6 +371,16 @@ test('theme-gen supports style rules presets, character redesign, and freeform r
     const rEmptyRefine = makeRes()
     await handlers.prefixRoute(makeReq({ idea: '  ', mode: 'refine', currentPack: SAMPLE_PACK }), rEmptyRefine)
     assert.equal(rEmptyRefine.statusCode, 400)
+
+    // 5. English lang='en' prompt generation
+    const rEn = makeRes()
+    await handlers.prefixRoute(
+      makeReq({ idea: 'Cyberpunk ramen alley', lang: 'en', rules: { mood: 'cyber', shape: 'normal', bgm: 'synth' } }),
+      rEn,
+    )
+    assert.equal(rEn.statusCode, 200)
+    assert.match(seenPrompts[seenPrompts.length - 1], /You are a 16-bit pixel-art designer/)
+    assert.match(seenPrompts[seenPrompts.length - 1], /Cyberpunk neon night/)
   } finally {
     handlers.dispose()
   }

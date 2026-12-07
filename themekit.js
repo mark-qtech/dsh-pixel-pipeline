@@ -283,19 +283,35 @@
     guofeng: '国风古韵美学（朱红/青玉/墨金与雅致中式建筑）',
     winter: '冬日童话雪景风（冰蓝/暖炉光/飘雪氛围）',
   };
+  const MOOD_RULES_EN = {
+    cozy: 'Cozy midnight amber glow (dark warm wood, high readability)',
+    bright: 'Bright cheerful daytime vibe (clean warm colors, cozy feel)',
+    cyber: 'Cyberpunk neon night (deep navy/violet + cyan/magenta neon highlights)',
+    guofeng: 'Classical Eastern aesthetics (vermilion, jade, ink-gold architecture)',
+    winter: 'Winter fairy-tale snowscape (ice blue, warm hearth glow, snowfall)',
+  };
   const SHAPE_RULES = {
     normal: '标准 16-bit 像素小人（character.shape="normal"）',
     cutout: '剪纸大圆头可爱风（character.shape="cutout"）',
   };
+  const SHAPE_RULES_EN = {
+    normal: 'Classic 16-bit pixel sprite (character.shape="normal")',
+    cutout: 'Cute paper-cutout round-head sprite (character.shape="cutout")',
+  };
   const CHAR_SPEC = '{"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"}';
 
-  function formatRulesHint(rules) {
+  function formatRulesHint(rules, isEn = false) {
     if (!rules || typeof rules !== 'object') return '';
     const parts = [];
-    if (rules.mood && MOOD_RULES[rules.mood]) parts.push(`整体氛围：${MOOD_RULES[rules.mood]}`);
-    if (rules.shape && SHAPE_RULES[rules.shape]) parts.push(`人物画风：${SHAPE_RULES[rules.shape]}`);
-    if (rules.bgm && BGM_SET.has(rules.bgm)) parts.push(`背景音乐：bgm 固定为 "${rules.bgm}"`);
-    return parts.length ? `\n## 用户勾选的风格规则（必须严格遵守）\n- ${parts.join('\n- ')}\n` : '';
+    const moods = isEn ? MOOD_RULES_EN : MOOD_RULES;
+    const shapes = isEn ? SHAPE_RULES_EN : SHAPE_RULES;
+    if (rules.mood && moods[rules.mood]) parts.push(isEn ? `Mood: ${moods[rules.mood]}` : `整体氛围：${moods[rules.mood]}`);
+    if (rules.shape && shapes[rules.shape]) parts.push(isEn ? `Character style: ${shapes[rules.shape]}` : `人物画风：${shapes[rules.shape]}`);
+    if (rules.bgm && BGM_SET.has(rules.bgm)) parts.push(isEn ? `BGM preset: set bgm to "${rules.bgm}"` : `背景音乐：bgm 固定为 "${rules.bgm}"`);
+    if (!parts.length) return '';
+    return isEn
+      ? `\n## Selected Style Constraints (MUST follow)\n- ${parts.join('\n- ')}\n`
+      : `\n## 用户勾选的风格规则（必须严格遵守）\n- ${parts.join('\n- ')}\n`;
   }
   function summarizePackForRefine(pk) {
     return JSON.stringify({
@@ -310,11 +326,33 @@
     });
   }
 
-  function makePrompt(idea, { mode = 'full', currentPack = null, roomIndex = 0, rules = null, patchEnvelope = true } = {}) {
-    const safeIdea = idea || '赛博朋克夜市';
-    const rulesBlock = formatRulesHint(rules);
-    const noTool = patchEnvelope ? '请不要调用任何文件或命令工具，' : '';
+  function makePrompt(idea, { mode = 'full', currentPack = null, roomIndex = 0, rules = null, patchEnvelope = true, lang = '' } = {}) {
+    const isEn = lang ? lang === 'en' : false;
+    const safeIdea = idea || (isEn ? 'Cyberpunk Night Market' : '赛博朋克夜市');
+    const rulesBlock = formatRulesHint(rules, isEn);
     const env = m => patchEnvelope ? `"pixelWorldPatch":true,"mode":"${m}",` : '';
+    if (isEn) {
+      const noToolEn = patchEnvelope ? 'Do NOT call any file or shell tools. ' : '';
+      if (mode === 'refine' && currentPack) {
+        return `You are a 16-bit pixel-world theme designer. ${noToolEn}The user is refining theme "${currentPack.label || 'Current Theme'}".\nCurrent theme summary:\n${summarizePackForRefine(currentPack)}\n\nUser request: "${safeIdea}"${rulesBlock}\nOutput ONLY 1 compact valid JSON patch object (${patchEnvelope ? 'must include "pixelWorldPatch":true, "mode":"refine", and changed fields' : 'only changed fields'}; no markdown, no prose):\nOptional fields: label, summary, tags, accent, ambient(none|sakura|steam|neon-rain|snow|fireflies|embers), ui, connectors, places(8), descs(8), roomColors(8 {wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{place,desc,wall,floor,ambient,useDefaults:false,props}}), character(${CHAR_SPEC}), subagent({"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"}), mascot({"name":"emoji+Name","petMsgs":[3],"sound":"meow|quack|poke|done|portal","pixels":["5~8 rows (. transparent)"],"colors":{"ch":"#hex"}}), quips, weatherNames, weather, bgm(${BGM_NAMES.join('|')}).\nProps catalog (room x:0~156, wall y:20~132, floor y:132~160; room 2 needs gauge+compactor, room 3 needs core):\n${PROP_DOCS}\nAll colors #hex; no copyrighted character names or trademarks.`;
+      }
+      if (mode === 'character' && currentPack) {
+        return `${noToolEn}Redesign the main character outfit, subagent sprite, and pixel mascot for theme "${currentPack.label || safeIdea}" (direction: ${safeIdea}).${rulesBlock}\nOutput ONLY 1 compact JSON object (no markdown, no explanation):\n{${env('character')}"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+Mascot","kbMsg":"keyboard walk quip","petMsgs":["quip1","quip2","quip3"],"sound":"meow|quack|poke|done|portal","pixels":["6~8 equal-width rows (. transparent)"],"colors":{"ch":"#hex"}}}\nAll colors must be #hex.`;
+      }
+      if (mode === 'palette' && currentPack) {
+        return `${noToolEn}Redesign a high-contrast color palette for theme "${currentPack.label || safeIdea}" (direction: ${safeIdea}).${rulesBlock}\nOutput ONLY 1 compact JSON object (no markdown, no explanation):\n{${env('palette')}"accent":"#hex","ui":{"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},"connectors":{"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex"},"roomColors":[8 {"wallC1":"#hex","wallC2":"#hex","floorC1":"#hex","floorC2":"#hex"}]}\nAll colors must be #hex.`;
+      }
+      if (mode === 'quips' && currentPack) {
+        return `${noToolEn}Rewrite witty English room names and character quips for theme "${currentPack.label || safeIdea}" (direction: ${safeIdea}).\nOutput ONLY 1 compact JSON object (no markdown):\n{${env('quips')}"places":[8 names],"descs":[8 descriptions],"mascotName":"emoji+Name","petMsgs":[3],"weatherNames":{"calm":"emoji+Name","busy":"emoji+Name","storm":"emoji+Name","rainbow":"emoji+Name"},"quips":{"loop":[3],"retry":[3],"compact":[3],"abort":[2],"poke":[3],"done":[3],"wait":[2],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["A","B"]],"meet429":[["A","B"]],"chat":[["A","B"]],"salute":["Go!"]}}\nKeep each quip punchy (≤36 chars).`;
+      }
+      if (mode === 'room' && currentPack) {
+        const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
+        const hintsEn = ['0 Input (ladder at x18~34)', '1 Preprocess', '2 Context (must include gauge+compactor)', '3 Inference (must include core, lift x>118)', '4 Tools (stations x:24/48/74/82/108, lift x>118)', '5 Output', '6 Persist', '7 Idle Camp (outdoor feel, ladder x18~34)'];
+        return `${noToolEn}Redesign Room ${idx + 1} (${hintsEn[idx]}) for theme "${currentPack.label || safeIdea}" (idea: ${safeIdea}).${rulesBlock}\nCoords x:0~156, wall y:20~132, floor y:132~160 (top 18px reserved for tag). Available props:\n${PROP_DOCS}\nOutput ONLY 1 compact JSON object:\n{${patchEnvelope ? `"pixelWorldPatch":true,"mode":"room","roomIndex":${idx},` : ''}"place":"Room Name","desc":"Short description","room":{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"ambient":"none|sakura|steam|neon-rain|snow|fireflies|embers","useDefaults":false,"props":[6~10 props]}}`;
+      }
+      return `You are a 16-bit pixel-art designer. ${noToolEn}Design a complete theme pack for "Pixel World (dsh-pixel-world)" based on idea: "${safeIdea}".${rulesBlock}\nOutput ONLY 1 compact valid JSON object (no markdown, no prose, no comments) conforming strictly to ${FORMAT}.\n\n## 8-Room Layout (156×160 each; x:0~156, wall y:20~132, floor y:132~160; top 18px reserved for tag)\n0 Input (ladder x18~34) | 1 Preprocess | 2 Context (MUST include gauge+compactor) | 3 Inference (MUST include core, lift x>118) | 4 Tools (stations x:24/48/74/82/108, lift x>118) | 5 Output | 6 Persist | 7 Idle Camp (outdoor vibe, ladder x18~34).\n\n## JSON Schema (all colors #hex)\n{"format":"${FORMAT}","id":"english_short_id","label":"emoji+Theme Title","summary":"Short pitch (≤60 chars)","tags":["2~3 tags"],"author":"","accent":"#hex","ambient":"none|sakura|steam|neon-rain|snow|fireflies|embers","ui":{"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},"places":[8 room names],"descs":[8 room descriptions],"rooms":[8 {"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8 props]}],"connectors":{"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex","ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"},"lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}},"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+Mascot","petMsgs":[3],"sound":"meow|quack|poke|done|portal","pixels":["5~8 rows (. transparent)"],"colors":{"ch":"#hex"}},"quips":{"loop":[2],"retry":[2],"compact":[2],"abort":[2],"poke":[2],"done":[2],"wait":[2],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["A","B"]],"meet429":[["A","B"]],"chat":[["A","B"]],"salute":["Go!"]},"weatherNames":{"calm":"emoji+Name","busy":"emoji+Name","storm":"emoji+Name","rainbow":"emoji+Name"},"weather":{"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"},"bgm":"${BGM_NAMES.join('|')}","hotspots":[{"room":0,"x":54,"y":30,"w":40,"h":30,"report":true}]}\n\n## Available Props (each has type,x,y; optional when:"active|idle|compact|retry" and anim:"blink|bob|shake|float")\n${PROP_DOCS}\n\nRequirements: cohesive style, 5~8 recognizable props per room (leverage parallax windows, decal pixel landmarks & ambient particles), witty quips, no copyrighted character names or trademarks, compact JSON only.`;
+    }
+    const noTool = patchEnvelope ? '请不要调用任何文件或命令工具，' : '';
     if (mode === 'refine' && currentPack) {
       return `你是 16-bit 像素世界主题设计师。${noTool}用户正在修改现有主题「${currentPack.label || '当前主题'}」。\n当前主题摘要：\n${summarizePackForRefine(currentPack)}\n\n用户的修改要求：「${safeIdea}」${rulesBlock}\n只输出 1 个紧凑合法的 JSON 增量补丁对象（${patchEnvelope ? '必须包含 "pixelWorldPatch":true、"mode":"refine" 及需要改动的字段' : '仅包含需要改动的字段'}；不要 markdown、不要解释）：\n可选字段：label, summary, tags, accent, ambient(none|sakura|steam|neon-rain|snow|fireflies|embers), ui, connectors, places(8个), descs(8句), roomColors(8个{wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{place,desc,wall,floor,ambient,useDefaults:false,props}}), character(${CHAR_SPEC}), subagent({"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"}), mascot({"name":"emoji+名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行(.透明)"],"colors":{"字符":"#hex"}}), quips, weatherNames, weather, bgm(${BGM_NAMES.join('|')})。\n若涉及 roomPatches（坐标 x:0~156, y:20~132 墙面, y:132~160 地面；房间2须含gauge+compactor，房间3须含core），可用道具：\n${PROP_DOCS}\n所有颜色一律 #hex；不使用受版权保护角色名或商标。`;
     }
@@ -334,8 +372,8 @@
     }
     return `你是 16-bit 像素美术设计师。${noTool}请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}\n只输出 1 个紧凑合法的 JSON 对象（不要 markdown、不要解释、不要注释），严格遵守格式 ${FORMAT}。\n\n## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）\n0 输入(input, x18~34有梯子) | 1 预处理(prep) | 2 上下文(context, 必须含 gauge+compactor) | 3 推理(infer, 必须含 core, x>118有电梯) | 4 工具(tools, 工位x:24/48/74/82/108, x>118有电梯) | 5 输出(output) | 6 归档(persist) | 7 休息区(next, 偏户外, x18~34有梯子)。\n\n## JSON 结构（颜色一律 #hex）\n{"format":"${FORMAT}","id":"english_short_id","label":"emoji+中文主题名","summary":"一句简介(≤30字)","tags":["2~3个标签"],"author":"","accent":"#hex","ambient":"none|sakura|steam|neon-rain|snow|fireflies|embers","ui":{"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},"places":[8个场景名],"descs":[8句场景说明],"rooms":[8个{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8个道具]}],"connectors":{"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex","ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"},"lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}},"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+吉祥物名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}},"quips":{"loop":[2句],"retry":[2句],"compact":[2句],"abort":[2句],"poke":[2句],"done":[2句],"wait":[2句],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["甲","乙"]],"meet429":[["吐槽","回"]],"chat":[["聊","回"]],"salute":["出发"]},"weatherNames":{"calm":"emoji+名","busy":"emoji+名","storm":"emoji+名","rainbow":"emoji+名"},"weather":{"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"},"bgm":"${BGM_NAMES.join('|')}","hotspots":[{"room":0,"x":54,"y":30,"w":40,"h":30,"report":true}]}\n\n## 可用道具（props 元素，均有 type,x,y；可加 when:"active|idle|compact|retry" 与 anim:"blink|bob|shake|float"）\n${PROP_DOCS}\n\n要求：风格统一鲜明、8 间房各 5~8 个高辨识度道具（善用 parallax 视差窗景、decal 精致像素地标与 ambient 氛围粒子）、台词好玩有梗（每句 ≤14 字）、不使用受版权保护角色名或商标、直接输出紧凑 JSON。`;
   }
-  const promptFor = (idea, opts = {}) => makePrompt(idea || '（在这里写你的创意，例如：赛博朋克夜市）', Object.assign({ patchEnvelope: true }, opts));
-  const buildThemePrompt = (idea, opts = {}) => makePrompt(idea || '赛博朋克夜市', Object.assign({ patchEnvelope: false }, opts));
+  const promptFor = (idea, opts = {}) => makePrompt(idea || (opts.lang === 'en' ? '(Describe your theme idea, e.g. Cyberpunk Night Market)' : '（在这里写你的创意，例如：赛博朋克夜市）'), Object.assign({ patchEnvelope: true }, opts));
+  const buildThemePrompt = (idea, opts = {}) => makePrompt(idea || (opts.lang === 'en' ? 'Cyberpunk Night Market' : '赛博朋克夜市'), Object.assign({ patchEnvelope: false }, opts));
 
   root.PixelThemeCore = {
     FORMAT, WALL_STYLES, FLOOR_STYLES, AMBIENT_STYLES, PROP_TYPES, BGM_PRESETS: BGM_NAMES, UI_KEYS,

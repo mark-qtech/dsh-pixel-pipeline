@@ -443,12 +443,43 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
   assert.equal(Sim.sessions.get('ses_a').task, '修 bug')
   assert.equal(Sim.sessions.get('ses_a').stage, 3)
 
-  Sim.ingest({ sid: 'ses_a', kind: 'subagent/start', data: { child: 'ses_a_sub' }, t: 3 })
+  Sim.ingest({ sid: 'ses_a', kind: 'subagent/start', data: { child: 'ses_a_sub', task: '查单测' }, t: 3 })
+  assert.ok(Sim.packets.length >= 1, 'subagent/start should spawn a dispatch packet')
+  assert.equal(Sim.packets[0].kind, 'dispatch')
   Sim.ingest({ sid: 'ses_a_sub', parent: 'ses_a', kind: 'session/created', data: { task: '查单测' }, t: 4 })
   assert.equal(Sim.sessions.size, 2)
+  assert.equal(Sim.sessions.get('ses_a').subHistory[0].id, 'ses_a_sub')
+
+  // Render with active subagent tether, flying packet, and mascot accessory across all 5 accessory types
+  for (const acc of ['shades', 'headphones', 'crown', 'scarf', 'halo']) {
+    sandbox.PixelArt.render(noopCtx, 2.8, 0.016, Sim.sessions, Sim.cat, 'ses_a', null, false, {
+      meets: Sim.meets,
+      weather: Sim.weather,
+      packets: Sim.packets,
+      mascotAcc: acc,
+    })
+  }
+
+  // Verify bilingual PixelI18n toggle translates stages and all 13 built-in world labels/places cleanly
+  assert.equal(sandbox.PixelI18n.lang, 'zh')
+  sandbox.PixelI18n.setLang('en')
+  assert.equal(sandbox.PixelI18n.isEn(), true)
+  assert.equal(sandbox.PixelArt.STAGES[0].name, 'Input')
+  sandbox.PixelArt.setTheme('workshop')
+  assert.equal(sandbox.PixelI18n.themeMeta(sandbox.PixelArt.getTheme()).label, '🌙 Midnight Workshop')
+  assert.equal(sandbox.PixelArt.STAGES[0].place, 'Mail Depot')
+  const enPrompt = sandbox.PixelThemeKit.promptFor('Cyberpunk cafe', { mode: 'full', lang: 'en' })
+  assert.match(enPrompt, /You are a 16-bit pixel-art designer/)
+  sandbox.PixelI18n.setLang('zh')
+  assert.equal(sandbox.PixelArt.STAGES[0].name, '输入')
+  assert.equal(sandbox.PixelArt.STAGES[0].place, '收件驿站')
 
   Sim.ingest({ sid: 'ses_a', kind: 'subagent/end', data: { child: 'ses_a_sub' }, t: 5 })
   assert.equal(Sim.sessions.get('ses_a_sub').returning, true)
+  assert.ok(Sim.packets.some(p => p.kind === 'result'), 'subagent/end should spawn a result packet')
+  assert.equal(Sim.sessions.get('ses_a').subHistory[0].status, 'done')
+  Sim.tick(1.2, Date.now())
+  assert.equal(Sim.packets.length, 0, 'expired packets should clean up after flight duration')
 
   Sim.ingest({ sid: 'ses_a', kind: 'session/disposed', data: {}, t: 6 })
   assert.equal(Sim.sessions.has('ses_a'), false)

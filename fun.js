@@ -2,6 +2,7 @@
 // 趣味扩展：🏆 像素成就 · 🌦 天气指示 · 🎵 8-bit 动态 BGM · ⏪ 一键回放最近一轮 + 导出 GIF（零依赖）
 window.PixelFun = (() => {
   const Art = window.PixelArt, Sim = window.PixelSim;
+  const I18n = window.PixelI18n, L = (zh, en) => (I18n ? I18n.L(zh, en) : zh);
   const W = Art.W, H = Art.H;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -11,36 +12,61 @@ window.PixelFun = (() => {
   };
 
   // =====================================================================
-  // 🏆 像素成就系统（用真实事件解锁，本地持久化）
+  // 🏆 像素成就系统（用真实事件解锁，本地持久化）+ 吉祥物装扮解锁
   // =====================================================================
   const ACH = [
-    { id: 'first',    icon: '🐣', name: '新手上路',       desc: '完成第 1 个轮次' },
-    { id: 'survivor', icon: '🩹', name: '死里逃生',       desc: '同一轮撞上 ≥3 次 429 限流，最后仍然跑通' },
-    { id: 'hundred',  icon: '🗡', name: '百人斩',         desc: '一轮里调用 ≥10 次工具' },
-    { id: 'combo',    icon: '⚔️', name: '连招大师',       desc: '单轮调用 ≥5 次工具' },
-    { id: 'clean',    icon: '🎯', name: '一把过',         desc: '一轮 ≥3 次工具，零重试、零审批、零提问' },
-    { id: 'marie',    icon: '🗜', name: '断舍离大师',     desc: '单次上下文压缩省下 ≥50k Token' },
-    { id: 'token',    icon: '💰', name: '万字长文',       desc: '累计生成 10k Token' },
-    { id: 'nanny',    icon: '🍼', name: '带娃专家',       desc: '同时有 2 个子代理在外奔波' },
-    { id: 'human',    icon: '🫡', name: '人类在环',       desc: '亲手批准或回答 5 次' },
-    { id: 'cpr',      icon: '⏱', name: '起死回生',       desc: '亲手救活一个卡死的会话' },
-    { id: 'steer',    icon: '📢', name: '握紧方向盘',     desc: '第一次插话纠偏（agent.steer）' },
-    { id: 'storm',    icon: '⛈', name: '风暴骑士',       desc: '在雷暴天气中完成一轮' },
-    { id: 'rainbow',  icon: '🌈', name: '雨过天晴',       desc: '熬过一场真实的雷暴，看到彩虹' },
-    { id: 'social',   icon: '🤝', name: '社交达人',       desc: '目击小人们互动 10 次' },
-    { id: 'twins',    icon: '🫠', name: '同是天涯打工人', desc: '目击两个小人互相吐槽 429' },
-    { id: 'petter',   icon: '🐾', name: '摸鱼达人',       desc: '撸吉祥物 10 次' },
-    { id: 'egg',      icon: '🥚', name: '彩蛋猎人',       desc: '发现 5 个不同的场景彩蛋' },
-    { id: 'travel',   icon: '🧳', name: '环球旅行家',     desc: '逛过至少 6 个不同的像素世界' },
-    { id: 'owl',      icon: '🦉', name: '夜猫子',         desc: '凌晨 0–5 点还有会话在跑' },
-    { id: 'director', icon: '🎬', name: '名导演',         desc: '回放一轮或导出一张 GIF' },
-    { id: 'dj',       icon: '🎵', name: 'DJ 上线',        desc: '打开 8-bit 背景音乐' },
+    { id: 'first',    icon: '🐣', name: '新手上路',       enName: 'First Turn',      desc: '完成第 1 个轮次',                                  enDesc: 'Complete your first turn' },
+    { id: 'survivor', icon: '🩹', name: '死里逃生',       enName: '429 Survivor',    desc: '同一轮撞上 ≥3 次 429 限流，最后仍然跑通',          enDesc: 'Survive ≥3 HTTP 429 retries in one turn' },
+    { id: 'hundred',  icon: '🗡', name: '百人斩',         enName: 'Tool Centurion',  desc: '一轮里调用 ≥10 次工具',                            enDesc: 'Call ≥10 tools in a single turn' },
+    { id: 'combo',    icon: '⚔️', name: '连招大师',       enName: 'Combo Master',    desc: '单轮调用 ≥5 次工具',                               enDesc: 'Call ≥5 tools in a single turn' },
+    { id: 'clean',    icon: '🎯', name: '一把过',         enName: 'Flawless Run',    desc: '一轮 ≥3 次工具，零重试、零审批、零提问',           enDesc: '≥3 tools in one turn with 0 retries or prompts' },
+    { id: 'marie',    icon: '🗜', name: '断舍离大师',     enName: 'Context Zen',     desc: '单次上下文压缩省下 ≥50k Token',                    enDesc: 'Save ≥50k tokens in a single compaction' },
+    { id: 'token',    icon: '💰', name: '万字长文',       enName: '10k Wordsmith',   desc: '累计生成 10k Token',                               enDesc: 'Stream 10k cumulative tokens' },
+    { id: 'nanny',    icon: '🍼', name: '带娃专家',       enName: 'Subagent Wrangler', desc: '同时有 2 个子代理在外奔波',                      enDesc: 'Run ≥2 active subagents concurrently' },
+    { id: 'human',    icon: '🫡', name: '人类在环',       enName: 'Human-in-the-Loop', desc: '亲手批准或回答 5 次',                            enDesc: 'Approve or answer 5 prompts manually' },
+    { id: 'cpr',      icon: '⏱', name: '起死回生',       enName: 'Session CPR',     desc: '亲手救活一个卡死的会话',                           enDesc: 'Recover a stalled session manually' },
+    { id: 'steer',    icon: '📢', name: '握紧方向盘',     enName: 'Hands on Wheel',  desc: '第一次插话纠偏（agent.steer）',                    enDesc: 'Steer a live session with agent.steer' },
+    { id: 'storm',    icon: '⛈', name: '风暴骑士',       enName: 'Storm Rider',     desc: '在雷暴天气中完成一轮',                             enDesc: 'Complete a turn during a thunderstorm' },
+    { id: 'rainbow',  icon: '🌈', name: '雨过天晴',       enName: 'After the Storm', desc: '熬过一场真实的雷暴，看到彩虹',                     enDesc: 'Weather a live storm and spot a rainbow' },
+    { id: 'social',   icon: '🤝', name: '社交达人',       enName: 'Social Butterfly', desc: '目击小人们互动 10 次',                            enDesc: 'Witness 10 sprite social interactions' },
+    { id: 'twins',    icon: '🫠', name: '同是天涯打工人', enName: '429 Comrades',    desc: '目击两个小人互相吐槽 429',                         enDesc: 'Witness two sprites commiserate over 429' },
+    { id: 'petter',   icon: '🐾', name: '摸鱼达人',       enName: 'Mascot Whisperer', desc: '撸吉祥物 10 次',                                  enDesc: 'Pet the world mascot 10 times' },
+    { id: 'egg',      icon: '🥚', name: '彩蛋猎人',       enName: 'Easter Egg Hunter', desc: '发现 5 个不同的场景彩蛋',                        enDesc: 'Discover 5 interactive scene hotspots' },
+    { id: 'travel',   icon: '🧳', name: '环球旅行家',     enName: 'World Traveler',  desc: '逛过至少 6 个不同的像素世界',                      enDesc: 'Visit at least 6 different pixel worlds' },
+    { id: 'owl',      icon: '🦉', name: '夜猫子',         enName: 'Night Owl',       desc: '凌晨 0–5 点还有会话在跑',                          enDesc: 'Run an active session between 00:00–05:00' },
+    { id: 'director', icon: '🎬', name: '名导演',         enName: 'Pixel Director',  desc: '回放一轮或导出一张 GIF',                           enDesc: 'Replay a turn or export a GIF' },
+    { id: 'dj',       icon: '🎵', name: 'DJ 上线',        enName: '8-bit DJ',        desc: '打开 8-bit 背景音乐',                              enDesc: 'Turn on the 8-bit procedural BGM' },
   ];
+  const MASCOT_ACCS = [
+    { id: 'none',       zh: '🐾 原装',   en: '🐾 Classic',    reqZh: '默认解锁',               reqEn: 'Default',                 ok: () => true },
+    { id: 'shades',     zh: '😎 墨镜',   en: '😎 Shades',     reqZh: '解锁 ≥1 枚成就',         reqEn: 'Unlock ≥1 achievement',   ok: (c) => c >= 1 },
+    { id: 'headphones', zh: '🎧 耳机',   en: '🎧 Headphones', reqZh: '解锁「DJ 上线」或 ≥3 枚', reqEn: '8-bit DJ or ≥3 ach.',     ok: (c, u) => !!(u.dj || c >= 3) },
+    { id: 'crown',      zh: '👑 皇冠',   en: '👑 Crown',      reqZh: '解锁 ≥5 枚成就',         reqEn: 'Unlock ≥5 achievements',  ok: (c) => c >= 5 },
+    { id: 'scarf',      zh: '🧣 红围巾', en: '🧣 Scarf',      reqZh: '死里逃生/风暴骑士 或 ≥8', reqEn: 'Survivor/Storm or ≥8',   ok: (c, u) => !!(u.survivor || u.storm || c >= 8) },
+    { id: 'halo',       zh: '✨ 金光环', en: '✨ Halo',       reqZh: '解锁 ≥10 枚成就',        reqEn: 'Unlock ≥10 achievements', ok: (c) => c >= 10 },
+  ];
+  const ACC_KEY = 'dsh_pixel_world_mascot_acc';
   const unlocked = store.get('dsh_pixel_world_ach', null) || store.get('dsh_pixel_ach', {});
   const prog = store.get('dsh_pixel_world_ach_prog', null) || store.get('dsh_pixel_ach_prog', { human: 0, meets: 0, eggs: [], themes: [], pets: 0 });
+  let mascotAcc = store.get(ACC_KEY, 'none') || 'none';
   const saveProg = () => store.set('dsh_pixel_world_ach_prog', prog);
+  const achCount = () => ACH.filter(a => unlocked[a.id]).length;
+  const isAccUnlocked = (id) => {
+    const def = MASCOT_ACCS.find(x => x.id === id);
+    return def ? def.ok(achCount(), unlocked) : false;
+  };
+  function getMascotAcc() {
+    return isAccUnlocked(mascotAcc) ? mascotAcc : 'none';
+  }
+  function setMascotAcc(id) {
+    if (!isAccUnlocked(id)) return false;
+    mascotAcc = id; store.set(ACC_KEY, id);
+    return true;
+  }
   const queue = [];
   let bannerBusy = false;
+  const achTitle = a => L(a.name, a.enName || a.name);
+  const achDesc = a => L(a.desc, a.enDesc || a.desc);
 
   function unlock(id) {
     if (unlocked[id]) return;
@@ -52,28 +78,40 @@ window.PixelFun = (() => {
     if (bannerBusy || !queue.length) return;
     const a = queue.shift(), el = $('achBanner');
     bannerBusy = true;
-    el.innerHTML = `<i>${a.icon}</i><div><small>🏆 成就解锁！</small><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`;
+    el.innerHTML = `<i>${a.icon}</i><div><small>${L('🏆 成就解锁！', '🏆 Achievement Unlocked!')}</small><b>${esc(achTitle(a))}</b><span>${esc(achDesc(a))}</span></div>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     Art.firework(W / 2 - 90, 60); Art.firework(W / 2 + 90, 60);
     Sim.sfx.play('achieve');
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => { bannerBusy = false; showNextBanner(); }, 450); }, 3400);
   }
   function refreshAchBtn() {
-    const n = ACH.filter(a => unlocked[a.id]).length;
-    $('btnAch').textContent = `🏆 ${n}/${ACH.length}`;
+    const btn = $('btnAch'); if (!btn) return;
+    btn.textContent = `🏆 ${achCount()}/${ACH.length}`;
   }
   function openAch() {
-    const n = ACH.filter(a => unlocked[a.id]).length;
-    $('achBody').innerHTML = `<p class="mute" style="margin:0 0 8px">已解锁 <b style="color:var(--hi)">${n}</b> / ${ACH.length}（数据只存在本机浏览器）</p>
+    const n = achCount(), curAcc = getMascotAcc();
+    const accStrip = `<div style="margin:0 0 10px;padding:7px 9px;background:#0e1326;border:1px solid var(--bd);border-radius:4px">
+      <div style="font-size:11px;color:var(--mut);margin-bottom:6px">${L('🐾 常驻吉祥物像素装扮（随成就解锁，保持单世界 1 只吉祥物）', '🐾 Resident Mascot Pixel Accessories (unlock via achievements)')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${MASCOT_ACCS.map(m => {
+        const ok = m.ok(n, unlocked), on = curAcc === m.id;
+        return `<button type="button" data-macc="${m.id}" ${ok ? '' : 'disabled'} class="${on ? 'on' : ''}" title="${esc(L(m.reqZh, m.reqEn))}">${ok ? esc(L(m.zh, m.en)) : '🔒 ' + esc(L(m.zh, m.en))} <small style="opacity:.7">(${esc(L(m.reqZh, m.reqEn))})</small></button>`;
+      }).join('')}</div>
+    </div>`;
+    $('achBody').innerHTML = `<p class="mute" style="margin:0 0 8px">${L('已解锁', 'Unlocked')} <b style="color:var(--hi)">${n}</b> / ${ACH.length}（${L('数据只存在本机浏览器', 'Stored locally in browser')}）</p>
+      ${accStrip}
       <div class="agrid">${ACH.map(a => {
         const at = unlocked[a.id];
-        return `<div class="acard ${at ? 'on' : ''}" title="${esc(a.desc)}"><i>${at ? a.icon : '🔒'}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${at ? `<em>${new Date(at).toLocaleDateString()}</em>` : ''}</div>`;
+        return `<div class="acard ${at ? 'on' : ''}" title="${esc(achDesc(a))}"><i>${at ? a.icon : '🔒'}</i><b>${esc(achTitle(a))}</b><span>${esc(achDesc(a))}</span>${at ? `<em>${new Date(at).toLocaleDateString()}</em>` : ''}</div>`;
       }).join('')}</div>
-      <div style="text-align:right;margin-top:8px"><button id="achReset">重置成就</button></div>`;
+      <div style="text-align:right;margin-top:8px"><button id="achReset">${L('重置成就', 'Reset Achievements')}</button></div>`;
+    $('achBody').querySelectorAll('[data-macc]').forEach(b => {
+      b.onclick = () => { if (setMascotAcc(b.dataset.macc)) openAch(); };
+    });
     $('achReset').onclick = () => {
-      if (!confirm('确定清空所有成就进度？')) return;
+      if (!confirm(L('确定清空所有成就进度？', 'Reset all unlocked achievements?'))) return;
       Object.keys(unlocked).forEach(k => delete unlocked[k]); store.set('dsh_pixel_world_ach', unlocked);
       Object.assign(prog, { human: 0, meets: 0, eggs: [], themes: [], pets: 0 }); saveProg();
+      mascotAcc = 'none'; store.set(ACC_KEY, 'none');
       try { localStorage.removeItem('dsh_pixel_ach'); localStorage.removeItem('dsh_pixel_ach_prog'); } catch (_) {}
       refreshAchBtn(); openAch();
     };
@@ -156,10 +194,12 @@ window.PixelFun = (() => {
   // =====================================================================
   const FORCE_CYCLE = [null, 'calm', 'busy', 'storm', 'rainbow'];
   const DEFAULT_WN = { calm: '☀ 晴朗', busy: '🌧 忙碌小雨', storm: '⛈ 雷暴', rainbow: '🌈 彩虹' };
+  const DEFAULT_WN_EN = { calm: '☀ Clear', busy: '🌧 Busy Rain', storm: '⛈ Storm', rainbow: '🌈 Rainbow' };
   function weatherLabel() {
-    const wn = Object.assign({}, DEFAULT_WN, Art.getTheme().weatherNames || {});
     const w = Sim.weather;
     const key = w.rainbow > 0.25 && w.level !== 'storm' ? 'rainbow' : w.level;
+    if (I18n && I18n.isEn()) return `${DEFAULT_WN_EN[key]}${w.force ? ' (Preview)' : ''}`;
+    const wn = Object.assign({}, DEFAULT_WN, Art.getTheme().weatherNames || {});
     return `${wn[key]}${w.force ? '（预览）' : ''}`;
   }
   function refreshWeather() {
@@ -167,7 +207,10 @@ window.PixelFun = (() => {
     const txt = weatherLabel();
     if (el._t !== txt) { el._t = txt; el.textContent = txt; }
     el.classList.toggle('storm', Sim.weather.level === 'storm');
-    el.title = `负载分 ${Sim.weather.score.toFixed(1)}（运行中会话 + 近 30s 限流×1.5 + 待处理 + 打转）≥3 忙碌，≥5 雷暴。点击循环预览天气。`;
+    el.title = L(
+      `负载分 ${Sim.weather.score.toFixed(1)}（运行中会话 + 近 30s 限流×1.5 + 待处理 + 打转）≥3 忙碌，≥5 雷暴。点击循环预览天气。`,
+      `Load score ${Sim.weather.score.toFixed(1)} (running + recent 429×1.5 + blocked + loops). ≥3 rain, ≥5 storm. Click to cycle preview.`
+    );
   }
   function cycleWeather() {
     const i = FORCE_CYCLE.indexOf(Sim.weather.force);
@@ -231,6 +274,9 @@ window.PixelFun = (() => {
     clearInterval(bgm.timer);
     if (on) { bgm.nextT = ctx.currentTime + 0.05; bgm.timer = setInterval(schedule, 40); unlock('dj'); }
   }
+  function syncBgmBtn() {
+    const b = $('btnBgm'); if (b) b.textContent = bgm.on ? '🎵 BGM' : L('🎵 BGM 关', '🎵 BGM Off');
+  }
 
   // =====================================================================
   // ⏪ 回放录制：环形缓冲最近 90 秒画面（逐帧自适应 256 色 + RLE 压缩）
@@ -251,10 +297,10 @@ window.PixelFun = (() => {
       g.fillStyle = s.color; g.fillRect(x, y, 2, 12);
       g.fillStyle = '#ece7da'; g.fillText(txt, x + 4, y + 1);
     });
-    const th = Art.getTheme();
+    const th = Art.getTheme(), meta = I18n ? I18n.themeMeta(th) : { label: th.label };
     const cleanId = String(th?.id || '').replace(/^u_/, '');
     const idTag = cleanId && cleanId !== '__preview' ? ` · #${cleanId}` : '';
-    const wm = `dsh-pixel-world · ${th.label}${idTag} · ${new Date().toTimeString().slice(0, 8)}`;
+    const wm = `dsh-pixel-world · ${meta.label || th.label}${idTag} · ${new Date().toTimeString().slice(0, 8)}`;
     const ww = Math.ceil(g.measureText(wm).width) + 8;
     g.fillStyle = '#000000aa'; g.fillRect(W - ww - 2, H - 13, ww, 12);
     g.fillStyle = '#ffcc4d'; g.fillText(wm, W - ww + 2, H - 12);
@@ -300,7 +346,7 @@ window.PixelFun = (() => {
       htVals[s] = i;
     }
     for (let j = palN; j < usedSlots.length; j++) {
-      const s = usedSlots[j], v = htKeys[s], r = v & 255, gg = (v >> 8) & 255, b = (v >> 16) & 255;
+      const s = usedSlots[j], v = htKeys[s], r = v & 255, gg = (v >> 8) & 255, b = v >> 16 & 255;
       let best = 0, bd = 1e9;
       for (let i = 0; i < palN; i++) {
         const dr = pal[i * 3] - r, dg = pal[i * 3 + 1] - gg, db = pal[i * 3 + 2] - b, dd = dr * dr * 2 + dg * dg * 4 + db * db * 3;
@@ -340,7 +386,7 @@ window.PixelFun = (() => {
     lastFrameSig = sig;
     rec.frames.push({ pal: q.pal, rle: q.rle, t: Date.now() });
     if (rec.frames.length > MAX_FRAMES) { rec.frames.shift(); rec.base++; }
-    const recEl = $('recDot'); if (recEl) recEl.title = `录制缓冲：最近 ${(rec.frames.length / REC_FPS).toFixed(0)} 秒`;
+    const recEl = $('recDot'); if (recEl) recEl.title = L(`录制缓冲：最近 ${(rec.frames.length / REC_FPS).toFixed(0)} 秒`, `Replay buffer: last ${(rec.frames.length / REC_FPS).toFixed(0)}s`);
   }
   const absIdx = () => rec.base + rec.frames.length;
   Sim.onEvent((ev, s) => {
@@ -357,9 +403,13 @@ window.PixelFun = (() => {
   function segments() {
     const segs = rec.markers.filter(m => m.end !== null && m.start >= rec.base && m.end > m.start)
       .slice(-8).reverse()
-      .map(m => ({ from: m.start - rec.base, to: m.end - rec.base, label: `${m.label} ${m.task} · 第${m.turn}轮（${((m.end - m.start) / REC_FPS).toFixed(0)}s）` }));
+      .map(m => ({
+        from: m.start - rec.base,
+        to: m.end - rec.base,
+        label: L(`${m.label} ${m.task} · 第${m.turn}轮（${((m.end - m.start) / REC_FPS).toFixed(0)}s）`, `${m.label} ${m.task} · Turn ${m.turn} (${((m.end - m.start) / REC_FPS).toFixed(0)}s)`),
+      }));
     const n = rec.frames.length;
-    if (n > 10) segs.push({ from: Math.max(0, n - REC_FPS * 30), to: n, label: `最近 ${Math.min(30, Math.round(n / REC_FPS))} 秒全景` });
+    if (n > 10) segs.push({ from: Math.max(0, n - REC_FPS * 30), to: n, label: L(`最近 ${Math.min(30, Math.round(n / REC_FPS))} 秒全景`, `Last ${Math.min(30, Math.round(n / REC_FPS))}s Panorama`) });
     return segs;
   }
   function drawPlayerFrame() {
@@ -392,7 +442,7 @@ window.PixelFun = (() => {
     const segs = segments();
     const sel = $('replaySeg');
     if (!segs.length) {
-      sel.innerHTML = '<option>暂无录像，请稍等几秒</option>';
+      sel.innerHTML = `<option>${L('暂无录像，请稍等几秒', 'No recording yet — wait a few seconds')}</option>`;
       $('replayModal').hidden = false; return;
     }
     sel.innerHTML = segs.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join('');
@@ -445,7 +495,6 @@ window.PixelFun = (() => {
     const seg = player.seg; if (!seg) return;
     const btn = $('gifBtn'), outEl = $('gifOut');
     btn.disabled = true;
-    // 浏览器会把 <2cs 的帧延迟强制拉到 10cs，所以高倍速时抽帧
     let delay = 100 / REC_FPS / player.speed, step = 1;
     while (delay * step < 2) step++;
     delay = Math.max(2, Math.round(delay * step));
@@ -462,14 +511,14 @@ window.PixelFun = (() => {
       bb.u8(0x2c); bb.u16(0); bb.u16(0); bb.u16(W); bb.u16(H); bb.u8(0x87);
       bb.bytes(f.pal);
       lzw(bb, decodeRLE(f.rle, idx), 8);
-      if (n % 6 === 0) { btn.textContent = `⏳ 编码中 ${Math.round(n / picks.length * 100)}%`; await new Promise(r => setTimeout(r, 0)); }
+      if (n % 6 === 0) { btn.textContent = L(`⏳ 编码中 ${Math.round(n / picks.length * 100)}%`, `⏳ Encoding ${Math.round(n / picks.length * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
     }
     bb.u8(0x3b);
     const blob = new Blob([bb.out()], { type: 'image/gif' }), url = URL.createObjectURL(blob);
     const name = `pixel-world-${Art.getTheme().id}-${Date.now()}.gif`;
-    outEl.innerHTML = `<a href="${url}" download="${name}">⬇ 下载 ${name}（${(blob.size / 1024 / 1024).toFixed(1)} MB · ${picks.length} 帧 · ${player.speed}× 速）</a>`;
+    outEl.innerHTML = `<a href="${url}" download="${name}">${L(`⬇ 下载 ${name}（${(blob.size / 1024 / 1024).toFixed(1)} MB · ${picks.length} 帧 · ${player.speed}× 速）`, `⬇ Download ${name} (${(blob.size / 1024 / 1024).toFixed(1)} MB · ${picks.length} frames · ${player.speed}×)`)}</a>`;
     const a = outEl.querySelector('a'); a.click();
-    btn.disabled = false; btn.textContent = '🎞 导出 GIF';
+    btn.disabled = false; btn.textContent = L('🎞 导出 GIF', '🎞 Export GIF');
   }
 
   // =====================================================================
@@ -478,13 +527,14 @@ window.PixelFun = (() => {
   function init(canvas) {
     srcCanvas = canvas;
     refreshAchBtn();
+    syncBgmBtn();
     setInterval(captureFrame, 1000 / REC_FPS);
     setInterval(refreshWeather, 500);
     $('btnAch').onclick = openAch;
     $('closeAch').onclick = () => { $('achModal').hidden = true; };
     $('achModal').onclick = e => { if (e.target.id === 'achModal') $('achModal').hidden = true; };
     $('weatherPill').onclick = cycleWeather;
-    $('btnBgm').onclick = e => { setBgm(!bgm.on); e.target.classList.toggle('on', bgm.on); e.target.textContent = bgm.on ? '🎵 BGM' : '🎵 BGM 关'; };
+    $('btnBgm').onclick = e => { setBgm(!bgm.on); e.target.classList.toggle('on', bgm.on); syncBgmBtn(); };
     $('btnReplay').onclick = openReplay;
     $('closeReplay').onclick = closeReplay;
     $('replayModal').onclick = e => { if (e.target.id === 'replayModal') closeReplay(); };
@@ -492,7 +542,14 @@ window.PixelFun = (() => {
     $('replaySpeed').onchange = e => { player.speed = +e.target.value; };
     $('replaySeek').oninput = e => { player.pos = +e.target.value; setPlaying(false); drawPlayerFrame(); };
     $('gifBtn').onclick = exportGif;
+    if (I18n && I18n.onChange) {
+      I18n.onChange(() => {
+        refreshAchBtn(); syncBgmBtn(); refreshWeather();
+        if ($('achModal') && !$('achModal').hidden) openAch();
+        const gBtn = $('gifBtn'); if (gBtn && !gBtn.disabled) gBtn.textContent = L('🎞 导出 GIF', '🎞 Export GIF');
+      });
+    }
   }
 
-  return { init, track, unlock, ACH, unlocked, prog, rec, cycleWeather, setBgm, openReplay, openAch, segments };
+  return { init, track, unlock, ACH, MASCOT_ACCS, unlocked, prog, rec, cycleWeather, setBgm, openReplay, openAch, segments, getMascotAcc, setMascotAcc };
 })();

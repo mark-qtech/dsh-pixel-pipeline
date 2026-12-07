@@ -55,7 +55,7 @@
   @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
   @media (max-width:780px){main{grid-template-columns:1fr}}
   body.mini header{padding:5px 8px;gap:4px 6px}
-  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnAutoWorld,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnNotif,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnAutoWorld,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnNotif,body.mini #btnSfx,body.mini #btnBgm,body.mini #btnLang{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
   body.is-pinned.mini main{max-width:none;padding:6px}
@@ -154,6 +154,11 @@
 
   .insp-tools{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;font-size:11px}
   .insp-tools code{background:var(--sub);color:var(--cool);padding:1px 5px}
+  .sub-tree{margin:6px 0;padding:6px 8px;background:var(--sub);border-left:2px solid var(--cool);font-size:11px}
+  .sub-tree-hd{display:flex;justify-content:space-between;color:var(--mute);font-size:10px;margin-bottom:4px}
+  .sub-node{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 4px;cursor:pointer;border-radius:2px}
+  .sub-node:hover{background:var(--panel2)}
+  .sub-node span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hist{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);font-size:11px}
   .hist li{display:grid;grid-template-columns:54px 68px 1fr;gap:4px;padding:2px 0}
   .hist .t{color:var(--mute)} .hist .st{color:var(--hi)}
@@ -315,13 +320,14 @@
     <button id="btnBubbles" class="on">💬 全部气泡</button>
     <button id="weatherPill" class="pill" title="天气随负载变化，点击可预览">🌙 静谧星夜</button>
     <button id="btnReplay" title="回放最近一轮 / 导出 GIF"><span id="recDot" class="rec"></span>⏪ 回放</button>
-    <button id="btnAch" title="像素成就">🏆 0/20</button>
+    <button id="btnAch" title="像素成就">🏆 0/21</button>
     <button id="btnReport">📊 战报</button>
     <button id="btnViewMode" title="在置顶窗口内切换迷你视图与完整视图" hidden>🗖 完整视图</button>
     <button id="btnPin" title="在外部打开始终置顶的独立窗口（置顶状态下可自由切换迷你/完整视图）">📌 置顶</button>
     <button id="btnNotif" title="系统桌面通知（默认关闭，点击开启阻塞/限流/完成提醒）">🔕 通知关</button>
     <button id="btnSfx">🔇 音效</button>
     <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
+    <button id="btnLang" title="切换语言 / Switch Language (中文 / EN)">🌐 EN</button>
   </div>
 </header>
 <div id="shareBar" hidden></div>
@@ -421,16 +427,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.5.0"></script>
-<script src="themes.js?v=0.5.0"></script>
-<script src="theme-train.js?v=0.5.0"></script>
-<script src="theme-xianxia.js?v=0.5.0"></script>
-<script src="themekit.js?v=0.5.0"></script>
-<script src="packs-shows-a.js?v=0.5.0"></script>
-<script src="packs-shows-b.js?v=0.5.0"></script>
-<script src="sim.js?v=0.5.0"></script>
-<script src="fun.js?v=0.5.0"></script>
-<script src="studio.js?v=0.5.0"></script>
-<script src="app.js?v=0.5.0"></script>
+<script src="art.js?v=0.6.0"></script>
+<script src="themes.js?v=0.6.0"></script>
+<script src="theme-train.js?v=0.6.0"></script>
+<script src="theme-xianxia.js?v=0.6.0"></script>
+<script src="themekit.js?v=0.6.0"></script>
+<script src="packs-shows-a.js?v=0.6.0"></script>
+<script src="packs-shows-b.js?v=0.6.0"></script>
+<script src="sim.js?v=0.6.0"></script>
+<script src="fun.js?v=0.6.0"></script>
+<script src="studio.js?v=0.6.0"></script>
+<script src="app.js?v=0.6.0"></script>
 </body>
 </html>

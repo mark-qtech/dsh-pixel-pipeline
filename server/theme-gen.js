@@ -169,6 +169,7 @@ export function createThemeGenerator(ctx, config, adapter) {
     const currentPack = reqObj.currentPack && typeof reqObj.currentPack === 'object' ? reqObj.currentPack : null
     const roomIndex = Math.max(0, Math.min(7, Number(reqObj.roomIndex) || 0))
     const rules = reqObj.rules && typeof reqObj.rules === 'object' ? reqObj.rules : null
+    const lang = reqObj.lang === 'en' ? 'en' : 'zh'
 
     if (!idea && (mode === 'full' || mode === 'refine')) {
       return { ok: false, status: 400, error: mode === 'refine' ? '请告诉 AI 你想怎么修改' : '请输入主题创意描述（idea）' }
@@ -202,7 +203,7 @@ export function createThemeGenerator(ctx, config, adapter) {
       const modelLabel = `${route.provider}/${route.model}`
       emit({ type: 'start', model: modelLabel, mode })
 
-      const prompt = buildThemePrompt(idea || currentPack?.label || '像素世界', { mode, currentPack, roomIndex, rules })
+      const prompt = buildThemePrompt(idea || currentPack?.label || (lang === 'en' ? 'Pixel World' : '像素世界'), { mode, currentPack, roomIndex, rules, lang })
       const options = {
         ...call.config,
         system: 'You are a 16-bit pixel-art theme designer for dsh-pixel-world. Output strictly one compact valid JSON object with zero markdown fences, zero comments, and zero extra prose.',

@@ -1,6 +1,72 @@
 'use strict';
-// 640×360 16-bit 像素核心引擎 + 主题注册架构 + 主题 1「🌙 深夜蒸汽工坊」
+// 640×360 16-bit 像素核心引擎 + 双语国际化 (PixelI18n) + 主题注册架构 + 主题 1「🌙 深夜蒸汽工坊」
+window.PixelI18n = (() => {
+  const LANG_KEY = 'dsh_pixel_world_lang';
+  const listeners = [];
+  const STAGE_ZH = ['输入', '提交预处理', '上下文组装', '模型推理', '工具调用', '输出渲染', '收尾持久化', '等待下一轮'];
+  const STAGE_EN = ['Input', 'Preprocess', 'Context', 'Inference', 'Tools', 'Output', 'Persist', 'Idle Camp'];
+  const THEMES_EN = {
+    workshop: { label: '🌙 Midnight Workshop', mascot: '🐱 Ginger Cat', places: ['Mail Depot', 'Security Gate', 'Archive Hall', 'Mind Reactor', 'Steam Forge', 'Typeset Press', 'Vault Archive', 'Starry Camp'], descs: ['Compose prompt or paste @refs; click wall board for Daily Report', 'Claim inbox message, validate format & start a new turn', 'Assemble system prompt, history & tools; auto-compact when high', 'Stream LLM tokens; grab wrench on HTTP 429 retries', 'Dispatch tools across terminal, blueprint, anvil, radar & subagent gate', 'Typeset and render final markdown response', 'Finish turn and flush session logs & token stats', 'Idle camp: sip coffee, pet the cat, or wish upon a meteor'] },
+    kitchen: { label: '🍜 Midnight Kitchen', mascot: '🐱 Calico Cat', places: ['Order Window', 'Prep Sink', 'Broth Pantry', 'Wok Burner', 'Chef Station', 'Plating Pass', 'Dish Ledger', 'Tea Courtyard'], descs: ['Take incoming order ticket', 'Wash & prep ingredients for the turn', 'Gather spices, recipes & context stock', 'High-heat wok inference; stir faster on 429!', 'Chop, simmer, plate & call sous-chef subagents', 'Garnish and serve the final dish', 'Record kitchen ledger & clean up', 'Backyard tea break between orders'] },
+    fantasy: { label: '🏰 Adventurer Guild', mascot: '💧 Blue Slime', places: ['Quest Board', 'Rune Gate', 'Mage Library', 'Astral Altar', 'Dwarf Forge', 'Royal Seal Desk', 'Dragon Treasury', 'Tavern Oak Yard'], descs: ['Post a new quest scroll on the board', 'Inspect gear & verify guild seal', 'Consult ancient grimoires & compress scrolls', 'Channel mana at the astral circle', 'Forge code, cast spells & summon party familiars', 'Stamp royal wax seal on the scroll', 'Store loot & chronicle in the vault', 'Rest by the tavern hearth'] },
+    space: { label: '🚀 Orbital Station', mascot: '🤖 Space Roomba', places: ['Comms Bridge', 'Airlock Gate', 'Quantum Memory', 'Warp Core', 'Robotics Bay', 'Holo Broadcast', 'Blackbox Vault', 'Zero-G Dome'], descs: ['Receive deep-space transmission', 'Decompress airlock & verify mission', 'Load quantum memory banks; compress overflow', 'Ignite warp core for token stream', 'Operate robotic arms, probes & drone subagents', 'Project holographic response', 'Commit flight telemetry to blackbox', 'Float in the zero-G stargazing lounge'] },
+    train: { label: '🚂 Steam Magic Express', mascot: '🐈 Conductor Cat', places: ['Ticket Car', 'Check-in Car', 'Baggage Car', 'Boiler Engine', 'Workshop Car', 'Postal Car', 'Treasury Car', 'Caboose Deck'], descs: ['Punch ticket & board the express', 'Inspect luggage & claim turn', 'Stack trunks & compact heavy baggage', 'Stoke the magic boiler locomotive', 'Tune gears, telegraphs & dispatch carrier owls', 'Sort & stamp outgoing mail', 'Lock ledgers in the armored vault car', 'Enjoy rolling scenery on the caboose deck'] },
+    xianxia: { label: '🏯 Immortal Sect', mascot: '🐼 Spirit Panda', places: ['Mountain Gate', 'Spirit Mirror', 'Sutra Pavilion', 'Alchemy Furnace', 'Artifact Forge', 'Jade Talisman', 'Sect Treasury', 'Cloud Meditation'], descs: ['Receive mortal decree at the mountain gate', 'Test spirit roots & open cultivation turn', 'Study jade slips & condense memory essence', 'Refine nine-turn pills & weather 429 tribulations', 'Wield flying swords, arrays & clone avatars', 'Inscribe response onto flying talisman', 'Seal records inside the sect treasury', 'Meditate above the sea of clouds'] },
+    snowtown: { label: '❄️ Cutout Snow Town', mascot: '⛄ Little Snowman', places: ['Bus Stop', 'Snow Booth', 'Snow Cellar', 'Roast Cabin', 'General Store', 'Town Press', 'Mountain Bank', 'Rocky Backyard'], descs: ['Wait by the snowy bus stop sign', 'Check pass at the snow booth', 'Stack books in the warm cellar', 'Brew ideas by the roaster core', 'Tinker at the town workshop', 'Print the town gazette', 'File records in the mountain bank', 'Chill in the snowy backyard'] },
+    geekapt: { label: '⚛️ Geek Sitcom Apt', mascot: '🐱 Quantum Cat', places: ['Apt Hallway', 'Foyer Board', 'Comic Study', 'Couch Spot', 'Physics Lab', 'Paper Printer', 'Takeout Cabinet', 'Rooftop Scope'], descs: ['Knock three times at the hallway door', 'Sketch equations on the whiteboard', 'Search comic boxes & whitepapers', 'Brainstorm from the reserved couch spot', 'Run experiments & helper bots', 'Print physics manuscript', 'Archive takeout & lab notes', 'Stargaze on the apartment roof'] },
+    desertlab: { label: '🧪 Desert RV Lab', mascot: '🦎 Desert Gecko', places: ['Desert Mailbox', 'Air Shower', 'Barrel Depot', 'RV Reactor', 'Assay Bench', 'Purity Desk', 'Subterranean Vault', 'Mesa Campfire'], descs: ['Pick up coded drop at desert mailbox', 'Suit up in the air-shower chamber', 'Measure precursor drums & compress stock', 'Run high-purity synthesis in the RV', 'Analyze samples & coordinate field runners', 'Package 99.1% clean output', 'Store batch logs underground', 'Watch sunset over the desert mesa'] },
+    yellowtown: { label: '🍩 Donut Power Plant', mascot: '🍩 Frosted Donut', places: ['Porch Mailbox', 'Plant Turnpike', 'Manual Locker', 'Sector 7G Core', 'Cooling Workshop', 'Town TV Studio', 'Isotope Vault', 'Couch & Yard'], descs: ['Check the suburban porch mailbox', 'Badge through plant security gate', 'Flip safety manuals (& panic-compress)', 'Monitor Sector 7G reactor console', 'Pull levers, weld pipes & send interns', 'Broadcast live from the studio', 'Lock logs in the containment vault', 'Grab a donut on the family couch'] },
+    portallab: { label: '🌀 Garage Portal Lab', mascot: '🥒 Glow Pickle', places: ['Garage Shutter', 'Dimension Gate', 'Blueprint Rack', 'Portal Core', 'Invention Bench', 'Interdim Cable', 'Curio Vault', 'Driveway Sky'], descs: ['Roll open the suburban garage door', 'Scan dimensional signature', 'Sort multiverse blueprints & memory vials', 'Spin up the green portal reactor', 'Build gadgets & summon helper clones', 'Beam reply across interdimensional TV', 'Stash artifacts in the curio vault', 'Park spaceship on the night driveway'] },
+    coffeelounge: { label: '☕ Orange Sofa Cafe', mascot: '🐥 Chick & Duck', places: ['Cafe Foyer', 'Espresso Bar', 'Purple Book Nook', 'Orange Sofa', 'Barista Counter', 'Pour-Over Pass', 'Bean Roastery', 'Sunset Patio'], descs: ['Ring the bell at the cafe door', 'Take order at the chalk menu bar', 'Browse notes in the purple apartment nook', 'Chat & think on the iconic orange sofa', 'Pull shots, steam milk & call friends', 'Serve fresh pour-over cup', 'Log recipes in the bean pantry', 'Unwind on the sunset balcony'] },
+    wulininn: { label: '🏮 Jianghu Tavern Inn', mascot: '🐱 Chubby Inn Cat', places: ['Tavern Hall', 'Welcome Arch', 'Abacus Loft', 'Backyard Stove', 'Martial Smithy', 'Storyteller Stage', 'Silver Vault', 'Moonlit Eaves'], descs: ['Greet travelers in the lively tavern hall', 'Check hero token at the archway', 'Tally ledgers & condense jianghu scrolls', 'Simmer ideas over the courtyard hearth', 'Practice kung-fu tools & dispatch scouts', 'Deliver tale from the storyteller desk', 'Lock silver & scrolls in the inn vault', 'Sit on moonlit roof tiles with a breeze'] },
+  };
+  function detect() {
+    try {
+      const q = new URLSearchParams(location.search || '').get('lang');
+      if (q === 'en' || q === 'zh') return q;
+    } catch (_) {}
+    try {
+      const s = localStorage.getItem(LANG_KEY);
+      if (s === 'en' || s === 'zh') return s;
+    } catch (_) {}
+    try {
+      const nav = typeof navigator !== 'undefined' ? String(navigator.language || '') : '';
+      if (/^en\b/i.test(nav)) return 'en';
+    } catch (_) {}
+    return 'zh';
+  }
+  let lang = detect();
+  function setLang(next) {
+    const v = next === 'en' ? 'en' : 'zh';
+    if (v === lang) return lang;
+    lang = v;
+    try { localStorage.setItem(LANG_KEY, v); } catch (_) {}
+    listeners.forEach(fn => { try { fn(v); } catch (_) {} });
+    return lang;
+  }
+  return {
+    get lang() { return lang; },
+    isEn: () => lang === 'en',
+    L: (zh, en) => (lang === 'en' ? en : zh),
+    setLang,
+    toggle: () => setLang(lang === 'en' ? 'zh' : 'en'),
+    onChange(fn) { listeners.push(fn); },
+    stageName: i => (lang === 'en' ? STAGE_EN[i] : STAGE_ZH[i]) || STAGE_ZH[i],
+    themeMeta(th) {
+      if (!th) return { label: '', places: [], descs: [], mascotName: '' };
+      const en = lang === 'en' && THEMES_EN[th.id];
+      return {
+        label: en ? en.label : th.label,
+        places: en ? en.places : th.places,
+        descs: en ? en.descs : th.descs,
+        mascotName: en ? en.mascot : (th.mascot?.name || ''),
+      };
+    },
+  };
+})();
+
 window.PixelArt = (() => {
+  const I18n = window.PixelI18n;
   const W = 640, H = 360, RW = 156, RH = 160, MX = 8, TOP_Y = 8, BOT_Y = 192;
   const WALK_TOP = 148, WALK_BOT = 332, X_LADDER = 34, X_TUBE = 610;
 
@@ -13,14 +79,14 @@ window.PixelArt = (() => {
   };
 
   const STAGES = [
-    { key:'input',   name:'输入',       place:'收件驿站', desc:'' },
-    { key:'prep',    name:'提交预处理', place:'安检闸门', desc:'' },
-    { key:'context', name:'上下文组装', place:'资料馆',   desc:'' },
-    { key:'infer',   name:'模型推理',   place:'思考反应堆', desc:'' },
-    { key:'tools',   name:'工具调用',   place:'蒸汽工坊', desc:'' },
-    { key:'output',  name:'输出渲染',   place:'活字印刷台', desc:'' },
-    { key:'persist', name:'收尾持久化', place:'金库档案室', desc:'' },
-    { key:'next',    name:'等待下一轮', place:'星空营地', desc:'' },
+    { key:'input',   name:I18n.stageName(0), place:'收件驿站', desc:'' },
+    { key:'prep',    name:I18n.stageName(1), place:'安检闸门', desc:'' },
+    { key:'context', name:I18n.stageName(2), place:'资料馆',   desc:'' },
+    { key:'infer',   name:I18n.stageName(3), place:'思考反应堆', desc:'' },
+    { key:'tools',   name:I18n.stageName(4), place:'蒸汽工坊', desc:'' },
+    { key:'output',  name:I18n.stageName(5), place:'活字印刷台', desc:'' },
+    { key:'persist', name:I18n.stageName(6), place:'金库档案室', desc:'' },
+    { key:'next',    name:I18n.stageName(7), place:'星空营地', desc:'' },
   ];
   const GRID = [[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1]];
   STAGES.forEach((s, i) => {
@@ -177,9 +243,44 @@ window.PixelArt = (() => {
     R(px + 8 + z * 4, y - 2 - z * 8, 4, 1, P.wh); R(px + 10 + z * 4, y - 1 - z * 8, 2, 1, P.wh); R(px + 8 + z * 4, y - z * 8, 4, 1, P.wh);
   }
   function drawTether(p, c, t) {
-    g.save(); g.strokeStyle = p.color; g.globalAlpha = 0.55; g.lineWidth = 1;
-    g.setLineDash([4, 4]); g.lineDashOffset = -(t * 28);
-    g.beginPath(); g.moveTo(p.x, p.y - 10); g.lineTo(c.x, c.y - 10); g.stroke(); g.restore();
+    const isErr = !!(c.stalled || c.alert > 0), isWait = !!c.waitingFor, isRet = !!c.returning;
+    const col = isErr ? P.rd : isWait ? P.ye : isRet ? P.gr : P.cy;
+    const x0 = p.x, y0 = p.y - 10, x1 = c.x, y1 = c.y - 10;
+    g.save(); g.strokeStyle = col; g.globalAlpha = (isErr || isWait) ? 0.85 : 0.65; g.lineWidth = isErr ? 1.5 : 1;
+    if (typeof g.setLineDash === 'function') { g.setLineDash([4, 4]); g.lineDashOffset = (isRet ? 1 : -1) * (t * 32); }
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
+    const u = isRet ? (1 - ((t * 0.85) % 1)) : ((t * 0.7 + (c.born % 997) / 997) % 1);
+    R(x0 + (x1 - x0) * u - 1, y0 + (y1 - y0) * u - 1, 2, 2, col);
+  }
+  function drawPackets(packets, sessions) {
+    if (!packets || !packets.length) return;
+    for (let i = 0; i < packets.length; i++) {
+      const pk = packets[i], a = sessions.get(pk.fromId) || pk.fromPos, b = sessions.get(pk.toId) || pk.toPos;
+      if (!a || !b) continue;
+      const u = Math.max(0, Math.min(1, pk.age / (pk.dur || 0.9)));
+      const arc = Math.sin(u * Math.PI) * 11;
+      const px = a.x + (b.x - a.x) * u, py = (a.y - 10) + ((b.y - 10) - (a.y - 10)) * u - arc;
+      const col = pk.kind === 'result' ? (pk.ok === false ? P.rd : P.gr) : P.cy;
+      g.globalAlpha = 0.28; R(px - 4, py - 4, 9, 9, col); g.globalAlpha = 1;
+      R(px - 2, py - 2, 5, 5, col); R(px - 1, py - 1, 3, 3, P.wh);
+    }
+  }
+  function drawMascotAccessory(cat, acc, t) {
+    if (!acc || acc === 'none') return;
+    const x = Math.round(cat.x), y = Math.round(cat.y), d = cat.dir >= 0 ? 1 : -1;
+    const hx = x + d * 4, hy = y - 11;
+    if (acc === 'shades') {
+      R(hx - 3, hy + 2, 7, 2, '#111111'); R(hx - 2, hy + 2, 2, 1, P.cy); R(hx + 2, hy + 2, 2, 1, P.cy);
+    } else if (acc === 'headphones') {
+      R(hx - 4, hy - 2, 8, 2, P.bl); R(hx - 5, hy, 2, 4, P.pk); R(hx + 3, hy, 2, 4, P.pk);
+    } else if (acc === 'crown') {
+      R(hx - 3, hy - 3, 7, 2, P.ye); R(hx - 3, hy - 5, 1, 2, P.ye); R(hx, hy - 5, 1, 2, P.ye); R(hx + 3, hy - 5, 1, 2, P.ye); R(hx, hy - 3, 1, 1, P.rd);
+    } else if (acc === 'scarf') {
+      R(hx - 3, hy + 5, 7, 2, P.rd); R(hx - d * 2, hy + 7, 2, 3 + (Math.floor(t * 4) % 2), P.rd);
+    } else if (acc === 'halo') {
+      const fy = hy - 5 + Math.round(Math.sin(t * 4) * 1);
+      R(hx - 3, fy, 7, 1, P.ye); R(hx - 4, fy + 1, 1, 1, P.ye); R(hx + 4, fy + 1, 1, 1, P.ye); R(hx - 3, fy + 2, 7, 1, P.ye);
+    }
   }
   function drawTrail(s) {
     if (!s.trail || s.trail.length < 2) return;
@@ -268,6 +369,16 @@ window.PixelArt = (() => {
   // ==================== 主题注册表 ====================
   const THEMES = {};
   let curTheme = null;
+  function syncStagesLocale() {
+    if (!curTheme) return;
+    const meta = I18n.themeMeta(curTheme);
+    STAGES.forEach((s, i) => {
+      s.name = I18n.stageName(i);
+      s.place = meta.places[i] || curTheme.places[i];
+      s.desc = meta.descs[i] || curTheme.descs[i];
+    });
+  }
+  I18n.onChange(syncStagesLocale);
   function registerTheme(def) {
     THEMES[def.id] = def;
     if (!curTheme) setTheme(def.id);
@@ -275,10 +386,7 @@ window.PixelArt = (() => {
   function setTheme(id) {
     if (!THEMES[id]) return curTheme;
     curTheme = THEMES[id];
-    STAGES.forEach((s, i) => {
-      s.place = curTheme.places[i];
-      s.desc = curTheme.descs[i];
-    });
+    syncStagesLocale();
     return curTheme;
   }
 
@@ -595,6 +703,7 @@ window.PixelArt = (() => {
     const sel = selectedId && sessions.get(selectedId);
     if (sel) drawTrail(sel);
     for (let i = 0; i < spriteBuf.length; i++) { const s = spriteBuf[i]; if (s.parent) { const p = sessions.get(s.parent); if (p) drawTether(p, s, t); } }
+    if (world && world.packets) drawPackets(world.packets, sessions);
 
     spriteBuf.sort((a, b) => (a.id === selectedId) - (b.id === selectedId) || a.y - b.y);
     for (let i = 0; i < spriteBuf.length; i++) {
@@ -604,7 +713,10 @@ window.PixelArt = (() => {
       g.globalAlpha = 1;
     }
 
-    if (mascot && curTheme.drawMascot) curTheme.drawMascot(mascot, t);
+    if (mascot && curTheme.drawMascot) {
+      curTheme.drawMascot(mascot, t);
+      if (world && world.mascotAcc) drawMascotAccessory(mascot, world.mascotAcc, t);
+    }
 
     const meets = world && world.meets;
     if (meets) for (let i = 0; i < meets.length; i++) (curTheme.drawMeet || drawMeetDefault)(meets[i], t);

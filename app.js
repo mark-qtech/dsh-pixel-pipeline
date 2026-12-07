@@ -2,6 +2,8 @@
 // 界面交互：主题切换、点/双击小人、等审批/等提问/卡死处理、死循环预警、一键跳转、迷你提醒条、今日战报
 (() => {
   const Art = window.PixelArt, Sim = window.PixelSim;
+  const I18n = window.PixelI18n, L = (zh, en) => (I18n ? I18n.L(zh, en) : zh);
+  const tMeta = th => (I18n ? I18n.themeMeta(th) : { label: th?.label || '', places: th?.places || [], descs: th?.descs || [], mascotName: th?.mascot?.name || '' });
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const stageEl = document.getElementById('stage');
@@ -18,7 +20,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
   const inBox = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
-  // 8 个房间顶部铭牌（随主题动态刷新场景名）
+  // 8 个房间顶部铭牌（随主题与语言动态刷新场景名）
   const roomTags = Art.STAGES.map((st, i) => {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'tag';
@@ -37,8 +39,9 @@
     lastRoomIdx = idx;
     const st = Art.STAGES[idx];
     const workers = [...Sim.sessions.values()].filter(s => s.stage === idx);
-    const who = workers.length ? workers.map(s => `${s.label}(${s.quip || s.activity})`).join('、') : '暂无会话';
-    hintEl.innerHTML = `<b>${idx + 1}. ${st.name}（${st.place}）</b>${esc(st.desc)} <span class="who">当前：${esc(who)}</span>`;
+    const sep = L('、', ', ');
+    const who = workers.length ? workers.map(s => `${s.label}(${s.quip || s.activity})`).join(sep) : L('暂无会话', 'Empty');
+    hintEl.innerHTML = `<b>${idx + 1}. ${st.name} (${st.place})</b>${esc(st.desc)} <span class="who">${L('当前：', 'Here: ')}${esc(who)}</span>`;
   }
 
   // 像素世界主题切换（动态分组：经典重构 / 影视致敬 / 我的自制；联动外壳色 + 房间名 + 本地记忆）
@@ -77,9 +80,9 @@
     btnDelTheme.disabled = !deletable;
     if (!deletable || armedDelId !== th.id) resetDelArm();
     if (!deletable) {
-      btnDelTheme.title = '系统初始化主题不可删除（仅自定义/社区安装的主题可移入回收站）';
+      btnDelTheme.title = L('系统初始化主题不可删除（仅自定义/社区安装的主题可移入回收站）', 'Built-in worlds are protected (only custom/community themes can be moved to Recycle Bin)');
     } else if (armedDelId !== th.id) {
-      btnDelTheme.title = '删除当前自定义主题（移入回收站，可随时恢复）';
+      btnDelTheme.title = L('删除当前自定义主题（移入回收站，可随时恢复）', 'Delete custom theme (move to Recycle Bin, restorable anytime)');
     }
   }
   function refreshThemeList() {
@@ -91,8 +94,10 @@
       else if (th.isPack) showPacks.push(th);
       else jsBuiltins.push(th);
     });
-    const grp = (lbl, arr) => arr.length ? `<optgroup label="${lbl}">${arr.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('')}</optgroup>` : '';
-    themeSel.innerHTML = grp('✨ 独立手绘世界', jsBuiltins) + grp('🎬 影视/动画致敬', showPacks) + grp('🎨 我的自制主题', userOwn);
+    const grp = (lbl, arr) => arr.length ? `<optgroup label="${lbl}">${arr.map(t => `<option value="${esc(t.id)}">${esc(tMeta(t).label)}</option>`).join('')}</optgroup>` : '';
+    themeSel.innerHTML = grp(L('✨ 独立手绘世界', '✨ Handcrafted Worlds'), jsBuiltins)
+      + grp(L('🎬 影视/动画致敬', '🎬 Show Tributes'), showPacks)
+      + grp(L('🎨 我的自制主题', '🎨 Custom Themes'), userOwn);
     if (cur && themeSel.querySelector(`option[value="${cur}"]`)) themeSel.value = cur;
     syncDelBtn();
   }
@@ -119,9 +124,12 @@
         clearTimeout(armedDelTimer);
         armedDelId = th.id;
         btnDelTheme.classList.add('armed');
-        btnDelTheme.textContent = '确认删除?';
-        btnDelTheme.title = '再点一次将该主题移入回收站（可随时恢复）';
-        hintEl.innerHTML = `<b>🗑 再点一次「确认删除?」</b>将把自定义主题「${esc(th.label)}」移入回收站（随时可恢复，4 秒内有效）`;
+        btnDelTheme.textContent = L('确认删除?', 'Confirm?');
+        btnDelTheme.title = L('再点一次将该主题移入回收站（可随时恢复）', 'Click again to move this theme to Recycle Bin');
+        hintEl.innerHTML = L(
+          `<b>🗑 再点一次「确认删除?」</b>将把自定义主题「${esc(th.label)}」移入回收站（随时可恢复，4 秒内有效）`,
+          `<b>🗑 Click "Confirm?" again</b> to move "${esc(th.label)}" to Recycle Bin (4s)`
+        );
         armedDelTimer = setTimeout(() => { resetDelArm(); syncDelBtn(); }, 4000);
         return;
       }
@@ -132,7 +140,7 @@
       applyTheme('workshop');
       if (Studio && typeof Studio.onThemeDeleted === 'function') Studio.onThemeDeleted(deletedId);
       if (trashed) {
-        hintEl.innerHTML = `<b>🗑 已移入回收站：</b>「${esc(deletedLabel)}」<button type="button" id="undoTrashTheme" style="padding:1px 6px;margin-left:6px">↩ 立即恢复</button><button type="button" id="openTrashBtn" style="padding:1px 6px;margin-left:4px">打开回收站</button>`;
+        hintEl.innerHTML = `<b>${L('🗑 已移入回收站：', '🗑 Moved to Recycle Bin: ')}</b>"${esc(deletedLabel)}"<button type="button" id="undoTrashTheme" style="padding:1px 6px;margin-left:6px">${L('↩ 立即恢复', '↩ Undo')}</button><button type="button" id="openTrashBtn" style="padding:1px 6px;margin-left:4px">${L('打开回收站', 'Open Trash')}</button>`;
         const undoBtn = document.getElementById('undoTrashTheme');
         if (undoBtn) {
           undoBtn.onclick = () => {
@@ -141,7 +149,7 @@
               refreshThemeList();
               applyTheme(r.id);
               if (Studio && typeof Studio.refresh === 'function') Studio.refresh();
-              hintEl.innerHTML = `<b>↩ 已从回收站恢复：</b>「${esc(r.pack.label)}」`;
+              hintEl.innerHTML = `<b>${L('↩ 已从回收站恢复：', '↩ Restored: ')}</b>"${esc(r.pack.label)}"`;
             }
           };
         }
@@ -150,7 +158,10 @@
           openTrashBtn.onclick = () => { if (Studio && typeof Studio.open === 'function') Studio.open(Art.getTheme()?.id || 'workshop', 'trash'); };
         }
       } else {
-        hintEl.innerHTML = `<b>🗑 已关闭试玩主题：</b>「${esc(deletedLabel)}」，已切回「🌙 深夜工坊」。`;
+        hintEl.innerHTML = L(
+          `<b>🗑 已关闭试玩主题：</b>「${esc(deletedLabel)}」，已切回「🌙 深夜工坊」。`,
+          `<b>🗑 Closed preview theme:</b> "${esc(deletedLabel)}", switched back to Midnight Workshop.`
+        );
       }
     };
   }
@@ -226,7 +237,6 @@
     });
     bubListBuf.sort((a, b) => (b.id === selectedId) - (a.id === selectedId));
 
-    // Phase 1: DOM 写（仅在文本/状态类名变化时更新节点）
     const alive = new Set();
     for (let i = 0; i < bubListBuf.length; i++) {
       const s = bubListBuf[i];
@@ -257,10 +267,8 @@
     }
     bubbleEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); bubbleEls.delete(id); } });
 
-    // Phase 2: 批量测量（仅文本变化的节点才读一次 offsetWidth，常态运动帧 0 次布局读取）
     for (let i = 0; i < dirtyBubEls.length; i++) dirtyBubEls[i]._pxW = dirtyBubEls[i].offsetWidth || 84;
 
-    // Phase 3: 批量坐标写入（仅位移 ≥0.25px 时更新 style）
     const placed = [];
     for (let i = 0; i < bubListBuf.length; i++) {
       const s = bubListBuf[i], el = bubbleEls.get(s.id);
@@ -291,12 +299,15 @@
     const p = k => Math.round(tb[k] / tot * 100);
     const pI = p('infer'), pT = p('tools'), pC = p('compact'), pW = p('wait');
     return {
-      label: `推理${pI}% · 工具${pT}% · 压缩${pC}% · 等待${pW}%`,
+      label: L(
+        `推理${pI}% · 工具${pT}% · 压缩${pC}% · 等待${pW}%`,
+        `Think ${pI}% · Tools ${pT}% · Compact ${pC}% · Wait ${pW}%`
+      ),
       bar: `<div class="tbar">
-        <i style="width:${pI}%;background:#29adff" title="推理 ${pI}%"></i>
-        <i style="width:${pT}%;background:#ffa300" title="工具 ${pT}%"></i>
-        <i style="width:${pC}%;background:#ff77a8" title="压缩 ${pC}%"></i>
-        <i style="width:${pW}%;background:#ffec27" title="等待/卡死 ${pW}%"></i>
+        <i style="width:${pI}%;background:#29adff" title="${L('推理', 'Inference')} ${pI}%"></i>
+        <i style="width:${pT}%;background:#ffa300" title="${L('工具', 'Tools')} ${pT}%"></i>
+        <i style="width:${pC}%;background:#ff77a8" title="${L('压缩', 'Compaction')} ${pC}%"></i>
+        <i style="width:${pW}%;background:#ffec27" title="${L('等待/卡死', 'Wait / Stalled')} ${pW}%"></i>
       </div>`,
     };
   }
@@ -311,13 +322,13 @@
     const isIdle = !s || s.status !== 'running';
     if (steerInput && steerBtn) {
       steerInput.placeholder = isIdle
-        ? '💬 追加任务 (agent.followup)：给空闲会话发下一轮任务… (快捷键 S)'
-        : '💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话… (快捷键 S)';
-      steerBtn.textContent = isIdle ? '续问' : '纠偏';
+        ? L('💬 追加任务 (agent.followup)：给空闲会话发下一轮任务… (快捷键 S)', '💬 Follow-up (agent.followup): send next task to idle session… (Key S)')
+        : L('💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话… (快捷键 S)', '💬 Steer (agent.steer): guide running session mid-turn… (Key S)');
+      steerBtn.textContent = isIdle ? L('续问', 'Follow-up') : L('纠偏', 'Steer');
     }
     if (miniSteerInput && miniSteerBtn) {
-      miniSteerInput.placeholder = isIdle ? '💬 追加下一轮任务…' : '💬 插话纠偏…';
-      miniSteerBtn.textContent = isIdle ? '续问' : '纠偏';
+      miniSteerInput.placeholder = isIdle ? L('💬 追加下一轮任务…', '💬 Send next task…') : L('💬 插话纠偏…', '💬 Steer live session…');
+      miniSteerBtn.textContent = isIdle ? L('续问', 'Send') : L('纠偏', 'Steer');
     }
   }
 
@@ -331,8 +342,8 @@
     else if (act === 'jump') {
       Sim.jumpToSession(s.id);
       hintEl.innerHTML = Sim.isLive()
-        ? `<b>↗ 跳转会话</b>已定位并请求切换到 ${esc(s.label)}（${esc(s.task)}）。`
-        : `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
+        ? L(`<b>↗ 跳转会话</b>已定位并请求切换到 ${esc(s.label)}（${esc(s.task)}）。`, `<b>↗ Jump to Session</b> Switching host workspace to ${esc(s.label)} (${esc(s.task)}).`)
+        : L(`<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`, `<b>↗ Jump to Session</b> Focused ${esc(s.label)} (${esc(s.task)}) — switches directly to the session tab inside DSH.`);
     }
     renderPanels();
   }
@@ -343,70 +354,111 @@
     return ordered;
   }
 
-  // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 死循环/上下文红线预警 + 水位 + 耗时条）
+  function buildSubTreeHTML(s) {
+    if (s.parent) {
+      const par = Sim.sessions.get(s.parent);
+      const sibs = [...Sim.sessions.values()].filter(x => x.parent === s.parent && x.id !== s.id);
+      return `<div class="sub-tree">
+        <div class="sub-tree-hd"><span>${L('🤖 子代理协作链路', '🤖 Subagent Lineage')}</span><span>${L('点击切换聚焦', 'Click to focus')}</span></div>
+        ${par ? `<div class="sub-node" data-focus="${esc(par.id)}"><span>👑 <b>${esc(par.label)}</b> · ${esc(par.task)}</span><span class="badge run">${L('父会话', 'Parent')}</span></div>` : ''}
+        ${sibs.map(c => `<div class="sub-node" data-focus="${esc(c.id)}"><span>🤖 <b>${esc(c.label)}</b> · ${esc(c.tool ? `[${c.tool}] ` : '')}${esc(c.task)}</span><span class="badge ${c.stalled ? 'err' : c.waitingFor ? 'wait' : 'run'}">${c.returning ? L('归队', 'Return') : L('同行', 'Peer')}</span></div>`).join('')}
+      </div>`;
+    }
+    const liveKids = [...Sim.sessions.values()].filter(x => x.parent === s.id);
+    const histKids = (s.subHistory || []).filter(h => !liveKids.some(c => c.id === h.id)).slice(0, 4);
+    if (!liveKids.length && !histKids.length) return '';
+    const liveRows = liveKids.map(c => {
+      const b = (c.stalled || c.alert > 0) ? ['err', L('🔴 卡死', '🔴 Stalled')]
+        : c.waitingFor === 'approval' ? ['wait', L('🟡 待批', '🟡 Approval')]
+        : c.waitingFor === 'question' ? ['ask', L('🟡 待答', '🟡 Question')]
+        : c.returning ? ['run', L('🟢 归队中', '🟢 Returning')]
+        : ['run', L('🔵 运行中', '🔵 Running')];
+      return `<div class="sub-node" data-focus="${esc(c.id)}"><span>🤖 <b>${esc(c.label)}</b> ${c.tool ? `<code>${esc(c.tool)}</code> ` : ''}${esc(c.task)}</span><span class="badge ${b[0]}">${b[1]}</span></div>`;
+    }).join('');
+    const histRows = histKids.map(h => {
+      const isErr = h.status === 'err';
+      return `<div class="sub-node" style="opacity:.72;cursor:default"><span>📦 <b>${esc(h.label)}</b> ${h.tool ? `<code>${esc(h.tool)}</code> ` : ''}${esc(h.task || '')}</span><span class="badge ${isErr ? 'err' : 'idle'}">${isErr ? L('异常', 'Error') : L('✓ 已归队', '✓ Done')}</span></div>`;
+    }).join('');
+    return `<div class="sub-tree">
+      <div class="sub-tree-hd"><span>${L(`🤖 子代理协作树（${liveKids.length} 活跃 / ${liveKids.length + histKids.length} 累计）`, `🤖 Subagent Tree (${liveKids.length} live / ${liveKids.length + histKids.length} total)`)}</span><span>${liveKids.length ? L('点击定位子代理', 'Click to focus') : ''}</span></div>
+      ${liveRows}${histRows}
+    </div>`;
+  }
+
+  // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 子代理协作树 + 死循环/上下文红线预警 + 水位 + 耗时条）
   function renderInspector() {
     ensureSelected();
     const s = selectedId && Sim.sessions.get(selectedId);
     syncSteerBar(s);
-    if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/处理待办 · 快捷键 [ ] 切换）</div>'; return; }
+    if (!s) {
+      inspEl.innerHTML = `<div class="empty">${L('点击任意小人查看实时状态（双击可戳它/处理待办 · 快捷键 [ ] 切换）', 'Click any sprite to inspect live telemetry (double-click to poke/resolve · [ ] to cycle)')}</div>`;
+      return;
+    }
     const st = Art.STAGES[s.logical ?? s.stage];
     const dots = Art.STAGES.map((x, i) => `<span class="dot ${i === (s.logical ?? s.stage) ? 'now' : ''}" title="${i + 1}.${x.name}">${i + 1}</span>`).join('');
-    const tools = Object.entries(s.toolsUsed).map(([k, v]) => `<code>${esc(k)} ×${v}</code>`).join(' ') || '<span class="mute">尚未调用工具</span>';
+    const tools = Object.entries(s.toolsUsed).map(([k, v]) => `<code>${esc(k)} ×${v}</code>`).join(' ') || `<span class="mute">${L('尚未调用工具', 'No tools called yet')}</span>`;
     const hist = s.history.slice(0, 4).map(h => `<li><span class="t">${h.tm}</span><span class="st">${Art.STAGES[h.stage].name}</span><span>${esc(h.text)}</span></li>`).join('');
-    const badge = s.stalled ? ['err', '超时卡死']
-      : s.waitingFor === 'approval' ? ['wait', '等你批准']
-      : s.waitingFor === 'question' ? ['ask', '等你回答']
-      : s.alert > 0 ? ['err', '异常/重试']
-      : s.status === 'running' ? ['run', '执行中'] : ['idle', '待机'];
+    const badge = s.stalled ? ['err', L('超时卡死', 'Stalled')]
+      : s.waitingFor === 'approval' ? ['wait', L('等你批准', 'Approval')]
+      : s.waitingFor === 'question' ? ['ask', L('等你回答', 'Question')]
+      : s.alert > 0 ? ['err', L('异常/重试', 'Retrying')]
+      : s.status === 'running' ? ['run', L('执行中', 'Running')] : ['idle', L('待机', 'Idle')];
 
     let actions = '';
     if (s.waitingFor === 'approval') {
-      actions = `<div class="act-row"><button class="btn-ok" data-act="approve" title="快捷键 Y">✅ 批准放行 (Y)</button><button class="btn-bad" data-act="reject" title="快捷键 N">✋ 拒绝并中断 (N)</button></div>`;
+      actions = `<div class="act-row"><button class="btn-ok" data-act="approve" title="Key Y">${L('✅ 批准放行 (Y)', '✅ Approve (Y)')}</button><button class="btn-bad" data-act="reject" title="Key N">${L('✋ 拒绝并中断 (N)', '✋ Reject & Abort (N)')}</button></div>`;
     } else if (s.waitingFor === 'question') {
-      const opts = (s.questionOpts || ['继续', '跳过']).map((o, idx) => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}${idx === 0 ? ' (Y)' : ''}</button>`).join('');
+      const opts = (s.questionOpts || [L('继续', 'Continue'), L('跳过', 'Skip')]).map((o, idx) => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}${idx === 0 ? ' (Y)' : ''}</button>`).join('');
       actions = `<div class="act-row">${opts}</div>`;
     } else if (s.stalled) {
-      actions = `<div class="act-row"><button class="btn-ok" data-act="unstick" title="快捷键 Y">🔄 跳过并继续 (Y)</button><button class="btn-bad" data-act="abort" title="快捷键 N">🔪 终止卡死 (N)</button></div>`;
+      actions = `<div class="act-row"><button class="btn-ok" data-act="unstick" title="Key Y">${L('🔄 跳过并继续 (Y)', '🔄 Retry / Continue (Y)')}</button><button class="btn-bad" data-act="abort" title="Key N">${L('🔪 终止卡死 (N)', '🔪 Kill Stalled (N)')}</button></div>`;
     }
 
     const loopBanner = (s.loopSteps >= 3 && s.status === 'running')
-      ? `<div class="warn-loop"><span>🌀 死循环预警：推理 ⇄ 工具已连续往返 <b>${s.loopSteps}</b> 步</span><button class="btn-bad" data-act="abort">🛑 介入</button></div>` : '';
+      ? `<div class="warn-loop"><span>${L(`🌀 死循环预警：推理 ⇄ 工具已连续往返 <b>${s.loopSteps}</b> 步`, `🌀 Loop warning: Think ⇄ Tools bounced <b>${s.loopSteps}</b> steps`)}</span><button class="btn-bad" data-act="abort">${L('🛑 介入', '🛑 Stop')}</button></div>` : '';
     const ctxBanner = (s.ctxPct >= 80)
-      ? `<div class="warn-ctx"><span>🔴 上下文红线预警（<b>${s.ctxPct}%</b> ≥ 80%）：接近窗口上限，建议尽快压缩或新开会话</span></div>` : '';
+      ? `<div class="warn-ctx"><span>${L(`🔴 上下文红线预警（<b>${s.ctxPct}%</b> ≥ 80%）：接近窗口上限，建议尽快压缩或新开会话`, `🔴 Context Redline (<b>${s.ctxPct}%</b> ≥ 80%): nearing limit — compact or start a fresh session`)}</span></div>` : '';
 
     const ctxCol = s.ctxPct >= 80 ? 'var(--bad)' : s.ctxPct > 60 ? 'var(--hi)' : 'var(--cool)';
     const tb = timeBarHTML(s.timeBy);
     const cancelBtn = s.status === 'running'
-      ? `<button class="jump btn-bad" data-act="abort" title="立即中断本轮 (agent.cancel / 快捷键 N)">🛑 中断</button>` : '';
-    const wsHtml = s.workspace ? `<code class="ws-tag" title="工作区目录">📁 ${esc(s.workspace)}</code>` : '';
+      ? `<button class="jump btn-bad" data-act="abort" title="agent.cancel / Key N">${L('🛑 中断', '🛑 Stop')}</button>` : '';
+    const wsHtml = s.workspace ? `<code class="ws-tag" title="${L('工作区目录', 'Workspace')}">📁 ${esc(s.workspace)}</code>` : '';
+    const subTreeHtml = buildSubTreeHTML(s);
 
     inspEl.innerHTML = `
       <div class="insp-head">
         <span class="chip" style="background:${s.color}"></span>
         <div class="insp-title">
           <div><b>${esc(s.label)}</b> ${wsHtml}${esc(s.task)}</div>
-          <div class="mute">${esc(st.name)}（${esc(st.place)}） · 第${s.turn || 1}轮${s.step ? ` 步${s.step}` : ''} · ${(s.tokens / 1000).toFixed(1)}k tok</div>
+          <div class="mute">${esc(st.name)} (${esc(st.place)}) · ${L(`第${s.turn || 1}轮${s.step ? ` 步${s.step}` : ''}`, `Turn ${s.turn || 1}${s.step ? ` Step ${s.step}` : ''}`)} · ${(s.tokens / 1000).toFixed(1)}k tok</div>
         </div>
         <div class="insp-r">
           <span class="badge ${badge[0]}">${badge[1]}</span>
           ${cancelBtn}
-          <button class="jump" data-act="jump" title="切到该 DSH 会话窗口">↗ 跳转</button>
+          <button class="jump" data-act="jump" title="${L('切到该 DSH 会话窗口', 'Switch to this session in DSH')}">${L('↗ 跳转', '↗ Open')}</button>
         </div>
       </div>
       <div class="insp-now">${esc(s.quip || s.activity)}</div>
-      ${actions}${loopBanner}${ctxBanner}
+      ${actions}${loopBanner}${ctxBanner}${subTreeHtml}
       <div class="pipe">${dots}</div>
       <div class="meters">
-        <div class="mrow"><span>上下文水位</span><b>${s.ctxPct}%${s.ctxPct >= 80 ? ' 🔴' : s.ctxPct > 75 ? ' ⚠' : ''}</b></div>
+        <div class="mrow"><span>${L('上下文水位', 'Context Window')}</span><b>${s.ctxPct}%${s.ctxPct >= 80 ? ' 🔴' : s.ctxPct > 75 ? ' ⚠' : ''}</b></div>
         <div class="bar-bg"><i style="width:${s.ctxPct}%;background:${ctxCol}"></i></div>
-        <div class="mrow" style="margin-top:5px"><span>耗时分布</span><span class="mute">${tb.label}</span></div>
+        <div class="mrow" style="margin-top:5px"><span>${L('耗时分布', 'Time Breakdown')}</span><span class="mute">${tb.label}</span></div>
         ${tb.bar}
       </div>
       <div class="insp-tools">${tools}</div>
-      <ul class="hist">${hist || '<li class="mute">等待事件…</li>'}</ul>`;
+      <ul class="hist">${hist || `<li class="mute">${L('等待事件…', 'Waiting for events…')}</li>`}</ul>`;
 
     inspEl.querySelectorAll('[data-act]').forEach(btn => {
       btn.onclick = () => runSessionAction(s, btn.dataset.act, btn.dataset.val);
+    });
+    inspEl.querySelectorAll('[data-focus]').forEach(node => {
+      node.onclick = () => {
+        const tid = node.dataset.focus;
+        if (tid && Sim.sessions.has(tid)) { selectedId = tid; renderPanels(); }
+      };
     });
   }
 
@@ -415,18 +467,20 @@
     const blockers = [...Sim.sessions.values()].filter(s => s.waitingFor || s.stalled);
     if (!blockers.length) { miniAlertEl.hidden = true; return; }
     const b = blockers[0];
-    const kind = b.stalled ? `⏱ 卡住 ${Math.floor(b.stallSec)}s` : b.waitingFor === 'question' ? '❓ 等你回答' : '✋ 等你批准';
+    const kind = b.stalled
+      ? L(`⏱ 卡住 ${Math.floor(b.stallSec)}s`, `⏱ Stalled ${Math.floor(b.stallSec)}s`)
+      : b.waitingFor === 'question' ? L('❓ 等你回答', '❓ Question') : L('✋ 等你批准', '✋ Approval');
     let quickBtns = '';
     if (b.waitingFor === 'approval') {
-      quickBtns = `<button type="button" class="ma-ok" data-ma="approve">✅ 批准</button><button type="button" class="ma-bad" data-ma="reject">✋ 拒绝</button>`;
+      quickBtns = `<button type="button" class="ma-ok" data-ma="approve">${L('✅ 批准', '✅ Yes')}</button><button type="button" class="ma-bad" data-ma="reject">${L('✋ 拒绝', '✋ No')}</button>`;
     } else if (b.waitingFor === 'question') {
-      quickBtns = (b.questionOpts || ['继续', '跳过']).slice(0, 2).map(o => `<button type="button" class="ma-ask" data-ma="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
+      quickBtns = (b.questionOpts || [L('继续', 'Continue'), L('跳过', 'Skip')]).slice(0, 2).map(o => `<button type="button" class="ma-ask" data-ma="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
     } else if (b.stalled) {
-      quickBtns = `<button type="button" class="ma-ok" data-ma="unstick">🔄 继续</button><button type="button" class="ma-bad" data-ma="abort">🔪 终止</button>`;
+      quickBtns = `<button type="button" class="ma-ok" data-ma="unstick">${L('🔄 继续', '🔄 Retry')}</button><button type="button" class="ma-bad" data-ma="abort">${L('🔪 终止', '🔪 Kill')}</button>`;
     }
     miniAlertEl.hidden = false;
-    miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b>${b.workspace ? ` <code class="ws-tag">${esc(b.workspace)}</code>` : ''} ${kind}${blockers.length > 1 ? `（+${blockers.length - 1}）` : ''}</span>` +
-      `<span class="ma-btns">${quickBtns}<button type="button" data-ma="jump">↗ 跳转</button><button type="button" data-ma="expand">🗖 展开</button></span>`;
+    miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b>${b.workspace ? ` <code class="ws-tag">${esc(b.workspace)}</code>` : ''} ${kind}${blockers.length > 1 ? ` (+${blockers.length - 1})` : ''}</span>` +
+      `<span class="ma-btns">${quickBtns}<button type="button" data-ma="jump">${L('↗ 跳转', '↗ Open')}</button><button type="button" data-ma="expand">${L('🗖 展开', '🗖 Full')}</button></span>`;
     miniAlertEl.querySelectorAll('[data-ma]').forEach(btn => {
       btn.onclick = () => {
         const ma = btn.dataset.ma;
@@ -446,13 +500,16 @@
     ensureSelected();
     const ordered = getOrderedSessions();
     const mainCount = ordered.filter(s => !s.parent).length, subCount = ordered.length - mainCount;
-    document.getElementById('sessCount').textContent = `${mainCount} 主会话${subCount ? ` + ${subCount} 子代理` : ''}（1:1）`;
+    document.getElementById('sessCount').textContent = L(
+      `${mainCount} 主会话${subCount ? ` + ${subCount} 子代理` : ''}（1:1）`,
+      `${mainCount} main${subCount ? ` + ${subCount} sub` : ''} (1:1)`
+    );
     sessEl.innerHTML = ordered.map(s => {
-      const b = s.stalled ? ['err', '卡死']
-        : s.waitingFor === 'approval' ? ['wait', '待批']
-        : s.waitingFor === 'question' ? ['ask', '待答']
-        : s.alert > 0 ? ['err', '异常']
-        : s.status === 'running' ? ['run', '运行'] : ['idle', '待机'];
+      const b = s.stalled ? ['err', L('卡死', 'Stalled')]
+        : s.waitingFor === 'approval' ? ['wait', L('待批', 'Approve')]
+        : s.waitingFor === 'question' ? ['ask', L('待答', 'Question')]
+        : s.alert > 0 ? ['err', L('异常', 'Alert')]
+        : s.status === 'running' ? ['run', L('运行', 'Run')] : ['idle', L('待机', 'Idle')];
       const wsTag = !s.parent && s.workspace ? `<code class="ws-tag">${esc(s.workspace)}</code>` : '';
       return `<div class="sess ${s.parent ? 'child' : ''} ${selectedId === s.id ? 'sel' : ''}" data-id="${s.id}">
         <span class="chip" style="background:${s.color}"></span>
@@ -496,33 +553,30 @@
     pcv.width = pw; pcv.height = ph;
     const g = pcv.getContext('2d');
     g.imageSmoothingEnabled = false;
-    const st = Sim.stats, th = Art.getTheme();
+    const st = Sim.stats, th = Art.getTheme(), meta = tMeta(th);
     const cleanId = String(th?.id || 'workshop').replace(/^u_/, '');
     const ac = (th?.pack?.accent) || getComputedStyle(document.body).getPropertyValue('--hi').trim() || '#ffcc4d';
     const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
     const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 21;
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
 
-    // Retro 16-bit outer frame & pixel rivets
     g.fillStyle = '#0b0f1a'; g.fillRect(0, 0, pw, ph);
     g.fillStyle = '#151c2e'; g.fillRect(10, 10, pw - 20, ph - 20);
     g.strokeStyle = ac; g.lineWidth = 2; g.strokeRect(11, 11, pw - 22, ph - 22);
     g.strokeStyle = '#2b3552'; g.strokeRect(15, 15, pw - 30, ph - 30);
     [[14, 14], [pw - 18, 14], [14, ph - 18], [pw - 18, ph - 18]].forEach(([rx, ry]) => { g.fillStyle = ac; g.fillRect(rx, ry, 4, 4); });
 
-    // Header
     g.font = 'bold 16px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
     g.textBaseline = 'top';
     g.fillStyle = ac;
-    g.fillText('🎮 今日像素打工日报 · PIXEL WORK DAILY', 28, 24);
+    g.fillText(L('🎮 今日像素打工日报 · PIXEL WORK DAILY', '🎮 PIXEL WORK DAILY REPORT'), 28, 24);
     const today = new Date().toISOString().slice(0, 10);
-    const worldTag = `${th.label}${cleanId && cleanId !== '__preview' ? ' #' + cleanId : ''} · ${today}`;
+    const worldTag = `${meta.label || th.label}${cleanId && cleanId !== '__preview' ? ' #' + cleanId : ''} · ${today}`;
     g.font = '12px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
     g.textAlign = 'right'; g.fillStyle = '#9fb0cc';
     g.fillText(worldTag, pw - 28, 27);
     g.textAlign = 'left';
 
-    // 640x360 live pixel stage snapshot + crisp character tags
     const sx = 40, sy = 52;
     g.fillStyle = '#000'; g.fillRect(sx - 2, sy - 2, Art.W + 4, Art.H + 4);
     g.drawImage(cv, sx, sy, Art.W, Art.H);
@@ -537,14 +591,13 @@
       g.fillStyle = '#ece7da'; g.fillText(txt, lx + 4, ly + 1);
     });
 
-    // 6-card pixel telemetry strip
     const cards = [
-      ['已完成轮次', String(st.turns)],
-      ['生成 Token', `${(st.tokens / 1000).toFixed(1)}k`],
-      ['派出子代理', String(st.subagents)],
-      ['扛过 429 限流', String(st.retries || 0)],
-      ['上下文浓缩', `${st.compactions}次 (-${(st.savedTokens / 1000).toFixed(0)}k)`],
-      ['成就解锁', `${achUnlocked}/${achTotal}`],
+      [L('已完成轮次', 'Turns Done'), String(st.turns)],
+      [L('生成 Token', 'Tokens'), `${(st.tokens / 1000).toFixed(1)}k`],
+      [L('派出子代理', 'Subagents'), String(st.subagents)],
+      [L('扛过 429 限流', '429 Retries'), String(st.retries || 0)],
+      [L('上下文浓缩', 'Compactions'), `${st.compactions} (-${(st.savedTokens / 1000).toFixed(0)}k)`],
+      [L('成就解锁', 'Achievements'), `${achUnlocked}/${achTotal}`],
     ];
     const cw = 102, cgGap = 6, cy = 424;
     cards.forEach(([lbl, val], idx) => {
@@ -560,13 +613,12 @@
     });
     g.textAlign = 'left';
 
-    // Footer MVP + install watermark
     g.fillStyle = '#0e1424'; g.fillRect(sx, 490, Art.W, 30);
     g.fillStyle = ac; g.fillRect(sx, 490, 3, 30);
     g.font = '11px ui-monospace, Menlo, "PingFang SC", monospace';
     const mvpText = mvp
-      ? `🏆 最卷会话：${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 16)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`
-      : `🐾 吉祥物陪伴：${th.mascot?.name || '橘猫'} · 小人互动 ${st.meets || 0} 次`;
+      ? L(`🏆 最卷会话：${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 16)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`, `🏆 MVP Session: ${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 18)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`)
+      : L(`🐾 吉祥物陪伴：${meta.mascotName || '橘猫'} · 小人互动 ${st.meets || 0} 次`, `🐾 Mascot: ${meta.mascotName || 'Cat'} · Social meets: ${st.meets || 0}`);
     g.fillStyle = '#ece7da'; g.fillText(mvpText, sx + 10, 499);
     g.textAlign = 'right'; g.fillStyle = ac;
     g.fillText('dsh plugin add dsh-pixel-world', sx + Art.W - 10, 499);
@@ -578,33 +630,33 @@
   function openReport() {
     const st = Sim.stats, tb = timeBarHTML(st.timeBy);
     const topTools = Object.entries(st.tools).sort((a, b) => b[1] - a[1]).slice(0, 5)
-      .map(([k, v]) => `<div><code>${esc(k)}</code><span>${v} 次</span></div>`).join('') || '<div class="mute">还没有调用记录</div>';
-    const th = Art.getTheme();
+      .map(([k, v]) => `<div><code>${esc(k)}</code><span>${v}×</span></div>`).join('') || `<div class="mute">${L('还没有调用记录', 'No tool calls recorded yet')}</div>`;
+    const th = Art.getTheme(), meta = tMeta(th);
     const cleanId = String(th?.id || 'workshop').replace(/^u_/, '');
     const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
     const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 0;
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
     reportBody.innerHTML = `
       <div class="rgrid r4">
-        <div class="rcard"><b>${st.turns}</b><span>已完成轮次</span></div>
-        <div class="rcard"><b>${(st.tokens / 1000).toFixed(1)}k</b><span>累计生成 Token</span></div>
-        <div class="rcard"><b>${st.subagents}</b><span>派出子代理</span></div>
-        <div class="rcard"><b>${st.compactions}</b><span>压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）</span></div>
-        <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>审批 / 提问</span></div>
-        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>卡死 / ${esc(th.mascot.name)}</span></div>
-        <div class="rcard"><b>${st.meets || 0}</b><span>小人互动</span></div>
-        <div class="rcard"><b>${achUnlocked}/${achTotal}</b><span>成就解锁</span></div>
+        <div class="rcard"><b>${st.turns}</b><span>${L('已完成轮次', 'Turns Completed')}</span></div>
+        <div class="rcard"><b>${(st.tokens / 1000).toFixed(1)}k</b><span>${L('累计生成 Token', 'Total Tokens')}</span></div>
+        <div class="rcard"><b>${st.subagents}</b><span>${L('派出子代理', 'Subagents')}</span></div>
+        <div class="rcard"><b>${st.compactions}</b><span>${L(`压缩（省 ${(st.savedTokens / 1000).toFixed(0)}k）`, `Compacted (-${(st.savedTokens / 1000).toFixed(0)}k)`)}</span></div>
+        <div class="rcard"><b>${st.approvals} / ${st.questions}</b><span>${L('审批 / 提问', 'Approvals / Q&A')}</span></div>
+        <div class="rcard"><b>${st.stalls} / ${st.catPets}</b><span>${L('卡死', 'Stalls')} / ${esc(meta.mascotName)}</span></div>
+        <div class="rcard"><b>${st.meets || 0}</b><span>${L('小人互动', 'Social Meets')}</span></div>
+        <div class="rcard"><b>${achUnlocked}/${achTotal}</b><span>${L('成就解锁', 'Achievements')}</span></div>
       </div>
-      <h3>全局耗时分布（${tb.label}）</h3>
+      <h3>${L(`全局耗时分布（${tb.label}）`, `Global Time Breakdown (${tb.label})`)}</h3>
       ${tb.bar}
-      <h3>最忙工具榜</h3>
+      <h3>${L('最忙工具榜', 'Top Tools')}</h3>
       <div class="rlist">${topTools}</div>
-      ${mvp ? `<p class="rmvp">🏆 当前最卷会话：<b>${esc(mvp.label)} ${esc(mvp.task)}</b>（${(mvp.tokens / 1000).toFixed(1)}k tok）</p>` : ''}
+      ${mvp ? `<p class="rmvp">${L('🏆 当前最卷会话：', '🏆 Top Session: ')}<b>${esc(mvp.label)} ${esc(mvp.task)}</b> (${(mvp.tokens / 1000).toFixed(1)}k tok)</p>` : ''}
       <div class="rp-row" style="justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px">
-        <span class="mute">dsh-pixel-world · ${esc(th.label)}${cleanId !== '__preview' ? ` · <code>#${esc(cleanId)}</code>` : ''}</span>
+        <span class="mute">dsh-pixel-world · ${esc(meta.label || th.label)}${cleanId !== '__preview' ? ` · <code>#${esc(cleanId)}</code>` : ''}</span>
         <span class="rp-row">
-          <button id="exportReportPng" class="btn-ask">🖼 导出打工日报 PNG</button>
-          <button id="copyReportBtn" class="btn-ok">📋 复制晒图战报</button>
+          <button id="exportReportPng" class="btn-ask">${L('🖼 导出打工日报 PNG', '🖼 Export Daily PNG')}</button>
+          <button id="copyReportBtn" class="btn-ok">${L('📋 复制晒图战报', '📋 Copy Summary')}</button>
         </span>
       </div>`;
     const pngBtn = document.getElementById('exportReportPng');
@@ -615,7 +667,7 @@
         const a = document.createElement('a');
         a.href = href; a.download = fname;
         document.body.appendChild(a); a.click(); a.remove();
-        pngBtn.textContent = '✅ 已导出日报 PNG！';
+        pngBtn.textContent = L('✅ 已导出日报 PNG！', '✅ Exported PNG!');
       };
       if (typeof pcv.toBlob === 'function') {
         pcv.toBlob(blob => {
@@ -631,9 +683,12 @@
     const copyBtn = document.getElementById('copyReportBtn');
     if (copyBtn) copyBtn.onclick = async () => {
       const shareUrl = `https://mark-qtech.github.io/dsh-pixel-world/${cleanId && cleanId !== '__preview' ? `?theme=${encodeURIComponent(cleanId)}` : ''}`;
-      const text = `🎮 今日 DeepSeek 像素世界战报（${th.label}${cleanId !== '__preview' ? ` · #${cleanId}` : ''}）：完成 ${st.turns} 轮 · 生成 ${(st.tokens / 1000).toFixed(1)}k tok · 派出 ${st.subagents} 个子代理 · 互动 ${st.meets || 0} 次 · 解锁 ${achUnlocked}/${achTotal} 成就！\n在线试玩：${shareUrl}`;
-      try { await navigator.clipboard.writeText(text); copyBtn.textContent = '✅ 已复制，去晒图吧！'; }
-      catch (_) { copyBtn.textContent = '⚠ 请手动截图分享'; }
+      const text = L(
+        `🎮 今日 DeepSeek 像素世界战报（${meta.label || th.label}${cleanId !== '__preview' ? ` · #${cleanId}` : ''}）：完成 ${st.turns} 轮 · 生成 ${(st.tokens / 1000).toFixed(1)}k tok · 派出 ${st.subagents} 个子代理 · 互动 ${st.meets || 0} 次 · 解锁 ${achUnlocked}/${achTotal} 成就！\n在线试玩：${shareUrl}`,
+        `🎮 Today in DeepSeek Pixel World (${meta.label || th.label}${cleanId !== '__preview' ? ` · #${cleanId}` : ''}): ${st.turns} turns · ${(st.tokens / 1000).toFixed(1)}k tok · ${st.subagents} subagents · ${st.meets || 0} social meets · ${achUnlocked}/${achTotal} achievements!\nLive preview: ${shareUrl}`
+      );
+      try { await navigator.clipboard.writeText(text); copyBtn.textContent = L('✅ 已复制，去晒图吧！', '✅ Copied!'); }
+      catch (_) { copyBtn.textContent = L('⚠ 请手动截图分享', '⚠ Please copy manually'); }
     };
     modal.hidden = false;
   }
@@ -652,8 +707,8 @@
     Sim.steerSession(sid, txt);
     inputEl.value = '';
     hintEl.innerHTML = isIdle
-      ? `<b>📢 已向 ${esc(s ? s.label : sid)} 追加任务（agent.followup）</b>「${esc(txt)}」——已入队开启下一轮。`
-      : `<b>📢 已向 ${esc(s ? s.label : sid)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
+      ? L(`<b>📢 已向 ${esc(s ? s.label : sid)} 追加任务（agent.followup）</b>「${esc(txt)}」——已入队开启下一轮。`, `<b>📢 Queued follow-up for ${esc(s ? s.label : sid)}</b> "${esc(txt)}"`)
+      : L(`<b>📢 已向 ${esc(s ? s.label : sid)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`, `<b>📢 Sent steer to ${esc(s ? s.label : sid)}</b> "${esc(txt)}" (applies at next step)`);
     renderPanels();
   }
   if (steerBtn) steerBtn.onclick = () => submitSteerFrom(steerInput, selectedId);
@@ -691,7 +746,7 @@
     const isMini = !!mini;
     document.body.classList.toggle('mini', isMini);
     if (btnViewMode) {
-      btnViewMode.textContent = isMini ? '🗖 完整视图' : '🗕 迷你视图';
+      btnViewMode.textContent = isMini ? L('🗖 完整视图', '🗖 Full View') : L('🗕 迷你视图', '🗕 Mini View');
       btnViewMode.classList.toggle('on', !isMini);
     }
     try { localStorage.setItem(PIN_VIEW_KEY, isMini ? 'mini' : 'full'); } catch (_) {}
@@ -712,7 +767,7 @@
     document.body.classList.add('is-pinned');
     if (btnViewMode) btnViewMode.hidden = false;
     if (btnPin) {
-      btnPin.textContent = '📌 取消置顶';
+      btnPin.textContent = L('📌 取消置顶', '📌 Unpin');
       btnPin.classList.add('on');
     }
     const origJump = Sim.jumpToSession;
@@ -731,11 +786,12 @@
     };
   }
 
-  let activePipWin = null, activePopWin = null;
+  let activePipWin = null, activePopWin = null, dockedPinBusy = false;
   function setDockedPinBusy(on) {
+    dockedPinBusy = !!on;
     if (isPinnedWindow || !btnPin) return;
-    btnPin.classList.toggle('on', !!on);
-    btnPin.textContent = on ? '📌 已在外部置顶' : '📌 置顶';
+    btnPin.classList.toggle('on', dockedPinBusy);
+    btnPin.textContent = dockedPinBusy ? L('📌 已在外部置顶', '📌 Pinned') : L('📌 置顶', '📌 Pin');
   }
 
   async function openExternalPinnedWindow() {
@@ -789,19 +845,18 @@
       return u.toString();
     };
 
-    // 1) Web (Chrome / Edge)：使用 Document Picture-in-Picture 在外部开启系统级始终置顶独立小窗
     if (!isElectron && topWin.documentPictureInPicture && typeof topWin.documentPictureInPicture.requestWindow === 'function') {
       try {
         const pipWin = await topWin.documentPictureInPicture.requestWindow({ width: sz.w, height: sz.h });
         activePipWin = pipWin;
         try { topWin.__DSH_PIXEL_WORLD_PIP__ = pipWin; } catch (_) {}
         setDockedPinBusy(true);
-        pipWin.document.title = '像素世界 · 置顶';
+        pipWin.document.title = L('像素世界 · 置顶', 'Pixel World · Pinned');
         pipWin.document.documentElement.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden;background:#0d111c';
         pipWin.document.body.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden;background:#0d111c';
         const iframe = pipWin.document.createElement('iframe');
         iframe.src = buildChildUrl('pip');
-        iframe.title = '像素世界外部置顶窗口';
+        iframe.title = L('像素世界外部置顶窗口', 'Pixel World Pinned Window');
         iframe.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#0d111c';
         pipWin.document.body.appendChild(iframe);
         if (inSameOriginParent) {
@@ -830,7 +885,6 @@
       } catch (_) {}
     }
 
-    // 2) DSH 服务端原生外部置顶窗（Electron 桌面端 macOS/Windows/Linux 与不支持 Document-PiP 的浏览器）
     if (Sim.isLive()) {
       const res = await postPin('/pixel-world/pin', {
         action: 'open',
@@ -843,12 +897,11 @@
         return;
       }
       if (isElectron) {
-        hintEl.innerHTML = `<b>📌 置顶窗口启动失败</b>${esc(res?.error || '未找到原生置顶窗驱动')}`;
+        hintEl.innerHTML = `<b>${L('📌 置顶窗口启动失败', '📌 Failed to open pinned window')}</b>${esc(res?.error || 'driver unavailable')}`;
         return;
       }
     }
 
-    // 3) 独立网页打开（GitHub Pages / file:// / Firefox & Safari）时在外部弹出独立窗口
     if (!isElectron) {
       try {
         const pop = window.open(
@@ -877,12 +930,12 @@
       } catch (_) {}
     }
 
-    hintEl.innerHTML = '<b>📌 外部置顶提示</b>浏览器拦截了外部弹出窗口，请允许本页弹窗或在 Chrome / Edge 中打开。';
+    hintEl.innerHTML = L('<b>📌 外部置顶提示</b>浏览器拦截了外部弹出窗口，请允许本页弹窗或在 Chrome / Edge 中打开。', '<b>📌 Popup Blocked</b> Allow popups for this page or open in Chrome / Edge for Picture-in-Picture.');
   }
 
-  $('btnPause').onclick = e => { const p = !Sim.isPaused(); Sim.setPaused(p); e.target.textContent = p ? '▶ 继续' : '⏸ 暂停'; e.target.classList.toggle('on', p); };
+  $('btnPause').onclick = e => { const p = !Sim.isPaused(); Sim.setPaused(p); e.target.textContent = p ? L('▶ 继续', '▶ Resume') : L('⏸ 暂停', '⏸ Pause'); e.target.classList.toggle('on', p); };
   $('speed').onchange = e => Sim.setSpeed(+e.target.value);
-  $('btnBubbles').onclick = e => { showAllBubbles = !showAllBubbles; e.target.classList.toggle('on', showAllBubbles); e.target.textContent = showAllBubbles ? '💬 全部气泡' : '💬 仅焦点气泡'; };
+  $('btnBubbles').onclick = e => { showAllBubbles = !showAllBubbles; e.target.classList.toggle('on', showAllBubbles); e.target.textContent = showAllBubbles ? L('💬 全部气泡', '💬 All Bubbles') : L('💬 仅焦点气泡', '💬 Focus Only'); };
   if (btnViewMode) btnViewMode.onclick = () => setPinnedViewMode(!document.body.classList.contains('mini'), true);
   if (btnPin) btnPin.onclick = () => { void openExternalPinnedWindow(); };
 
@@ -894,17 +947,18 @@
       try { window.parent.postMessage(d, location.origin); } catch (_) {}
     }
   });
+
   // 智能自动切景引擎（严格默认关闭 🎭，不劫持用户手动选择；开启后支持白班/夜班时段与 429/异常紧急切景及 20s 自动恢复）
   const AUTOWORLD_KEY = 'dsh_pixel_world_autoworld';
   const BUNDLED_COMMUNITY_CHOICES = [
-    ['cat-cafe', '🐱 温暖街角猫咖（社区）'],
-    ['cyber-hotpot', '🍲 赛博重庆火锅夜市（社区）'],
-    ['code-icu', '🏥 代码急诊室 ICU（社区）'],
-    ['midnight-office', '🏢 深夜大厂格子间（社区）'],
-    ['boba-shop', '🧋 爆单手打柠檬奶茶铺（社区）'],
-    ['bamboo-teahouse', '🍵 竹林烟雨茶馆（社区）'],
-    ['arcade-90s', '🕹️ 90年代霓虹街机厅（社区）'],
-    ['snow-onsen', '♨️ 雪山温泉木屋（社区）'],
+    ['cat-cafe', '🐱 温暖街角猫咖（社区）', '🐱 Cozy Cat Cafe (Community)'],
+    ['cyber-hotpot', '🍲 赛博重庆火锅夜市（社区）', '🍲 Cyber Hotpot Alley (Community)'],
+    ['code-icu', '🏥 代码急诊室 ICU（社区）', '🏥 Code ICU ER (Community)'],
+    ['midnight-office', '🏢 深夜大厂格子间（社区）', '🏢 Midnight Office (Community)'],
+    ['boba-shop', '🧋 爆单手打柠檬奶茶铺（社区）', '🧋 Boba Tea Shop (Community)'],
+    ['bamboo-teahouse', '🍵 竹林烟雨茶馆（社区）', '🍵 Bamboo Tea House (Community)'],
+    ['arcade-90s', '🕹️ 90年代霓虹街机厅（社区）', '🕹️ 90s Neon Arcade (Community)'],
+    ['snow-onsen', '♨️ 雪山温泉木屋（社区）', '♨️ Snowy Onsen Inn (Community)'],
   ];
   const autoModal = $('autoWorldModal'), autoBody = $('autoWorldBody'), btnAutoWorld = $('btnAutoWorld');
   let autoWorld = { enabled: false, day: 'cat-cafe', night: 'cyber-hotpot', alert: 'code-icu' };
@@ -926,7 +980,9 @@
     if (!btnAutoWorld) return;
     const isEmerg = autoWorld.enabled && Date.now() < autoAlertUntil;
     btnAutoWorld.classList.toggle('on', autoWorld.enabled);
-    btnAutoWorld.textContent = !autoWorld.enabled ? '🎭 自动切景' : (isEmerg ? '🚨 紧急切景中' : '🎭 自动切景开');
+    btnAutoWorld.textContent = !autoWorld.enabled
+      ? L('🎭 自动切景', '🎭 Auto-World')
+      : (isEmerg ? L('🚨 紧急切景中', '🚨 Alert World') : L('🎭 自动切景开', '🎭 Auto-World On'));
   }
 
   async function applyAutoSlot(targetSlug, fallbackBuiltin, reasonHtml) {
@@ -956,24 +1012,33 @@
     syncAutoWorldBtn();
     if (!autoWorld.enabled) return Promise.resolve();
     if (Date.now() < autoAlertUntil) {
-      return applyAutoSlot(autoWorld.alert, 'xianxia', announce ? '<b>🚨 紧急切景生效中</b>恢复平稳 20 秒后将自动切回当前时段世界。' : '');
+      return applyAutoSlot(autoWorld.alert, 'xianxia', announce ? L('<b>🚨 紧急切景生效中</b>恢复平稳 20 秒后将自动切回当前时段世界。', '<b>🚨 Emergency World Active</b> Will auto-recover 20s after stability returns.') : '');
     }
     const h = Number.isFinite(hourOverride) ? hourOverride : new Date().getHours();
     const isDay = h >= 7 && h < 22;
     const slot = isDay ? autoWorld.day : autoWorld.night;
     const fb = isDay ? 'kitchen' : 'workshop';
-    return applyAutoSlot(slot, fb, announce ? `<b>🎭 自动切景已生效</b>当前按${isDay ? '白班（07:00–21:59）' : '夜班（22:00–06:59）'}规则切换世界。` : '');
+    return applyAutoSlot(slot, fb, announce
+      ? L(`<b>🎭 自动切景已生效</b>当前按${isDay ? '白班（07:00–21:59）' : '夜班（22:00–06:59）'}规则切换世界。`, `<b>🎭 Auto-World Active</b> Switched to ${isDay ? 'Daytime (07:00–21:59)' : 'Night (22:00–06:59)'} slot.`)
+      : '');
   }
 
   function triggerEmergencyAutoWorld(reasonText, recoverMs = 20000) {
     if (!autoWorld.enabled) return;
     autoAlertUntil = Date.now() + Math.max(1000, recoverMs);
     clearTimeout(autoRecoverTimer);
-    void applyAutoSlot(autoWorld.alert, 'xianxia', `<b>🚨 自动切景：紧急切入抢修世界</b>${esc(reasonText)}（平稳 ${Math.round(recoverMs / 1000)} 秒后自动恢复）`);
+    void applyAutoSlot(
+      autoWorld.alert,
+      'xianxia',
+      L(
+        `<b>🚨 自动切景：紧急切入抢修世界</b>${esc(reasonText)}（平稳 ${Math.round(recoverMs / 1000)} 秒后自动恢复）`,
+        `<b>🚨 Auto-World Alert</b> ${esc(reasonText)} (recovers after ${Math.round(recoverMs / 1000)}s calm)`
+      )
+    );
     autoRecoverTimer = setTimeout(() => {
       if (!autoWorld.enabled) return;
       const hasStall = [...Sim.sessions.values()].some(x => x.stalled);
-      if (hasStall) { triggerEmergencyAutoWorld('仍有会话超时阻塞中', recoverMs); return; }
+      if (hasStall) { triggerEmergencyAutoWorld(L('仍有会话超时阻塞中', 'Session still stalled'), recoverMs); return; }
       autoAlertUntil = 0;
       void evaluateAutoWorld({ announce: true });
     }, recoverMs + 80);
@@ -986,10 +1051,10 @@
     Object.values(Art.THEMES).forEach(th => {
       if (isPreviewTheme(th)) return;
       seen.add(normKey(th.id));
-      opts.push([th.id, th.label]);
+      opts.push([th.id, tMeta(th).label]);
     });
-    BUNDLED_COMMUNITY_CHOICES.forEach(([slug, lbl]) => {
-      if (!seen.has(normKey(slug))) { seen.add(normKey(slug)); opts.push([slug, lbl]); }
+    BUNDLED_COMMUNITY_CHOICES.forEach(([slug, lblZh, lblEn]) => {
+      if (!seen.has(normKey(slug))) { seen.add(normKey(slug)); opts.push([slug, L(lblZh, lblEn)]); }
     });
     return opts.map(([val, lbl]) => {
       const sel = normKey(val) === normKey(selectedVal) ? 'selected' : '';
@@ -1001,17 +1066,17 @@
     if (!autoModal || !autoBody) return;
     autoBody.innerHTML = `
       <div class="rp-row" style="justify-content:space-between;padding:8px 10px;background:var(--sub);border-left:3px solid ${autoWorld.enabled ? 'var(--ok)' : 'var(--mute)'};margin-bottom:10px">
-        <span><b>${autoWorld.enabled ? '🟢 自动切景已开启' : '⚪ 自动切景默认关闭'}</b><br><span class="mute" style="font-size:11px">关闭时绝不改动你手动选择的主题</span></span>
-        <button type="button" id="awToggle" class="${autoWorld.enabled ? 'on' : 'btn-ok'}">${autoWorld.enabled ? '关闭自动切景' : '🎭 开启自动切景'}</button>
+        <span><b>${autoWorld.enabled ? L('🟢 自动切景已开启', '🟢 Auto-World Enabled') : L('⚪ 自动切景默认关闭', '⚪ Auto-World Disabled (Default)')}</b><br><span class="mute" style="font-size:11px">${L('关闭时绝不改动你手动选择的主题', 'Never overrides your manual theme selection when off')}</span></span>
+        <button type="button" id="awToggle" class="${autoWorld.enabled ? 'on' : 'btn-ok'}">${autoWorld.enabled ? L('关闭自动切景', 'Turn Off') : L('🎭 开启自动切景', '🎭 Turn On')}</button>
       </div>
       <div class="rlist" style="gap:8px">
-        <div><span>☀️ 白班时段（07:00 – 21:59）</span><select id="awDay">${buildAutoWorldOptions(autoWorld.day)}</select></div>
-        <div><span>🌙 深夜时段（22:00 – 06:59）</span><select id="awNight">${buildAutoWorldOptions(autoWorld.night)}</select></div>
-        <div><span>🚨 连续 429 限流 / 报错 / 卡死</span><select id="awAlert">${buildAutoWorldOptions(autoWorld.alert)}</select></div>
+        <div><span>${L('☀️ 白班时段（07:00 – 21:59）', '☀️ Daytime (07:00 – 21:59)')}</span><select id="awDay">${buildAutoWorldOptions(autoWorld.day)}</select></div>
+        <div><span>${L('🌙 深夜时段（22:00 – 06:59）', '🌙 Late Night (22:00 – 06:59)')}</span><select id="awNight">${buildAutoWorldOptions(autoWorld.night)}</select></div>
+        <div><span>${L('🚨 连续 429 限流 / 报错 / 卡死', '🚨 Repeated 429 / Error / Stalled')}</span><select id="awAlert">${buildAutoWorldOptions(autoWorld.alert)}</select></div>
       </div>
-      <p class="mute" style="font-size:11px;margin:10px 0 8px">遇到连续 429 限流、请求报错或工具卡死时自动切入紧急场景；恢复平稳 20 秒后自动切回昼夜世界。</p>
+      <p class="mute" style="font-size:11px;margin:10px 0 8px">${L('遇到连续 429 限流、请求报错或工具卡死时自动切入紧急场景；恢复平稳 20 秒后自动切回昼夜世界。', 'Automatically enters Emergency World on repeated 429 retries, errors, or tool stalls, then recovers after 20s calm.')}</p>
       <div class="rp-row" style="justify-content:flex-end">
-        <button type="button" id="awTestAlert" class="btn-ask">⚡ 预览紧急切景 (5s)</button>
+        <button type="button" id="awTestAlert" class="btn-ask">${L('⚡ 预览紧急切景 (5s)', '⚡ Test Emergency Slot (5s)')}</button>
       </div>`;
     autoBody.querySelector('#awToggle').onclick = async () => {
       autoWorld.enabled = !autoWorld.enabled;
@@ -1024,7 +1089,7 @@
         let manual = 'workshop';
         try { manual = localStorage.getItem('dsh_pixel_world_theme') || 'workshop'; } catch (_) {}
         if (Art.THEMES[manual]) applyTheme(manual);
-        hintEl.innerHTML = '<b>🎭 已关闭自动切景</b>已恢复你手动选择的像素世界。';
+        hintEl.innerHTML = L('<b>🎭 已关闭自动切景</b>已恢复你手动选择的像素世界。', '<b>🎭 Auto-World Disabled</b> Restored your manual theme.');
       }
       openAutoWorldModal();
     };
@@ -1038,7 +1103,7 @@
     });
     autoBody.querySelector('#awTestAlert').onclick = () => {
       if (!autoWorld.enabled) { autoWorld.enabled = true; saveAutoWorld(); }
-      triggerEmergencyAutoWorld('手动预览紧急切景', 5000);
+      triggerEmergencyAutoWorld(L('手动预览紧急切景', 'Manual emergency preview'), 5000);
       openAutoWorldModal();
     };
     autoModal.hidden = false;
@@ -1052,7 +1117,7 @@
     if (!autoWorld.enabled) return;
     if ((ev.kind === 'llm/retry' && ((s?.retriesInTurn || 0) >= 2 || Sim.weather.level === 'storm'))
       || ev.kind === 'agent/request-error' || ev.kind === 'agent/stalled') {
-      triggerEmergencyAutoWorld(ev.data?.summary || '检测到 429 限流或异常');
+      triggerEmergencyAutoWorld(ev.data?.summary || L('检测到 429 限流或异常', '429 rate-limit or error detected'));
     }
   });
 
@@ -1076,7 +1141,7 @@
   function syncNotifBtn() {
     if (!btnNotif) return;
     btnNotif.classList.toggle('on', notifOn);
-    btnNotif.textContent = notifOn ? '🔔 通知开' : '🔕 通知关';
+    btnNotif.textContent = notifOn ? L('🔔 通知开', '🔔 Alerts On') : L('🔕 通知关', '🔕 Alerts Off');
   }
   syncNotifBtn();
   if (btnNotif) {
@@ -1085,11 +1150,11 @@
         notifOn = false;
         try { localStorage.setItem(NOTIF_KEY, '0'); } catch (_) {}
         syncNotifBtn();
-        hintEl.innerHTML = '<b>🔕 已关闭系统桌面通知</b>';
+        hintEl.innerHTML = L('<b>🔕 已关闭系统桌面通知</b>', '<b>🔕 Desktop Notifications Disabled</b>');
         return;
       }
       if (typeof Notification === 'undefined') {
-        hintEl.innerHTML = '<b>🔕 无法开启桌面通知</b>当前运行环境不支持 Notification API。';
+        hintEl.innerHTML = L('<b>🔕 无法开启桌面通知</b>当前运行环境不支持 Notification API。', '<b>🔕 Notifications Unavailable</b> Notification API is not supported here.');
         return;
       }
       let perm = Notification.permission;
@@ -1097,13 +1162,13 @@
         try { perm = await Notification.requestPermission(); } catch (_) {}
       }
       if (perm !== 'granted') {
-        hintEl.innerHTML = '<b>🔕 桌面通知未获授权</b>请在浏览器或系统通知设置中允许通知后再试。';
+        hintEl.innerHTML = L('<b>🔕 桌面通知未获授权</b>请在浏览器或系统通知设置中允许通知后再试。', '<b>🔕 Permission Denied</b> Please allow notifications in browser/OS settings.');
         return;
       }
       notifOn = true;
       try { localStorage.setItem(NOTIF_KEY, '1'); } catch (_) {}
       syncNotifBtn();
-      hintEl.innerHTML = '<b>🔔 已开启系统桌面通知</b>待批准、待提问、工具卡死、连续 429 限流或主会话完成时将推送提醒。';
+      hintEl.innerHTML = L('<b>🔔 已开启系统桌面通知</b>待批准、待提问、工具卡死、连续 429 限流或主会话完成时将推送提醒。', '<b>🔔 Desktop Notifications Enabled</b> Alerts on approval, question, stall, repeated 429, or turn completion.');
     };
   }
   Sim.onEvent((ev, s) => {
@@ -1111,13 +1176,13 @@
     const k = ev.kind, d = ev.data || {};
     let title = '', body = '';
     const tagRepo = s.workspace ? `[${s.workspace}] ` : '';
-    if (k === 'approval/wait') { title = `✋ ${s.label} ${tagRepo}等待你批准`; body = d.target || s.task; }
-    else if (k === 'question/wait') { title = `❓ ${s.label} ${tagRepo}等你回答`; body = d.question || s.task; }
-    else if (k === 'agent/stalled') { title = `⏱ ${s.label} ${tagRepo}工具超时卡住`; body = `${d.target || s.tool || 'tool'} (${Math.round(d.sec || s.stallSec || 15)}s)`; }
-    else if (k === 'llm/retry' && (s.retriesInTurn >= 2 || Sim.weather.level === 'storm')) { title = `⚡ ${s.label} ${tagRepo}连续限流重试`; body = d.summary || '模型 429 限流退避中'; }
+    if (k === 'approval/wait') { title = L(`✋ ${s.label} ${tagRepo}等待你批准`, `✋ ${s.label} ${tagRepo}awaiting approval`); body = d.target || s.task; }
+    else if (k === 'question/wait') { title = L(`❓ ${s.label} ${tagRepo}等你回答`, `❓ ${s.label} ${tagRepo}has a question`); body = d.question || s.task; }
+    else if (k === 'agent/stalled') { title = L(`⏱ ${s.label} ${tagRepo}工具超时卡住`, `⏱ ${s.label} ${tagRepo}stalled`); body = `${d.target || s.tool || 'tool'} (${Math.round(d.sec || s.stallSec || 15)}s)`; }
+    else if (k === 'llm/retry' && (s.retriesInTurn >= 2 || Sim.weather.level === 'storm')) { title = L(`⚡ ${s.label} ${tagRepo}连续限流重试`, `⚡ ${s.label} ${tagRepo}HTTP 429 retries`); body = d.summary || 'HTTP 429 backoff'; }
     else if (k === 'turn/end' && !s.parent) {
       const ok = !d.reason || d.reason.kind === 'completed';
-      title = `${ok ? '✅' : '🛑'} ${s.label} ${tagRepo}${ok ? '本轮已完成' : '本轮中断'}`;
+      title = `${ok ? '✅' : '🛑'} ${s.label} ${tagRepo}${ok ? L('本轮已完成', 'turn completed') : L('本轮中断', 'turn ended')}`;
       body = s.task;
     }
     if (!title) return;
@@ -1164,7 +1229,7 @@
       if (!t) return;
       if (key === 'y' || key === 'Y') {
         if (t.waitingFor === 'approval') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'approve'); }
-        else if (t.waitingFor === 'question') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'answer', (t.questionOpts || ['继续'])[0]); }
+        else if (t.waitingFor === 'question') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'answer', (t.questionOpts || [L('继续', 'Continue')])[0]); }
         else if (t.stalled) { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'unstick'); }
       } else {
         if (t.waitingFor === 'approval') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'reject'); }
@@ -1173,22 +1238,28 @@
     }
   });
 
-  $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? '🔊 音效' : '🔇 音效'; if (Sim.sfx.on) Sim.sfx.play('done'); };
+  $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? L('🔊 音效', '🔊 SFX') : L('🔇 音效', '🔇 SFX'); if (Sim.sfx.on) Sim.sfx.play('done'); };
   $('btnAdd').onclick = () => Sim.addSession();
 
-  const bindTrigger = (id, type, msg) => {
+  const bindTrigger = (id, type, msgZh, msgEn) => {
     $(id).onclick = () => {
       const target = Sim.trigger(type, selectedId);
-      if (target) { const s = Sim.sessions.get(target); hintEl.innerHTML = `<b>已对 ${esc(s ? s.label : target)} 下发：</b>${msg}（将在下一步生效）`; }
+      if (target) {
+        const s = Sim.sessions.get(target);
+        hintEl.innerHTML = L(
+          `<b>已对 ${esc(s ? s.label : target)} 下发：</b>${msgZh}（将在下一步生效）`,
+          `<b>Queued on ${esc(s ? s.label : target)}:</b> ${msgEn} (next step)`
+        );
+      }
     };
   };
-  bindTrigger('btnApproval', 'approval', '✋ 触发等审批（点右侧批准或双击小人）');
-  bindTrigger('btnQuestion', 'question', '❓ 触发等提问（右侧可直接点选项回复）');
-  bindTrigger('btnStall', 'stall', '⏱ 模拟工具超时卡死（沙漏出现后可重试或终止）');
-  bindTrigger('btnSub', 'subagent', '🤖 派出子代理');
-  bindTrigger('btnCompact', 'compact', '🗜 触发上下文压缩');
-  bindTrigger('btnRetry', 'retry', '⚡ 模拟限流（看小人拿扳手敲反应堆！）');
-  bindTrigger('btnAbort', 'abort', '🛑 紧急中断本轮');
+  bindTrigger('btnApproval', 'approval', '✋ 触发等审批（点右侧批准或双击小人）', '✋ Trigger approval wait');
+  bindTrigger('btnQuestion', 'question', '❓ 触发等提问（右侧可直接点选项回复）', '❓ Trigger question prompt');
+  bindTrigger('btnStall', 'stall', '⏱ 模拟工具超时卡死（沙漏出现后可重试或终止）', '⏱ Simulate tool stall');
+  bindTrigger('btnSub', 'subagent', '🤖 派出子代理', '🤖 Dispatch subagent');
+  bindTrigger('btnCompact', 'compact', '🗜 触发上下文压缩', '🗜 Trigger context compaction');
+  bindTrigger('btnRetry', 'retry', '⚡ 模拟限流（看小人拿扳手敲反应堆！）', '⚡ Simulate HTTP 429 retry');
+  bindTrigger('btnAbort', 'abort', '🛑 紧急中断本轮', '🛑 Abort current turn');
 
   const modeEl = $('mode'), urlEl = $('sseUrl'), connEl = $('btnConnect');
   const simBtns = ['btnAdd', 'btnApproval', 'btnQuestion', 'btnStall', 'btnSub', 'btnCompact', 'btnRetry', 'btnAbort'];
@@ -1212,6 +1283,85 @@
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
   Sim.onEvent(ev => { if (ev.kind === 'dsh/hello') { enterLiveMode(); renderPanels(); } });
 
+  // 双语界面同步（自动同步顶部栏、弹窗标题、检查器、8 房间标签与 13 套世界名称）
+  const btnLang = $('btnLang');
+  function applyDomLang() {
+    const en = !!(I18n && I18n.isEn());
+    document.documentElement.lang = en ? 'en' : 'zh-CN';
+    document.title = L('像素世界（Pixel World） · DSH 会话实时动画', 'Pixel World · Live DeepSeek Harness Session World');
+    const h1 = document.querySelector('header h1');
+    if (h1) h1.innerHTML = en
+      ? 'Pixel World<small>13+ Worlds · AI Theme Studio & Gallery · Live Multi-Agent Visualizer</small>'
+      : '像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small>';
+    if (btnLang) btnLang.textContent = en ? '🌐 中文' : '🌐 EN';
+    if ($('btnStudio')) $('btnStudio').textContent = L('🎨 主题工坊', '🎨 Studio');
+    if ($('btnGallery')) $('btnGallery').textContent = L('🌐 广场', '🌐 Gallery');
+    const lb = $('liveBadge');
+    if (lb) lb.innerHTML = `<span class="rec" style="background:#4ade80"></span>${L('DSH 实时', 'DSH Live')}`;
+    if (modeEl && modeEl.options.length >= 2) {
+      modeEl.options[0].textContent = L('数据源：模拟剧本', 'Source: Demo Sim');
+      modeEl.options[1].textContent = L('数据源：实时 SSE', 'Source: Live SSE');
+    }
+    if ($('btnConnect')) $('btnConnect').textContent = L('连接', 'Connect');
+    if ($('btnPause')) $('btnPause').textContent = Sim.isPaused() ? L('▶ 继续', '▶ Resume') : L('⏸ 暂停', '⏸ Pause');
+    if ($('btnBubbles')) $('btnBubbles').textContent = showAllBubbles ? L('💬 全部气泡', '💬 All Bubbles') : L('💬 仅焦点气泡', '💬 Focus Only');
+    if ($('btnReplay')) $('btnReplay').innerHTML = `<span id="recDot" class="rec"></span>${L('⏪ 回放', '⏪ Replay')}`;
+    if ($('btnReport')) $('btnReport').textContent = L('📊 战报', '📊 Report');
+    if ($('btnSfx')) $('btnSfx').textContent = Sim.sfx.on ? L('🔊 音效', '🔊 SFX') : L('🔇 音效', '🔇 SFX');
+    if (isPinnedWindow) {
+      if (btnPin) btnPin.textContent = L('📌 取消置顶', '📌 Unpin');
+      if (btnViewMode) btnViewMode.textContent = document.body.classList.contains('mini') ? L('🗖 完整视图', '🗖 Full View') : L('🗕 迷你视图', '🗕 Mini View');
+    } else {
+      setDockedPinBusy(dockedPinBusy);
+    }
+    const barLbl = document.querySelector('.bar .lbl');
+    if (barLbl) barLbl.textContent = L('原型演戏开关（仅模拟测试用，接真实 DSH 后自动隐藏）：', 'Demo triggers (hidden automatically in live DSH):');
+    const barLabels = [
+      ['btnAdd', '＋ 新会话', '＋ Session'],
+      ['btnApproval', '✋ 等审批', '✋ Approval'],
+      ['btnQuestion', '❓ 等提问', '❓ Question'],
+      ['btnStall', '⏱ 模拟卡死', '⏱ Stall'],
+      ['btnSub', '🤖 派子代理', '🤖 Subagent'],
+      ['btnCompact', '🗜 触发压缩', '🗜 Compact'],
+      ['btnRetry', '⚡ 限流', '⚡ 429'],
+      ['btnAbort', '🛑 中断', '🛑 Abort'],
+    ];
+    barLabels.forEach(([id, zh, eTxt]) => { if ($(id)) $(id).textContent = L(zh, eTxt); });
+    const boxes = document.querySelectorAll('aside .box h2');
+    if (boxes[0]) boxes[0].innerHTML = `${L('当前聚焦会话', 'FOCUSED SESSION')}<span>${L('双击小人戳它/放行', 'Double-click sprite to poke/resolve')}</span>`;
+    if (boxes[1]) boxes[1].innerHTML = `${L('全部会话 SESSIONS', 'SESSIONS')}<span id="sessCount"></span>`;
+    if (boxes[2]) boxes[2].textContent = L('原始事件流 EVENTS', 'LIVE EVENTS');
+    if ($('closeStudio')) $('closeStudio').textContent = L('✕ 返回面板', '✕ Back');
+    if ($('stSubmit')) $('stSubmit').textContent = L('📤 投稿', '📤 Submit');
+    if ($('stShare')) $('stShare').textContent = L('🔗 分享', '🔗 Share');
+    if ($('stSave')) $('stSave').textContent = L('💾 保存', '💾 Save');
+    const mTitles = [
+      ['#reportModal .mhead h2', '📊 今日像素战报', '📊 Pixel Work Daily Report'],
+      ['#autoWorldModal .mhead h2', '🎭 智能自动切景（昼夜 / 429 紧急状态）', '🎭 Smart Auto-World (Day / Night / 429 Alert)'],
+      ['#achModal .mhead h2', '🏆 像素成就图鉴', '🏆 Pixel Achievements & Mascot Gear'],
+      ['#replayModal .mhead h2', '⏪ 回放最近一轮', '⏪ Turn Replay & GIF Export'],
+    ];
+    mTitles.forEach(([sel, zh, eTxt]) => { const n = document.querySelector(sel); if (n) n.textContent = L(zh, eTxt); });
+    ['closeReport', 'closeAutoWorld', 'closeAch', 'closeReplay'].forEach(id => { if ($(id)) $(id).textContent = L('✕ 关闭', '✕ Close'); });
+    const rpNote = document.querySelector('#replayModal p.mute');
+    if (rpNote) rpNote.textContent = L(
+      '自动录制最近 90 秒（8 帧/秒，只存在本机内存里）。每一轮从「开始」录到「回到待机」，导出的 GIF 会带上会话标签和水印。',
+      'Buffers the last 90s locally in memory (8 fps). Each turn is bookmarked automatically and exported GIFs include sprite tags & watermark.'
+    );
+    syncAutoWorldBtn();
+    syncNotifBtn();
+    refreshThemeList();
+    refreshRoomTags();
+    showRoomHint(lastRoomIdx);
+    renderPanels();
+    if (!modal.hidden) openReport();
+    if (autoModal && !autoModal.hidden) openAutoWorldModal();
+  }
+  if (btnLang && I18n) {
+    btnLang.onclick = () => I18n.toggle();
+    I18n.onChange(applyDomLang);
+  }
+
   // 加载用户自制主题 & 初始化主题下拉框 & 检查 URL 分享链接 / 社区短链
   if (Kit) Kit.loadUser();
   refreshThemeList();
@@ -1221,6 +1371,7 @@
   let initTheme = queryTheme;
   if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_world_theme') || localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
   applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
+  applyDomLang();
   if (Studio && queryRemix && /^[a-z0-9_-]{1,64}$/i.test(queryRemix)) {
     Studio.loadCommunityPack(queryRemix, { remix: true }).catch(() => {});
   } else if (Studio && queryTheme && !Art.THEMES[queryTheme] && /^[a-z0-9_-]{1,64}$/i.test(queryTheme)) {
@@ -1231,7 +1382,7 @@
   if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 
   let lastT = performance.now(), uiTick = 0, lastDrawAt = 0;
-  const world = { meets: Sim.meets, weather: Sim.weather };
+  const world = { meets: Sim.meets, weather: Sim.weather, packets: Sim.packets, mascotAcc: 'none' };
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     if (document.hidden) { requestAnimationFrame(frame); return; }
@@ -1239,6 +1390,7 @@
     Sim.tick(dt, now);
     if (!paused || now - lastInteractAt < 400 || now - lastDrawAt >= 90) {
       lastDrawAt = now;
+      world.mascotAcc = (window.PixelFun && window.PixelFun.getMascotAcc) ? window.PixelFun.getMascotAcc() : 'none';
       Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, paused, world);
       for (let i = 0; i < 8; i++) {
         const live = Art.STAGES[i].act > 0, el = roomTags[i];

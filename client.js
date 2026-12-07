@@ -24,11 +24,12 @@ function pixelWorld(require) {
     },
   }
 
-  function resolvePanelUrl() {
+  function resolvePanelUrl(isEn = false) {
+    const path = isEn ? `${ENTRY_PATH}&lang=en` : ENTRY_PATH
     try {
-      return new URL(ENTRY_PATH, window.location.origin).toString()
+      return new URL(path, window.location.origin).toString()
     } catch {
-      return ENTRY_PATH
+      return path
     }
   }
 
@@ -402,7 +403,7 @@ function pixelWorld(require) {
 
       return h('iframe', {
         ref: iframeRef,
-        src: resolvePanelUrl(),
+        src: resolvePanelUrl(t('title') === 'Pixel World'),
         title: t('iframeTitle'),
         style: {
           border: '0',

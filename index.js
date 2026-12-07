@@ -317,6 +317,7 @@ export function createHandlers(ctx, config = Config({}), { pinOptions, fetchImpl
             currentPack: body.currentPack,
             roomIndex: body.roomIndex,
             rules: body.rules,
+            lang: body.lang === 'en' ? 'en' : 'zh',
           }
           if (!wantStream) {
             return await generateThemePack(genInput, controller.signal)
