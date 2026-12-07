@@ -58,29 +58,9 @@
   body.mini header h1,body.mini #btnStudio,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
-  body.is-floating.mini main,body.float-card.mini main{max-width:none;padding:6px}
+  body.is-pinned.mini main{max-width:none;padding:6px}
   body.mini aside,body.mini .bar,body.mini .hint,body.mini h1 small{display:none}
-  body.is-floating .bar{display:none}
-
-  #standaloneBackdrop{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);
-    background:radial-gradient(circle at center,#161c2c 0%,#080b12 100%);z-index:1}
-  #standaloneBackdrop[hidden]{display:none !important}
-  #standaloneBackdrop .sb-card{max-width:460px;padding:18px 22px;background:var(--panel);border:2px dashed var(--line);border-radius:8px;line-height:1.6}
-  #standaloneBackdrop b{color:var(--hi)}
-  #floatBar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 8px;background:var(--hdr);
-    border-bottom:1px solid var(--line);font-size:12px;cursor:grab;user-select:none;touch-action:none;flex:none}
-  #floatBar[hidden]{display:none !important}
-  body.float-card.dragging #floatBar{cursor:grabbing}
-  #floatBar .fb-title{font-weight:700;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #floatBar .fb-title span{font-weight:400;color:var(--mute);margin-left:6px;font-size:11px}
-  #floatBar .fb-btns{display:flex;gap:4px;flex:none}
-  #floatBar .fb-btns button{padding:2px 7px;font-size:11px}
-  #floatGrip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:10;touch-action:none;
-    background:linear-gradient(135deg,transparent 50%,var(--hi) 50%,var(--hi) 62%,transparent 62%,transparent 76%,var(--hi) 76%)}
-  #floatGrip[hidden]{display:none !important}
-  body.float-card #floatWrap{position:fixed;z-index:50;display:flex;flex-direction:column;background:var(--bg);
-    border:2px solid var(--hi);border-radius:6px;box-shadow:0 14px 38px #000c;overflow:hidden}
-  body.float-card #floatScroll{flex:1 1 auto;min-height:0;overflow:auto}
+  body.is-pinned .bar{display:none}
 
   .left{display:flex;flex-direction:column;gap:8px;min-width:0}
   .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #0004;overflow:hidden}
@@ -253,23 +233,6 @@
 </style>
 </head>
 <body data-theme="workshop">
-<div id="standaloneBackdrop" hidden>
-  <div class="sb-card">
-    <div>🪟 <b>像素世界正以自由悬浮窗模式运行</b></div>
-    <div style="margin-top:6px">按住悬浮窗顶部标题栏可<b>拖动到任意位置</b>，右下角可缩放；点击 <b>🗖 展开 / 🗕 迷你</b> 后依然保持悬浮可拖动。<br>点击 <b>📌 桌面置顶</b> 可弹出到系统桌面独立小窗（支持跨应用/多显示器）。</div>
-    <button id="sbRestore" type="button" style="margin-top:12px" class="btn-ok">⤢ 还原为铺满页面</button>
-  </div>
-</div>
-<div id="floatWrap">
-<div id="floatBar" hidden>
-  <div class="fb-title">⠿ 像素世界<span>按住拖动 · 迷你/展开皆可移位</span></div>
-  <div class="fb-btns">
-    <button id="fbSize" type="button">🗖 展开</button>
-    <button id="fbPip" type="button">📌 桌面置顶</button>
-    <button id="fbDock" type="button">⤢ 还原</button>
-  </div>
-</div>
-<div id="floatScroll">
 <header>
   <h1>像素世界<small>Pixel World · 13 套世界 + 主题工坊 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
@@ -292,9 +255,8 @@
     <button id="btnReplay" title="回放最近一轮 / 导出 GIF"><span id="recDot" class="rec"></span>⏪ 回放</button>
     <button id="btnAch" title="像素成就">🏆 0/20</button>
     <button id="btnReport">📊 战报</button>
-    <button id="btnFloat" title="在页面/会话上方变为可自由拖放缩放的悬浮挂窗（迷你与展开状态皆可拖动）">🪟 悬浮窗</button>
-    <button id="btnMini" title="切换紧凑迷你视图 / 完整展开面板（悬浮状态下保持可拖动）">🗕 迷你视图</button>
-    <button id="btnPip" title="弹出跨应用/多显示器的系统级置顶独立小窗">📌 桌面置顶</button>
+    <button id="btnViewMode" title="在置顶窗口内切换迷你视图与完整视图" hidden>🗖 完整视图</button>
+    <button id="btnPin" title="在外部打开始终置顶的独立窗口（置顶状态下可自由切换迷你/完整视图）">📌 置顶</button>
     <button id="btnSfx">🔇 音效</button>
     <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
   </div>
@@ -336,9 +298,6 @@
     <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
 </main>
-</div>
-<div id="floatGrip" title="拖动缩放大小" hidden></div>
-</div>
 
 <div id="reportModal" class="modal" hidden>
   <div class="mcard">

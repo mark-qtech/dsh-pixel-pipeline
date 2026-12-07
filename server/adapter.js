@@ -557,9 +557,19 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
     }
   }
 
-  function buildSnapshotEvents() {
-    hydrateFromHost()
+  function broadcastUiEvent(kind, data) {
+    broadcast({
+      sid: '—',
+      parent: null,
+      kind,
+      data: data && typeof data === 'object' ? data : {},
+      t: Date.now(),
+    })
+  }
+
+  function buildSnapshotEvents({ bridgeOnly = false, pinOpen = false } = {}) {
     const now = Date.now()
+    if (!bridgeOnly) hydrateFromHost()
     const events = [
       {
         sid: '—',
@@ -568,7 +578,15 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
         data: { live: true, sessions: trackedSessions.size, summary: '已接入真实 DSH 运行时' },
         t: now,
       },
+      {
+        sid: '—',
+        parent: null,
+        kind: 'dsh/pin-status',
+        data: { open: Boolean(pinOpen) },
+        t: now,
+      },
     ]
+    if (bridgeOnly) return events
     const all = [...trackedSessions.values()]
     const ordered = [
       ...all.filter(s => !s.parent),
@@ -1200,6 +1218,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
     trackedSessions,
     hydrateFromHost,
     buildSnapshotEvents,
+    broadcastUiEvent,
     subscribeSSE,
     steerSession,
     cancelSession,

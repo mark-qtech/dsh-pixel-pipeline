@@ -6,14 +6,15 @@ import vm from 'node:vm'
 
 const ROOT = resolve(import.meta.dirname, '..')
 
-test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) and manages mini/expanded draggable float state', () => {
+test('client.js registers main + sidebar slots (no shell.overlay) and coordinates external pin via SSE & postMessage', () => {
   const clientCode = readFileSync(resolve(ROOT, 'client.js'), 'utf8')
   const stripped = clientCode.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
   assert.equal(/^\s*(?:import|export)\b/m.test(stripped), false, 'client.js must contain no raw ESM syntax')
 
   let loadedModule = null
   const listeners = new Map()
-  const iframeWin = { kind: 'iframeWindow', posted: [], postMessage(m) { this.posted.push(m) } }
+  const bridgeInstances = []
+  const iframeWin = { kind: 'iframeWindow' }
   const openedSessions = []
   const selectedPanels = []
   const slotRegistrations = []
@@ -89,11 +90,24 @@ test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) a
     for (const fn of listeners.get(type) || []) fn(eventObj)
   }
 
+  class FakeEventSource {
+    constructor(url) {
+      this.url = url
+      this.closed = false
+      this.onmessage = null
+      bridgeInstances.push(this)
+    }
+    emit(ev) {
+      this.onmessage?.({ data: JSON.stringify(ev) })
+    }
+    close() {
+      this.closed = true
+    }
+  }
+
   vm.runInNewContext(clientCode, {
     window: {
       location: { origin: 'http://localhost:3120' },
-      innerWidth: 1280,
-      innerHeight: 800,
       addEventListener(type, fn) {
         if (!listeners.has(type)) listeners.set(type, [])
         listeners.get(type).push(fn)
@@ -108,6 +122,7 @@ test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) a
         load(entry) { loadedModule = entry },
       },
     },
+    EventSource: FakeEventSource,
     URL,
   })
 
@@ -142,16 +157,19 @@ test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) a
   const mainSlot = slotRegistrations.find(s => s.desc.name === 'main')
   const sideSlot = slotRegistrations.find(s => s.desc.name === 'sidebar.panellist')
   const overlaySlot = slotRegistrations.find(s => s.desc.name === 'shell.overlay')
+  assert.equal(overlaySlot, undefined, 'shell.overlay must not be registered')
   assert.equal(mainSlot.desc.key, 'pixel-world')
   assert.equal(sideSlot.desc.id, 'pixel-world')
   assert.equal(sideSlot.desc.label(), '像素世界')
-  assert.equal(overlaySlot.desc.id, 'pixel-world-float')
 
-  // Initially docked in main slot, overlay closed
+  // Bridge EventSource subscribes to /pixel-world/events?bridge=1
+  assert.equal(bridgeInstances.length, 1)
+  assert.equal(bridgeInstances[0].url, '/pixel-world/events?bridge=1')
+
+  // Initially docked in main slot
   const panelEl = renderComp(mainSlot.comp)
   assert.equal(panelEl.type, 'iframe')
   assert.equal(panelEl.props.src, 'http://localhost:3120/pixel-world/?live=1')
-  assert.equal(renderComp(overlaySlot.comp), null)
 
   const iconEl = renderComp(sideSlot.comp, { size: 18 })
   assert.equal(iconEl.type, 'svg')
@@ -164,7 +182,7 @@ test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) a
   })
   assert.equal(openedSessions.length, 0)
 
-  // Same-origin message from iframe focuses target session and clears main panel
+  // Same-origin message focuses target session and returns to workspace
   emitWindow('message', {
     origin: 'http://localhost:3120',
     source: iframeWin,
@@ -173,66 +191,48 @@ test('client.js registers dsh-pixel-world slots (main, sidebar, shell.overlay) a
   assert.deepEqual(openedSessions[0], { parentSessionId: 'main_1', id: 'sub_1' })
   assert.deepEqual(selectedPanels, [null])
 
-  // Request mini floating overlay -> main panel shows placeholder, overlay shows 480x320 fixed window
+  // pin-local open=true switches main panel to pinned card & clears main tab
   emitWindow('message', {
     origin: 'http://localhost:3120',
     source: iframeWin,
-    data: { type: 'pixel-world/float-request', open: true, mini: true },
+    data: { type: 'pixel-world/pin-local', open: true },
   })
-  const dockedPlaceholder = renderComp(mainSlot.comp)
-  assert.equal(dockedPlaceholder.type, 'div')
-  let overlayEl = renderComp(overlaySlot.comp)
-  assert.equal(overlayEl.props['data-pixel-world-float'], 'mini')
-  assert.equal(overlayEl.props.style.position, 'fixed')
-  assert.equal(overlayEl.props.style.width, '480px')
-  assert.equal(overlayEl.props.style.height, '320px')
+  const pinnedCard = renderComp(mainSlot.comp)
+  assert.equal(pinnedCard.type, 'div')
+  assert.equal(pinnedCard.props['data-pixel-world-pinned-card'], '1')
+  assert.equal(selectedPanels.length, 2)
 
-  // Expanding to full view keeps the overlay open & draggable at 920x580
+  // pin-local open=false restores docked iframe
   emitWindow('message', {
     origin: 'http://localhost:3120',
     source: iframeWin,
-    data: { type: 'pixel-world/mini-changed', mini: false },
+    data: { type: 'pixel-world/pin-local', open: false },
   })
-  overlayEl = renderComp(overlaySlot.comp)
-  assert.equal(overlayEl.props['data-pixel-world-float'], 'expanded')
-  assert.equal(overlayEl.props.style.position, 'fixed')
-  assert.equal(overlayEl.props.style.width, '920px')
-  assert.equal(overlayEl.props.style.height, '580px')
-
-  // Dragging expanded overlay via titlebar updates left/top position anywhere within viewport
-  const dragBar = overlayEl.children.find(c => c.props?.key === 'bar')
-  dragBar.props.onPointerDown({ button: 0, clientX: 500, clientY: 100, pointerId: 1, preventDefault() {}, stopPropagation() {} })
-  overlayEl = renderComp(overlaySlot.comp)
-  assert.equal(overlayEl.children.find(c => c.props?.key === 'frame').props.style.pointerEvents, 'none')
-  emitWindow('pointermove', { clientX: 250, clientY: 140 })
-  emitWindow('pointerup', {})
-  overlayEl = renderComp(overlaySlot.comp)
-  assert.equal(overlayEl.props['data-pixel-world-float'], 'expanded')
-  assert.equal(overlayEl.props.style.left, '90px')
-  assert.equal(overlayEl.props.style.top, '92px')
-
-  // Docking back restores main iframe and closes overlay
-  emitWindow('message', {
-    origin: 'http://localhost:3120',
-    source: iframeWin,
-    data: { type: 'pixel-world/float-request', open: false },
-  })
-  assert.equal(renderComp(overlaySlot.comp), null)
   assert.equal(renderComp(mainSlot.comp).type, 'iframe')
-  assert.equal(selectedPanels[selectedPanels.length - 1], 'pixel-world')
+
+  // Bridge SSE events dsh/pin-status and dsh/focus-session work even while PixelWorldPanel is unmounted
+  bridgeInstances[0].emit({ kind: 'dsh/pin-status', data: { open: true } })
+  assert.equal(renderComp(mainSlot.comp).props['data-pixel-world-pinned-card'], '1')
+  bridgeInstances[0].emit({ kind: 'dsh/focus-session', data: { sid: 'sub_1', parent: 'main_1' } })
+  assert.equal(openedSessions.length, 2)
+  bridgeInstances[0].emit({ kind: 'dsh/pin-status', data: { open: false } })
+  assert.equal(renderComp(mainSlot.comp).type, 'iframe')
 })
 
-test('index.html and app.js define floating, mini/expand, and OS PiP controls cleanly', () => {
+test('index.html and app.js expose converged #btnPin + #btnViewMode without float-card buttons', () => {
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
-  for (const id of ['floatWrap', 'floatBar', 'floatScroll', 'floatGrip', 'btnFloat', 'btnMini', 'btnPip', 'fbSize', 'fbPip', 'fbDock']) {
+  for (const id of ['btnPin', 'btnViewMode']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
+  for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar']) {
+    assert.equal(html.includes(`id="${oldId}"`), false, `index.html must not contain #${oldId}`)
+  }
   assert.doesNotThrow(() => new vm.Script(appCode, { filename: 'app.js' }))
-  assert.match(appCode, /pixel-world\/float-request/)
-  assert.match(appCode, /pixel-world\/mini-changed/)
+  assert.match(appCode, /\/pixel-world\/pin/)
+  assert.match(appCode, /\/pixel-world\/pin-ctl/)
+  assert.match(appCode, /setPinnedViewMode/)
   assert.match(appCode, /documentPictureInPicture/)
-  assert.match(appCode, /requestPictureInPicture/)
 })
 
 test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () => {

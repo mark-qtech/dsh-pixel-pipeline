@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import z from '@deepseek-ai/schemastery'
 import { BodyParseError, admitOwner, readJsonBody, requirePostGuards, securityHeaders, sendEmpty, sendJson } from './server/auth.js'
 import { createRuntimeAdapter } from './server/adapter.js'
+import { createPinWindowManager } from './server/pin-window.js'
 import { createThemeGenerator } from './server/theme-gen.js'
 
 export const name = 'dsh-pixel-world'
@@ -51,13 +52,20 @@ const STATIC_FILES = new Map(
   ALLOWLIST_PATHS.map(([rel, contentType]) => [rel, { diskPath: resolve(PKG_DIR, rel), contentType }]),
 )
 
-export function createHandlers(ctx, config = Config({})) {
+export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
   const adapter = createRuntimeAdapter(ctx, {
     stallThresholdMs: () => (typeof config?.stallThresholdMs?.get === 'function' ? config.stallThresholdMs.get() : config?.stallThresholdMs) ?? 20_000,
   })
   const generateThemePack = createThemeGenerator(ctx, config, adapter)
   const fileCache = new Map()
   const activeSseResponses = new Set()
+
+  const pinManager = createPinWindowManager({
+    ...pinOptions,
+    routeInnerRequest: (pathname, search, req, res) => dispatchAuthorized(pathname, search, req, res),
+    onStatusChange: (open) => adapter.broadcastUiEvent('dsh/pin-status', { open }),
+    onFocusSession: (sid, parent) => adapter.broadcastUiEvent('dsh/focus-session', { sid, parent }),
+  })
 
   function serveStatic(req, res, relPath) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -97,7 +105,7 @@ export function createHandlers(ctx, config = Config({})) {
     return true
   }
 
-  function handleSSE(req, res) {
+  function handleSSE(req, res, { bridgeOnly = false } = {}) {
     if (req.method !== 'GET') {
       res.setHeader('allow', 'GET')
       sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
@@ -112,7 +120,7 @@ export function createHandlers(ctx, config = Config({})) {
     res.flushHeaders?.()
 
     res.write('retry: 2000\n\n')
-    const snapshot = adapter.buildSnapshotEvents()
+    const snapshot = adapter.buildSnapshotEvents({ bridgeOnly, pinOpen: pinManager.isOpen() })
     for (const ev of snapshot) {
       res.write(`data: ${JSON.stringify(ev)}\n\n`)
     }
@@ -120,6 +128,7 @@ export function createHandlers(ctx, config = Config({})) {
     activeSseResponses.add(res)
     const unsubscribe = adapter.subscribeSSE((ev) => {
       if (res.writableEnded || res.destroyed) return
+      if (bridgeOnly && !String(ev?.kind || '').startsWith('dsh/')) return
       try {
         res.write(`data: ${JSON.stringify(ev)}\n\n`)
       } catch {}
@@ -164,34 +173,16 @@ export function createHandlers(ctx, config = Config({})) {
     sendJson(res, statusCode || (result.ok ? 200 : 400), payload)
   }
 
-  function redirectRoot(req, res) {
-    if (!admitOwner(ctx, req, res)) return
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.setHeader('allow', 'GET, HEAD')
-      sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
+  async function dispatchAuthorized(path, search, req, res) {
+    if (path === `${PREFIX}/`) {
+      if (!serveStatic(req, res, 'index.html')) {
+        sendJson(res, 404, { ok: false, error: 'not-found' })
+      }
       return
     }
-    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
-    res.statusCode = 302
-    securityHeaders(res)
-    res.setHeader('location', `${PREFIX}/${parsed.search}`)
-    res.end()
-  }
-
-  function indexRoute(req, res) {
-    if (!admitOwner(ctx, req, res)) return
-    if (!serveStatic(req, res, 'index.html')) {
-      sendJson(res, 404, { ok: false, error: 'not-found' })
-    }
-  }
-
-  async function prefixRoute(req, res) {
-    if (!admitOwner(ctx, req, res)) return
-    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
-    const path = parsed.pathname
-
     if (path === `${PREFIX}/events`) {
-      handleSSE(req, res)
+      const bridgeOnly = new URLSearchParams(search || '').get('bridge') === '1'
+      handleSSE(req, res, { bridgeOnly })
       return
     }
     if (path === `${PREFIX}/steer`) {
@@ -225,7 +216,58 @@ export function createHandlers(ctx, config = Config({})) {
     sendEmpty(res, 404)
   }
 
+  function redirectRoot(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('allow', 'GET, HEAD')
+      sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
+      return
+    }
+    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
+    res.statusCode = 302
+    securityHeaders(res)
+    res.setHeader('location', `${PREFIX}/${parsed.search}`)
+    res.end()
+  }
+
+  function indexRoute(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    if (!serveStatic(req, res, 'index.html')) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+    }
+  }
+
+  async function prefixRoute(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
+    const path = parsed.pathname
+
+    if (path === `${PREFIX}/pin`) {
+      await handlePostBody(req, res, async (body) => {
+        const action = typeof body.action === 'string' ? body.action : ''
+        if (action === 'open') {
+          return await pinManager.open({ mini: body.mini !== false, theme: body.theme })
+        }
+        if (action === 'close') {
+          const closed = await pinManager.close()
+          return { ok: true, status: 200, ...closed }
+        }
+        if (action === 'focus') {
+          return { ok: true, status: 200, open: pinManager.isOpen(), focused: pinManager.focus() }
+        }
+        if (action === 'status') {
+          return { ok: true, status: 200, open: pinManager.isOpen() }
+        }
+        return { ok: false, status: 400, error: 'unknown pin action' }
+      })
+      return
+    }
+
+    await dispatchAuthorized(path, parsed.search, req, res)
+  }
+
   function dispose() {
+    pinManager.dispose()
     adapter.dispose()
     fileCache.clear()
     for (const res of [...activeSseResponses]) {
@@ -236,6 +278,7 @@ export function createHandlers(ctx, config = Config({})) {
 
   return {
     adapter,
+    pinManager,
     redirectRoot,
     indexRoute,
     prefixRoute,

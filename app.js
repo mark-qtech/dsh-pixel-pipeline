@@ -283,7 +283,7 @@
     });
   }
 
-  // 迷你模式阻塞提醒条（保留悬浮态，不强制退出悬浮）
+  // 迷你置顶视图阻塞提醒条
   function renderMiniAlert() {
     const blockers = [...Sim.sessions.values()].filter(s => s.waitingFor || s.stalled);
     if (!blockers.length) { miniAlertEl.hidden = true; return; }
@@ -291,10 +291,11 @@
     const kind = b.stalled ? `⏱ 卡住 ${Math.floor(b.stallSec)}s` : b.waitingFor === 'question' ? '❓ 等你回答' : '✋ 等你批准';
     miniAlertEl.hidden = false;
     miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b> ${kind}（共 ${blockers.length} 项待处理）</span>` +
-      `<span class="ma-btns"><button type="button" data-ma="expand">🗖 展开处理</button><button type="button" data-ma="jump">↗ 跳转会话</button></span>`;
+      `<span class="ma-btns"><button type="button" data-ma="expand">🗖 完整视图处理</button><button type="button" data-ma="jump">↗ 跳转会话</button></span>`;
     miniAlertEl.querySelector('[data-ma="expand"]').onclick = () => {
       selectedId = b.id;
-      if (document.body.classList.contains('mini')) setMiniMode(false, true);
+      if (isPinnedWindow) setPinnedViewMode(false, true);
+      else document.body.classList.remove('mini');
       renderPanels();
     };
     miniAlertEl.querySelector('[data-ma="jump"]').onclick = () => {
@@ -388,252 +389,112 @@
   steerBtn.onclick = submitSteer;
   steerInput.onkeydown = e => { if (e.key === 'Enter') submitSteer(); };
 
-  // 宿主环境识别：DSH shell.overlay 悬浮窗 / Document-PiP 置顶窗 / 独立弹窗 / 独立页面
+  // 外部始终置顶窗口（📌 置顶）与双视图切换（迷你视图 / 完整视图）
   const $ = id => document.getElementById(id);
   const urlParams = new URLSearchParams(location.search);
-  const isDshOverlay = urlParams.get('floating') === '1';
-  const isPipWindow = urlParams.get('pip') === '1';
-  const isPopoutWindow = urlParams.get('popout') === '1';
+  const isPinnedWindow = urlParams.get('pinned') === '1';
+  const isExternalServerPin = urlParams.get('ext') === '1';
+  const isPipChild = urlParams.get('pip') === '1';
+  const isPopoutChild = urlParams.get('popout') === '1';
   const inSameOriginParent = (() => {
     try { return !!(window.parent && window.parent !== window && window.parent.location.origin === location.origin); }
     catch { return false; }
   })();
-  if (isDshOverlay || isPipWindow || isPopoutWindow) {
-    document.body.classList.add('is-floating');
+
+  const PIN_VIEW_KEY = 'dsh_pixel_world_pin_view';
+  const MINI_SIZE = { w: 520, h: 350 };
+  const FULL_SIZE = { w: 980, h: 640 };
+  const btnViewMode = $('btnViewMode'), btnPin = $('btnPin');
+
+  function postPin(path, payload) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-dsh-pixel-world': '1' },
+      body: JSON.stringify(payload || {}),
+    }).then(r => r.json().catch(() => null)).catch(() => null);
   }
 
-  if (isPopoutWindow && window.opener) {
+  function setPinnedViewMode(mini, resizeHost = true) {
+    const isMini = !!mini;
+    document.body.classList.toggle('mini', isMini);
+    if (btnViewMode) {
+      btnViewMode.textContent = isMini ? '🗖 完整视图' : '🗕 迷你视图';
+      btnViewMode.classList.toggle('on', !isMini);
+    }
+    try { localStorage.setItem(PIN_VIEW_KEY, isMini ? 'mini' : 'full'); } catch (_) {}
+    if (resizeHost) {
+      const sz = isMini ? MINI_SIZE : FULL_SIZE;
+      if (isExternalServerPin) {
+        void postPin('/pixel-world/pin-ctl', { action: 'resize', mini: isMini, width: sz.w, height: sz.h });
+        try { window.resizeTo(sz.w, sz.h); } catch (_) {}
+      } else if (isPipChild && inSameOriginParent) {
+        try { window.parent.postMessage({ type: 'pixel-world/mini-changed', mini: isMini, width: sz.w, height: sz.h }, location.origin); } catch (_) {}
+      } else {
+        try { window.resizeTo(sz.w, sz.h); } catch (_) {}
+      }
+    }
+  }
+
+  if (isPinnedWindow) {
+    document.body.classList.add('is-pinned');
+    if (btnViewMode) btnViewMode.hidden = false;
+    if (btnPin) {
+      btnPin.textContent = '📌 取消置顶';
+      btnPin.classList.add('on');
+    }
     const origJump = Sim.jumpToSession;
     Sim.jumpToSession = sid => {
       origJump(sid);
       const s = Sim.sessions.get(sid);
-      try {
-        if (!window.opener.closed) {
-          window.opener.postMessage({ type: 'pixel-world/focus-session', sid, parent: s ? (s.parent || null) : null, fromChild: true }, location.origin);
+      const parent = s ? (s.parent || null) : null;
+      if (isExternalServerPin) {
+        void postPin('/pixel-world/pin-ctl', { action: 'focus-session', sid, parent });
+      } else if (isPopoutChild && window.opener && !window.opener.closed) {
+        try {
+          window.opener.postMessage({ type: 'pixel-world/focus-session', sid, parent, fromChild: true }, location.origin);
           window.opener.focus?.();
-        }
-      } catch (_) {}
-    };
-  }
-
-  const btnFloat = $('btnFloat'), btnMini = $('btnMini'), btnPip = $('btnPip');
-  const floatWrap = $('floatWrap'), floatBar = $('floatBar'), floatGrip = $('floatGrip'), sbBackdrop = $('standaloneBackdrop');
-  const fbSize = $('fbSize'), fbPip = $('fbPip'), fbDock = $('fbDock'), sbRestore = $('sbRestore');
-
-  // 独立打开页面（GitHub Pages / file://）时支持可自由拖放/缩放的悬浮窗（迷你与展开双态皆可拖）
-  const SA_KEY = 'dsh_pixel_world_sa_float';
-  const saFloat = (() => {
-    const def = { on: false, x: null, y: null, miniW: 480, miniH: 320, expW: 920, expH: 580 };
-    try {
-      const raw = JSON.parse(localStorage.getItem(SA_KEY) || 'null');
-      if (raw && typeof raw === 'object') {
-        if (typeof raw.x === 'number' && Number.isFinite(raw.x)) def.x = raw.x;
-        if (typeof raw.y === 'number' && Number.isFinite(raw.y)) def.y = raw.y;
-        if (typeof raw.miniW === 'number' && Number.isFinite(raw.miniW)) def.miniW = Math.max(320, Math.min(1600, raw.miniW));
-        if (typeof raw.miniH === 'number' && Number.isFinite(raw.miniH)) def.miniH = Math.max(220, Math.min(1200, raw.miniH));
-        if (typeof raw.expW === 'number' && Number.isFinite(raw.expW)) def.expW = Math.max(480, Math.min(2400, raw.expW));
-        if (typeof raw.expH === 'number' && Number.isFinite(raw.expH)) def.expH = Math.max(320, Math.min(1600, raw.expH));
+        } catch (_) {}
       }
-    } catch (_) {}
-    return def;
-  })();
-  function saveSaFloat() {
-    try {
-      localStorage.setItem(SA_KEY, JSON.stringify({
-        x: saFloat.x, y: saFloat.y,
-        miniW: saFloat.miniW, miniH: saFloat.miniH,
-        expW: saFloat.expW, expH: saFloat.expH,
-      }));
-    } catch (_) {}
-  }
-
-  function applyStandaloneBox() {
-    if (!floatWrap) return null;
-    if (!saFloat.on) {
-      document.body.classList.remove('float-card', 'dragging');
-      if (floatBar) floatBar.hidden = true;
-      if (floatGrip) floatGrip.hidden = true;
-      if (sbBackdrop) sbBackdrop.hidden = true;
-      floatWrap.style.left = floatWrap.style.top = floatWrap.style.width = floatWrap.style.height = '';
-      return null;
-    }
-    const isMini = document.body.classList.contains('mini');
-    const vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
-    const rawW = isMini ? saFloat.miniW : saFloat.expW;
-    const rawH = isMini ? saFloat.miniH : saFloat.expH;
-    const w = Math.round(Math.max(320, Math.min(Math.max(320, vw - 16), rawW)));
-    const h = Math.round(Math.max(220, Math.min(Math.max(220, vh - 16), rawH)));
-    const defX = Math.max(12, Math.round((vw - w) / 2));
-    const defY = isMini ? 52 : Math.max(16, Math.round((vh - h) / 2));
-    const x = Math.round(Math.max(8, Math.min(Math.max(8, vw - w - 8), saFloat.x ?? defX)));
-    const y = Math.round(Math.max(8, Math.min(Math.max(8, vh - 38), saFloat.y ?? defY)));
-    document.body.classList.add('float-card');
-    if (floatBar) floatBar.hidden = false;
-    if (floatGrip) floatGrip.hidden = false;
-    if (sbBackdrop) sbBackdrop.hidden = false;
-    floatWrap.style.left = x + 'px';
-    floatWrap.style.top = y + 'px';
-    floatWrap.style.width = w + 'px';
-    floatWrap.style.height = h + 'px';
-    return { x, y, w, h, vw, vh };
-  }
-
-  function syncFloatButtons() {
-    if (isPipWindow || isPopoutWindow) {
-      if (btnFloat) btnFloat.hidden = true;
-      if (btnPip) { btnPip.textContent = '✅ 独立置顶中'; btnPip.classList.add('on'); }
-    } else if (isDshOverlay) {
-      if (btnFloat) { btnFloat.textContent = '⤢ 停靠面板'; btnFloat.classList.add('on'); }
-    } else if (btnFloat) {
-      btnFloat.textContent = saFloat.on ? '⤢ 还原页面' : '🪟 悬浮窗';
-      btnFloat.classList.toggle('on', saFloat.on);
-    }
-  }
-
-  function setStandaloneFloat(on) {
-    saFloat.on = !!on;
-    applyStandaloneBox();
-    syncFloatButtons();
-  }
-
-  if (floatBar && floatGrip) {
-    let dragCtx = null;
-    const startSaDrag = (kind, e) => {
-      if (!saFloat.on || (e.button != null && e.button !== 0)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch (_) {}
-      const box = applyStandaloneBox();
-      if (!box) return;
-      dragCtx = {
-        kind,
-        mini: document.body.classList.contains('mini'),
-        startX: e.clientX, startY: e.clientY,
-        origX: box.x, origY: box.y, origW: box.w, origH: box.h,
-      };
-      document.body.classList.add('dragging');
     };
-    floatBar.addEventListener('pointerdown', e => { if (!e.target.closest('button')) startSaDrag('move', e); });
-    floatBar.addEventListener('dblclick', e => { if (!e.target.closest('button')) setMiniMode(!document.body.classList.contains('mini'), true); });
-    floatGrip.addEventListener('pointerdown', e => startSaDrag('resize', e));
-    window.addEventListener('pointermove', e => {
-      if (!dragCtx) return;
-      const vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
-      if (dragCtx.kind === 'move') {
-        saFloat.x = Math.round(Math.max(8, Math.min(Math.max(8, vw - dragCtx.origW - 8), dragCtx.origX + (e.clientX - dragCtx.startX))));
-        saFloat.y = Math.round(Math.max(8, Math.min(Math.max(8, vh - 38), dragCtx.origY + (e.clientY - dragCtx.startY))));
-      } else {
-        const minW = dragCtx.mini ? 320 : 520, minH = dragCtx.mini ? 220 : 340;
-        const w = Math.round(Math.max(minW, Math.min(Math.max(minW, vw - dragCtx.origX - 8), dragCtx.origW + (e.clientX - dragCtx.startX))));
-        const h = Math.round(Math.max(minH, Math.min(Math.max(minH, vh - dragCtx.origY - 8), dragCtx.origH + (e.clientY - dragCtx.startY))));
-        if (dragCtx.mini) { saFloat.miniW = w; saFloat.miniH = h; }
-        else { saFloat.expW = w; saFloat.expH = h; }
-      }
-      applyStandaloneBox();
-    });
-    const endSaDrag = () => {
-      if (!dragCtx) return;
-      dragCtx = null;
-      document.body.classList.remove('dragging');
-      saveSaFloat();
-    };
-    window.addEventListener('pointerup', endSaDrag);
-    window.addEventListener('pointercancel', endSaDrag);
-    window.addEventListener('resize', () => { if (saFloat.on) applyStandaloneBox(); });
   }
 
-  function setMiniMode(mini, notifyParent = true) {
-    const isMini = !!mini;
-    document.body.classList.toggle('mini', isMini);
-    if (btnMini) {
-      btnMini.classList.toggle('on', isMini);
-      btnMini.textContent = isMini ? '🗖 展开' : '🗕 迷你视图';
-    }
-    if (fbSize) fbSize.textContent = isMini ? '🗖 展开' : '🗕 迷你';
-    if (saFloat.on) applyStandaloneBox();
-    if (isPopoutWindow) {
-      try { window.resizeTo(isMini ? 500 : 960, isMini ? 350 : 620); } catch (_) {}
-    }
-    if (notifyParent && inSameOriginParent) {
-      try { window.parent.postMessage({ type: 'pixel-world/mini-changed', mini: isMini }, location.origin); } catch (_) {}
-    }
-  }
-
-  // 跨应用 / 多显示器 OS 级桌面置顶窗口（Document PiP -> Popup -> Canvas Stream Video PiP）
   let activePipWin = null, activePopWin = null;
-  let pipCv = null, pipCtx = null, pipVideo = null;
-
-  function updatePipBtn(on) {
-    if (!btnPip || isPipWindow || isPopoutWindow) return;
-    btnPip.classList.toggle('on', !!on);
-    btnPip.textContent = on ? '📌 置顶中' : '📌 桌面置顶';
-    if (fbPip) { fbPip.classList.toggle('on', !!on); fbPip.textContent = on ? '📌 置顶中' : '📌 桌面置顶'; }
+  function setDockedPinBusy(on) {
+    if (isPinnedWindow || !btnPin) return;
+    btnPin.classList.toggle('on', !!on);
+    btnPin.textContent = on ? '📌 已在外部置顶' : '📌 置顶';
   }
 
-  function renderPipFrame() {
-    if (!pipCtx) return;
-    pipCtx.drawImage(cv, 0, 0, Art.W, Art.H);
-    const list = [...Sim.sessions.values()];
-    const running = list.filter(s => s.status === 'running').length;
-    const blockers = list.filter(s => s.waitingFor || s.stalled);
-
-    // 顶部 HUD 信息条
-    pipCtx.fillStyle = 'rgba(9, 12, 22, 0.82)';
-    pipCtx.fillRect(0, 0, Art.W, 22);
-    pipCtx.font = 'bold 11px ui-monospace, Menlo, monospace';
-    pipCtx.textBaseline = 'middle';
-    pipCtx.fillStyle = '#ffcc4d';
-    const thLabel = (Art.getTheme()?.label || '像素世界').slice(0, 14);
-    pipCtx.fillText(thLabel, 8, 11);
-    pipCtx.font = '10px ui-monospace, Menlo, monospace';
-    pipCtx.fillStyle = '#cfd8e8';
-    pipCtx.fillText(`活跃 ${running}/${list.length} · ${Sim.weather?.k?.storm ? '⛈ 风暴' : Sim.weather?.k?.busy ? '⚡ 忙碌' : '✨ 晴朗'}`, 148, 11);
-    if (blockers.length) {
-      pipCtx.fillStyle = '#ffec27';
-      pipCtx.fillText(`⚠ ${blockers.length} 项待处理`, Art.W - 108, 11);
-    }
-
-    // 精灵紧凑气泡提示
-    pipCtx.font = '10px ui-monospace, Menlo, monospace';
-    for (const s of list) {
-      const txt = `${s.label}:${(s.waitingFor === 'approval' ? '待批' : s.waitingFor === 'question' ? '待答' : s.stalled ? '卡死' : (s.quip || s.activity || '')).slice(0, 10)}`;
-      const tw = Math.min(116, Math.max(36, pipCtx.measureText(txt).width + 8));
-      const bx = Math.max(4, Math.min(Art.W - tw - 4, Math.round(s.x - tw / 2)));
-      const by = Math.max(25, Math.round(s.y - (s.parent ? 38 : 44)));
-      pipCtx.fillStyle = (s.waitingFor || s.stalled) ? '#3a2b05ee' : '#0c1120d8';
-      pipCtx.fillRect(bx, by, tw, 13);
-      pipCtx.strokeStyle = (s.waitingFor || s.stalled) ? '#ffec27' : s.color;
-      pipCtx.lineWidth = 1;
-      pipCtx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 12);
-      pipCtx.fillStyle = (s.waitingFor || s.stalled) ? '#fff7cc' : '#ece7da';
-      pipCtx.fillText(txt, bx + 4, by + 7);
-    }
-
-    // 底部阻塞强提醒条
-    if (blockers.length) {
-      const b = blockers[0];
-      const kind = b.stalled ? '⏱ 超时卡死' : b.waitingFor === 'question' ? '❓ 等你回答' : '✋ 等你批准';
-      pipCtx.fillStyle = '#332608f0';
-      pipCtx.fillRect(0, Art.H - 24, Art.W, 24);
-      pipCtx.fillStyle = '#ffec27';
-      pipCtx.fillRect(0, Art.H - 24, Art.W, 2);
-      pipCtx.font = 'bold 11px ui-monospace, Menlo, monospace';
-      pipCtx.fillStyle = '#fff7cc';
-      pipCtx.fillText(`⚠ ${b.label} ${kind}（${b.task}）`, 8, Art.H - 11);
-    }
-  }
-
-  async function toggleDesktopPip() {
-    if (isPipWindow || isPopoutWindow) { window.close(); return; }
-    if (activePipWin && !activePipWin.closed) { activePipWin.close(); activePipWin = null; updatePipBtn(false); return; }
-    if (activePopWin && !activePopWin.closed) { activePopWin.close(); activePopWin = null; updatePipBtn(false); return; }
-    if (document.pictureInPictureElement) {
-      try { await document.exitPictureInPicture(); } catch (_) {}
-      updatePipBtn(false);
+  async function openExternalPinnedWindow() {
+    if (isPinnedWindow) {
+      if (isExternalServerPin) {
+        void postPin('/pixel-world/pin-ctl', { action: 'close' }).finally(() => {
+          try { window.close(); } catch (_) {}
+        });
+      } else {
+        window.close();
+      }
       return;
     }
 
-    const isMini = document.body.classList.contains('mini');
+    if (activePipWin && !activePipWin.closed) {
+      activePipWin.close();
+      activePipWin = null;
+      setDockedPinBusy(false);
+      return;
+    }
+    if (activePopWin && !activePopWin.closed) {
+      activePopWin.close();
+      activePopWin = null;
+      setDockedPinBusy(false);
+      return;
+    }
+
+    const initMini = (() => {
+      try { return (localStorage.getItem(PIN_VIEW_KEY) || 'mini') !== 'full'; }
+      catch { return true; }
+    })();
+    const sz = initMini ? MINI_SIZE : FULL_SIZE;
     const isElectron = /\bElectron\//i.test(navigator.userAgent || '');
     const topWin = (() => {
       try { return window.top && window.top.location.origin === location.origin ? window.top : window; }
@@ -645,150 +506,122 @@
       u.searchParams.delete('floating');
       u.searchParams.delete('pip');
       u.searchParams.delete('popout');
-      u.searchParams.set(modeParam, '1');
-      u.searchParams.set('mini', isMini ? '1' : '0');
+      u.searchParams.delete('pinned');
+      u.searchParams.delete('ext');
+      u.searchParams.set('pinned', '1');
+      if (modeParam) u.searchParams.set(modeParam, '1');
+      u.searchParams.set('mini', initMini ? '1' : '0');
       const curTheme = Art.getTheme()?.id;
       if (curTheme && !curTheme.startsWith('u_')) u.searchParams.set('theme', curTheme);
       return u.toString();
     };
 
-    // 1) Chrome / Edge Web 优先使用 Document Picture-in-Picture：完整可交互 OS 置顶窗，支持迷你/展开自由拖拽与缩放
+    // 1) Web (Chrome / Edge)：使用 Document Picture-in-Picture 在外部开启系统级始终置顶独立小窗
     if (!isElectron && topWin.documentPictureInPicture && typeof topWin.documentPictureInPicture.requestWindow === 'function') {
       try {
-        const pipWin = await topWin.documentPictureInPicture.requestWindow({
-          width: isMini ? 500 : 960,
-          height: isMini ? 350 : 620,
-        });
+        const pipWin = await topWin.documentPictureInPicture.requestWindow({ width: sz.w, height: sz.h });
         activePipWin = pipWin;
-        updatePipBtn(true);
-        pipWin.document.title = '像素世界（桌面置顶）';
+        try { topWin.__DSH_PIXEL_WORLD_PIP__ = pipWin; } catch (_) {}
+        setDockedPinBusy(true);
+        pipWin.document.title = '像素世界 · 置顶';
         pipWin.document.documentElement.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden;background:#0d111c';
         pipWin.document.body.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden;background:#0d111c';
         const iframe = pipWin.document.createElement('iframe');
         iframe.src = buildChildUrl('pip');
-        iframe.title = '像素世界桌面置顶窗口';
+        iframe.title = '像素世界外部置顶窗口';
         iframe.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#0d111c';
         pipWin.document.body.appendChild(iframe);
-        pipWin.addEventListener('message', ev => {
-          if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
-          if (ev.data.type === 'pixel-world/mini-changed') {
-            try { pipWin.resizeTo(ev.data.mini ? 500 : 960, ev.data.mini ? 350 : 620); } catch (_) {}
-          } else if (ev.data.type === 'pixel-world/focus-session' || ev.data.type === 'pixel-world/steer-session') {
-            try { topWin.postMessage({ ...ev.data, fromChild: true }, location.origin); } catch (_) {}
-            if (ev.data.type === 'pixel-world/focus-session') {
-              try { topWin.focus(); } catch (_) {}
+        if (inSameOriginParent) {
+          try { topWin.postMessage({ type: 'pixel-world/pin-local', open: true }, topWin.location.origin); } catch (_) {}
+        } else {
+          pipWin.addEventListener('message', ev => {
+            if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
+            if (ev.data.type === 'pixel-world/mini-changed') {
+              const w = Number(ev.data.width) || (ev.data.mini ? MINI_SIZE.w : FULL_SIZE.w);
+              const h = Number(ev.data.height) || (ev.data.mini ? MINI_SIZE.h : FULL_SIZE.h);
+              try { pipWin.resizeTo(w, h); } catch (_) {}
+            } else if (ev.data.type === 'pixel-world/focus-session' || ev.data.type === 'pixel-world/steer-session') {
+              try { topWin.postMessage({ ...ev.data, fromChild: true }, topWin.location.origin); } catch (_) {}
+              if (ev.data.type === 'pixel-world/focus-session') {
+                try { topWin.focus(); } catch (_) {}
+              }
             }
-          }
-        });
-        pipWin.addEventListener('pagehide', () => {
-          if (activePipWin === pipWin) activePipWin = null;
-          updatePipBtn(false);
-        });
+          });
+          pipWin.addEventListener('pagehide', () => {
+            if (activePipWin === pipWin) activePipWin = null;
+            try { if (topWin.__DSH_PIXEL_WORLD_PIP__ === pipWin) topWin.__DSH_PIXEL_WORLD_PIP__ = null; } catch (_) {}
+            setDockedPinBusy(false);
+          });
+        }
         return;
       } catch (_) {}
     }
 
-    // 2) Firefox / Safari Web 使用独立弹窗（Electron 下跳过以避免被 shell.openExternal 抛到外部浏览器）
-    if (!isElectron && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    // 2) DSH 服务端原生外部置顶窗（Electron 桌面端 macOS/Windows/Linux 与不支持 Document-PiP 的浏览器）
+    if (Sim.isLive()) {
+      const res = await postPin('/pixel-world/pin', {
+        action: 'open',
+        mini: initMini,
+        theme: Art.getTheme()?.id || '',
+      });
+      if (res && res.ok) {
+        setDockedPinBusy(true);
+        try { if (inSameOriginParent) topWin.postMessage({ type: 'pixel-world/pin-local', open: true }, topWin.location.origin); } catch (_) {}
+        return;
+      }
+      if (isElectron) {
+        hintEl.innerHTML = `<b>📌 置顶窗口启动失败</b>${esc(res?.error || '未找到原生置顶窗驱动')}`;
+        return;
+      }
+    }
+
+    // 3) 独立网页打开（GitHub Pages / file:// / Firefox & Safari）时在外部弹出独立窗口
+    if (!isElectron) {
       try {
         const pop = window.open(
           buildChildUrl('popout'),
-          'dsh_pixel_world_popout',
-          `popup=yes,width=${isMini ? 500 : 960},height=${isMini ? 350 : 620},left=80,top=80`,
+          'dsh_pixel_world_pin',
+          `popup=yes,width=${sz.w},height=${sz.h},left=80,top=80`,
         );
         if (pop) {
           activePopWin = pop;
-          updatePipBtn(true);
-          const poll = setInterval(() => {
-            if (!pop || pop.closed) {
-              clearInterval(poll);
-              if (activePopWin === pop) activePopWin = null;
-              updatePipBtn(false);
-            }
-          }, 800);
+          try { topWin.__DSH_PIXEL_WORLD_PIP__ = pop; } catch (_) {}
+          setDockedPinBusy(true);
+          if (inSameOriginParent) {
+            try { topWin.postMessage({ type: 'pixel-world/pin-local', open: true }, topWin.location.origin); } catch (_) {}
+          } else {
+            const poll = setInterval(() => {
+              if (!pop || pop.closed) {
+                clearInterval(poll);
+                if (activePopWin === pop) activePopWin = null;
+                try { if (topWin.__DSH_PIXEL_WORLD_PIP__ === pop) topWin.__DSH_PIXEL_WORLD_PIP__ = null; } catch (_) {}
+                setDockedPinBusy(false);
+              }
+            }, 800);
+          }
           return;
         }
       } catch (_) {}
     }
 
-    // 3) Electron 桌面端或本地 file:// 回退到带实时 HUD 叠加的硬件 Video PiP（不受 setWindowOpenHandler 拦截）
-    if (document.pictureInPictureEnabled !== false && typeof cv.captureStream === 'function') {
-      try {
-        if (!pipCv) {
-          pipCv = document.createElement('canvas');
-          pipCv.width = Art.W; pipCv.height = Art.H;
-          pipCtx = pipCv.getContext('2d');
-          pipCtx.imageSmoothingEnabled = false;
-        }
-        if (!pipVideo) {
-          pipVideo = document.createElement('video');
-          pipVideo.muted = true;
-          pipVideo.playsInline = true;
-          pipVideo.autoplay = true;
-          pipVideo.style.cssText = 'position:fixed;left:-9999px;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none';
-          document.body.appendChild(pipVideo);
-          pipVideo.addEventListener('enterpictureinpicture', () => updatePipBtn(true));
-          pipVideo.addEventListener('leavepictureinpicture', () => updatePipBtn(false));
-        }
-        renderPipFrame();
-        if (!pipVideo.srcObject) pipVideo.srcObject = pipCv.captureStream(30);
-        await pipVideo.play();
-        await pipVideo.requestPictureInPicture();
-        updatePipBtn(true);
-        return;
-      } catch (_) {}
-    }
-
-    hintEl.innerHTML = '<b>📌 桌面置顶提示</b>当前环境不支持系统级置顶小窗，可使用「🪟 悬浮窗」（迷你与展开态均可自由拖放）；或在 Chrome / Edge 中打开。';
+    hintEl.innerHTML = '<b>📌 外部置顶提示</b>浏览器拦截了外部弹出窗口，请允许本页弹窗或在 Chrome / Edge 中打开。';
   }
 
   $('btnPause').onclick = e => { const p = !Sim.isPaused(); Sim.setPaused(p); e.target.textContent = p ? '▶ 继续' : '⏸ 暂停'; e.target.classList.toggle('on', p); };
   $('speed').onchange = e => Sim.setSpeed(+e.target.value);
   $('btnBubbles').onclick = e => { showAllBubbles = !showAllBubbles; e.target.classList.toggle('on', showAllBubbles); e.target.textContent = showAllBubbles ? '💬 全部气泡' : '💬 仅焦点气泡'; };
-
-  if (btnFloat) {
-    btnFloat.onclick = () => {
-      if (isDshOverlay && inSameOriginParent) {
-        try { window.parent.postMessage({ type: 'pixel-world/float-request', open: false }, location.origin); } catch (_) {}
-      } else if (inSameOriginParent && !isPipWindow) {
-        const curMini = document.body.classList.contains('mini');
-        try { window.parent.postMessage({ type: 'pixel-world/float-request', open: true, mini: curMini }, location.origin); } catch (_) {}
-      } else {
-        setStandaloneFloat(!saFloat.on);
-      }
-    };
-  }
-  if (btnMini) {
-    btnMini.onclick = () => {
-      const curMini = document.body.classList.contains('mini');
-      // 在 DSH 停靠面板点击「迷你视图」直接弹出全局可拖拽迷你悬浮窗；在悬浮窗内切换迷你/展开保持可拖动
-      if (!curMini && inSameOriginParent && !isDshOverlay && !isPipWindow) {
-        setMiniMode(true, false);
-        try { window.parent.postMessage({ type: 'pixel-world/float-request', open: true, mini: true }, location.origin); } catch (_) {}
-      } else {
-        setMiniMode(!curMini, true);
-      }
-    };
-  }
-  if (btnPip) btnPip.onclick = () => toggleDesktopPip();
-  if (fbSize) fbSize.onclick = () => setMiniMode(!document.body.classList.contains('mini'), true);
-  if (fbPip) fbPip.onclick = () => toggleDesktopPip();
-  if (fbDock) fbDock.onclick = () => setStandaloneFloat(false);
-  if (sbRestore) sbRestore.onclick = () => setStandaloneFloat(false);
+  if (btnViewMode) btnViewMode.onclick = () => setPinnedViewMode(!document.body.classList.contains('mini'), true);
+  if (btnPin) btnPin.onclick = () => { void openExternalPinnedWindow(); };
 
   window.addEventListener('message', ev => {
     if (location.origin && location.origin !== 'null' && ev.origin !== location.origin) return;
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === 'pixel-world/set-mini' && typeof d.mini === 'boolean') {
-      setMiniMode(d.mini, false);
-    } else if (d.type === 'pixel-world/pip-request') {
-      toggleDesktopPip();
-    } else if ((d.type === 'pixel-world/focus-session' || d.type === 'pixel-world/steer-session') && d.fromChild === true && inSameOriginParent) {
+    if ((d.type === 'pixel-world/focus-session' || d.type === 'pixel-world/steer-session') && d.fromChild === true && inSameOriginParent) {
       try { window.parent.postMessage(d, location.origin); } catch (_) {}
     }
   });
-  window.PixelWorldApp = { setMini: setMiniMode, toggleDesktopPip };
+  window.PixelWorldApp = { setPinnedViewMode, openExternalPinnedWindow };
 
   $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? '🔊 音效' : '🔇 音效'; if (Sim.sfx.on) Sim.sfx.play('done'); };
   $('btnAdd').onclick = () => Sim.addSession();
@@ -846,7 +679,6 @@
     Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused(), world);
     roomTags.forEach((el, i) => el.classList.toggle('live', Art.STAGES[i].act > 0));
     syncBubbles();
-    if (pipVideo && document.pictureInPictureElement === pipVideo) renderPipFrame();
     uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); renderMiniAlert(); }
     requestAnimationFrame(frame);
   }
@@ -854,8 +686,9 @@
   const params = new URLSearchParams(location.search);
   const sseParam = params.get('sse');
   const liveParam = params.get('live') === '1';
-  if (urlParams.get('mini') === '1') setMiniMode(true, false);
-  syncFloatButtons();
+  if (isPinnedWindow) {
+    setPinnedViewMode(urlParams.get('mini') !== '0', false);
+  }
   if (liveParam) {
     enterLiveMode();
     Sim.setSimMode(false);
