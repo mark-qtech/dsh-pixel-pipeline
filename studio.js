@@ -11,18 +11,22 @@ window.PixelStudio = (() => {
   const PAGES_BASE = 'https://mark-qtech.github.io/dsh-pixel-world';
 
   const IDEA_POOL = [
-    '深夜大厂程序员格子间：茶水间冰美式、白板需求评审、会议室与楼顶天台吹风',
-    '手打柠檬茶与波霸奶茶店：点单台、摇茶吧台、煮珍珠大锅、外卖架与露天卡座',
-    '温暖治愈街角猫咖：猫爬架、毛线球仓库、手冲咖啡吧台与晒太阳飘窗',
-    '暴雨夜的赛博重庆夜市：轻轨穿楼、九宫格火锅摊、义体修理铺与江边天台',
-    '复古像素医院急诊科：分诊台、化验室、CT 扫描核、手术工具间与楼顶花园',
-    '大学期末周通宵图书馆：刷卡闸机、占座书山、咖啡续命角、打印店与清晨林荫道',
-    '深海复古潜艇科研站：声呐舱、深海样本库、推进核心、机械臂维修室与观鲸甲板',
-    '云端热气球空中邮局：挂号信收发台、分拣风箱、蒸汽导航仪与日落云海甲板',
-    '昭和深夜电车拉面屋：木质拉门、熬汤大锅、红灯笼吧台、霓虹小巷与海边月台',
-    '雪山温泉木屋旅馆：暖炉大堂、竹筒汤泉、清酒冰柜、榻榻米茶室与飘雪露天风吕',
-    '90 年代复古胶片音像店：霓虹橱窗、磁带墙、黑胶试听核与顶楼露天电影',
-    '火星红色温室生态农场：气闸舱、水培植物架、太阳能核心与星空穹顶露台',
+    { id: 'midnight_dev_office', label: '🏢 深夜大厂格子间', summary: '茶水间冰美式、白板需求评审、会议室与楼顶天台吹风', tags: ['职场', '深夜', '治愈'], accent: '#4cc9f0', idea: '深夜大厂程序员格子间：茶水间冰美式、白板需求评审、会议室与楼顶天台吹风' },
+    { id: 'boba_lemon_shop', label: '🧋 爆单手打奶茶店', summary: '点单台、摇茶吧台、煮珍珠大锅、外卖架与露天卡座', tags: ['美食', '日常', '治愈'], accent: '#ff9f43', idea: '手打柠檬茶与波霸奶茶店：点单台、摇茶吧台、煮珍珠大锅、外卖架与露天卡座' },
+    { id: 'corner_cat_cafe', label: '🐱 温暖街角猫咖', summary: '猫爬架、毛线球仓库、手冲咖啡吧台与晒太阳飘窗', tags: ['萌宠', '治愈', '咖啡'], accent: '#ffb703', idea: '温暖治愈街角猫咖：猫爬架、毛线球仓库、手冲咖啡吧台与晒太阳飘窗' },
+    { id: 'cyber_chongqing', label: '🍲 赛博重庆夜市', summary: '暴雨夜轻轨穿楼、九宫格火锅摊、义体修理铺与江边天台', tags: ['赛博', '国风', '夜景'], accent: '#ff2e88', idea: '暴雨夜的赛博重庆夜市：轻轨穿楼、九宫格火锅摊、义体修理铺与江边天台' },
+    { id: 'pixel_er_hospital', label: '🏥 复古像素急诊科', summary: '分诊台、化验室、CT 扫描核、手术工具间与楼顶花园', tags: ['医疗', '复古', '日常'], accent: '#38d9a9', idea: '复古像素医院急诊科：分诊台、化验室、CT 扫描核、手术工具间与楼顶花园' },
+    { id: 'finals_library', label: '📚 期末通宵图书馆', summary: '刷卡闸机、占座书山、咖啡续命角、打印店与清晨林荫道', tags: ['校园', '深夜', '青春'], accent: '#74c0fc', idea: '大学期末周通宵图书馆：刷卡闸机、占座书山、咖啡续命角、打印店与清晨林荫道' },
+    { id: 'deep_sub_lab', label: '🤿 深海复古潜艇站', summary: '声呐舱、深海样本库、推进核心、机械臂维修室与观鲸甲板', tags: ['科幻', '深海', '复古'], accent: '#00d2d3', idea: '深海复古潜艇科研站：声呐舱、深海样本库、推进核心、机械臂维修室与观鲸甲板' },
+    { id: 'cloud_balloon_post', label: '🎈 云端热气球邮局', summary: '挂号信收发台、分拣风箱、蒸汽导航仪与日落云海甲板', tags: ['奇幻', '蒸汽', '治愈'], accent: '#ff7b54', idea: '云端热气球空中邮局：挂号信收发台、分拣风箱、蒸汽导航仪与日落云海甲板' },
+    { id: 'showa_ramen_alley', label: '🍜 昭和深夜拉面屋', summary: '木质拉门、熬汤大锅、红灯笼吧台、霓虹小巷与海边月台', tags: ['复古', '美食', '深夜'], accent: '#ff6b6b', idea: '昭和深夜电车拉面屋：木质拉门、熬汤大锅、红灯笼吧台、霓虹小巷与海边月台' },
+    { id: 'snow_onsen_inn', label: '♨️ 雪山温泉木屋', summary: '暖炉大堂、竹筒汤泉、清酒冰柜、榻榻米茶室与飘雪风吕', tags: ['冬雪', '温泉', '治愈'], accent: '#a5d8ff', idea: '雪山温泉木屋旅馆：暖炉大堂、竹筒汤泉、清酒冰柜、榻榻米茶室与飘雪露天风吕' },
+    { id: 'retro_tape_store', label: '📼 90年代胶片音像店', summary: '霓虹橱窗、磁带墙、黑胶试听核与顶楼露天电影', tags: ['复古', '音乐', '霓虹'], accent: '#da77f2', idea: '90 年代复古胶片音像店：霓虹橱窗、磁带墙、黑胶试听核与顶楼露天电影' },
+    { id: 'mars_greenhouse', label: '🌱 火星红色温室农场', summary: '气闸舱、水培植物架、太阳能核心与星空穹顶露台', tags: ['科幻', '太空', '治愈'], accent: '#ff8787', idea: '火星红色温室生态农场：气闸舱、水培植物架、太阳能核心与星空穹顶露台' },
+    { id: 'bamboo_tea_house', label: '🍵 竹林烟雨茶馆', summary: '青石山门、炭炉煮茶台、藏茶阁、听雨亭与云雾竹径', tags: ['国风', '治愈', '禅意'], accent: '#69db7c', idea: '江南竹林烟雨茶馆：青石山门、炭炉煮茶台、藏茶阁、听雨亭与云雾竹径' },
+    { id: 'arcade_game_hall', label: '🕹️ 霓虹街机游戏厅', summary: '换币前台、格斗机台区、娃娃机矩阵、修理桌与夜市门口', tags: ['复古', '游戏', '赛博'], accent: '#ffd43b', idea: '90 年代霓虹街机游戏厅：换币前台、格斗机台区、娃娃机矩阵、主板修理桌与夜市门口' },
+    { id: 'polar_observatory', label: '🌌 极光观测木屋站', summary: '防风雪闸门、气象雷达室、天文穹顶、热可可炉与极光雪原', tags: ['冬雪', '星空', '治愈'], accent: '#63e6be', idea: '北极极光天文观测站：防风雪闸门、气象雷达室、天文望远镜穹顶、热可可壁炉与极光雪原' },
+    { id: 'midnight_bakery', label: '🥐 凌晨四点面包房', summary: '揉面发酵间、石窑烤炉、奶油裱花台、香气橱窗与晨雾街角', tags: ['美食', '温暖', '日常'], accent: '#ffc078', idea: '凌晨四点欧包甜品面包房：揉面发酵间、红砖石窑烤炉、奶油裱花台、暖光橱窗与晨雾街角' },
   ];
 
   const MODE_LABELS = {
@@ -41,7 +45,7 @@ window.PixelStudio = (() => {
   let inputText = '';
   let rules = { mood: '', shape: '', bgm: '' };
   let undoStack = [];
-  let ideaCursor = 0;
+  let lastIdeaIdx = -1;
   let aiStatus = { state: '', text: '' };
   let activeAbort = null;
   let onRefresh = () => {};
@@ -419,10 +423,33 @@ window.PixelStudio = (() => {
     if (opened && tab === 'ai') renderBody();
   }
 
+  function pickRandomIdea() {
+    let idx = Math.floor(Math.random() * IDEA_POOL.length);
+    if (IDEA_POOL.length > 1 && idx === lastIdeaIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (IDEA_POOL.length - 1))) % IDEA_POOL.length;
+    }
+    lastIdeaIdx = idx;
+    return IDEA_POOL[idx];
+  }
+
+  function resolveIdeaText(mode, ideaOverride = '') {
+    const typed = (ideaOverride || $('aiInput')?.value || inputText || '').trim();
+    if (mode === 'full') {
+      const label = (cur?.label || '').trim();
+      const plainLabel = label.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim();
+      const isDefaultLabel = !plainLabel || plainLabel === '我的主题' || / 改$/.test(plainLabel);
+      if (typed) {
+        if (!isDefaultLabel && !typed.includes(plainLabel)) return `${label}：${typed}`;
+        return typed;
+      }
+      if (!isDefaultLabel) return cur?.summary ? `${label}：${cur.summary}` : label;
+      return '';
+    }
+    return typed || (mode !== 'refine' ? (cur?.label || '换一种氛围') : '');
+  }
+
   async function executeAi(mode = 'full') {
-    const box = $('aiInput');
-    const typed = (box ? box.value : inputText).trim();
-    const idea = typed || (mode !== 'full' && mode !== 'refine' ? (cur?.label || '换一种氛围') : '');
+    const idea = resolveIdeaText(mode);
     if (!idea && (mode === 'full' || mode === 'refine')) {
       setAiBanner('err', mode === 'refine' ? '⚠ 请先输入想怎么改（例如：配色更暗、把猫换成柴犬）' : '⚠ 请先写一句世界创意，或点「🎲 换个灵感」');
       return;
@@ -479,7 +506,7 @@ window.PixelStudio = (() => {
   }
 
   async function copyPromptToClipboard(mode = 'full', ideaOverride = '') {
-    const idea = (ideaOverride || $('aiInput')?.value || inputText || '').trim();
+    const idea = resolveIdeaText(mode, ideaOverride);
     if (mode === 'refine' && !idea) {
       setAiBanner('err', '先在上面写一句想怎么改（例如：把小狐狸换成柴犬，整体更赛博一点）');
       $('aiInput')?.focus();
@@ -727,9 +754,20 @@ window.PixelStudio = (() => {
       if (aiStatus.text) setAiBanner(aiStatus.state, aiStatus.text);
 
       el.querySelector('#aiRandom').onclick = () => {
-        inputText = IDEA_POOL[ideaCursor % IDEA_POOL.length];
-        ideaCursor++;
+        const pick = pickRandomIdea();
+        cur.id = pick.id;
+        cur.label = pick.label;
+        cur.summary = pick.summary;
+        cur.tags = [...pick.tags];
+        cur.accent = pick.accent;
+        inputText = pick.idea;
+        labelEl.value = cur.label;
+        summaryEl.value = cur.summary;
         inputEl.value = inputText;
+        const cardEl = el.querySelector('.st-cur');
+        if (cardEl) cardEl.style.borderLeftColor = cur.accent;
+        preview();
+        saveDraft();
         inputEl.focus();
       };
       const undoBtn = el.querySelector('#aiUndo');
