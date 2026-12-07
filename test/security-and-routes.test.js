@@ -231,12 +231,23 @@ test('static routing enforces strict file allowlist and subpath redirect', async
     assert.equal(artRes.statusCode, 200)
     assert.match(artRes.headers['content-type'], /^text\/javascript/)
 
+    const comIdx = await callPrefix(h, { url: '/pixel-world/community/index.json' })
+    assert.equal(comIdx.statusCode, 200)
+    assert.match(comIdx.headers['content-type'], /^application\/json/)
+    assert.ok(Array.isArray(comIdx.jsonBody?.themes) && comIdx.jsonBody.themes.length >= 3)
+
+    const comTheme = await callPrefix(h, { url: '/pixel-world/community/themes/midnight-office.json' })
+    assert.equal(comTheme.statusCode, 200)
+    assert.equal(comTheme.jsonBody?.format, 'dsh-pixel-world-theme@1')
+
     for (const blocked of [
       '/pixel-world/package.json',
       '/pixel-world/index.js',
       '/pixel-world/server/adapter.js',
       '/pixel-world/../package.json',
       '/pixel-world/client-src.js',
+      '/pixel-world/community/themes/../../package.json',
+      '/pixel-world/community/themes/bad%2fname.json',
     ]) {
       const r = await callPrefix(h, { url: blocked })
       assert.equal(r.statusCode, 404, `${blocked} must be 404`)

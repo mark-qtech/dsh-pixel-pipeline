@@ -1,0 +1,215 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "cat_cafe",
+  "label": "🐱 街角治愈猫咖",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "暖木阳光与呼噜声交织的治愈系猫咖：手冲拉花、猫爬架互动、玻璃花房晒太阳。",
+  "tags": ["治愈", "萌宠", "原创精选"],
+  "accent": "#f472b6",
+  "palette": {
+    "wood": "#5c4033",
+    "cream": "#fef3c7",
+    "pink": "#f472b6",
+    "leaf": "#4ade80"
+  },
+  "ui": {
+    "bg": "#1c1619",
+    "hdr": "#281e23",
+    "panel": "#2e2328",
+    "panel2": "#403037",
+    "sub": "#21191d",
+    "ink": "#fff5f7",
+    "mute": "#c9aeb8",
+    "line": "#634654",
+    "hi": "#f472b6",
+    "ok": "#4ade80",
+    "bad": "#fb7185",
+    "cool": "#fde68a"
+  },
+  "places": [
+    "迎宾门铃区",
+    "洗手消毒台",
+    "罐头储藏架",
+    "呼噜咖啡机",
+    "猫爬架客厅",
+    "拉花出杯台",
+    "猫主子日记",
+    "阳光玻璃房"
+  ],
+  "descs": [
+    "推门风铃叮当，开启一轮治愈陪伴",
+    "洗手套鞋套，确认任务详情与规则",
+    "整理罐头与上下文记忆，太满就叠整齐",
+    "呼噜意式机稳稳萃取，429 时猫主子踩键盘",
+    "逗猫棒、读文档、写代码、派小雀去侦察",
+    "拉出爱心猫爪图案，端上香醇答复",
+    "把今日撸猫记录与产出归档收好",
+    "在阳光花房里和猫咪一起打盹待机"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "wallpaper", "c1": "#3a2a31", "c2": "#47333c" },
+      "floor": { "style": "planks", "c1": "#8c6244", "c2": "#744f36" },
+      "useDefaults": false,
+      "props": [
+        { "type": "window", "x": 42, "y": 24, "w": 44, "h": 34, "frame": "#fde68a", "scene": "dusk", "scroll": 0 },
+        { "type": "sign", "x": 92, "y": 24, "w": 54, "h": 14, "text": "欢迎撸猫", "bg": "#4c1d3d", "fg": "#fbcfe8", "blink": true },
+        { "type": "rug", "x": 52, "y": 134, "w": 54, "c": "#f472b6", "c2": "#fde68a" },
+        { "type": "plant", "x": 134, "y": 106, "c": "#4ade80", "c2": "#16a34a", "pot": "#fb923c" },
+        { "type": "lamp", "x": 80, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#463136", "c2": "#38262a" },
+      "floor": { "style": "planks", "c1": "#825b40", "c2": "#6c4a33" },
+      "useDefaults": false,
+      "props": [
+        { "type": "poster", "x": 20, "y": 28, "w": 36, "h": 42, "c": "#4c1d3d", "c2": "#f472b6" },
+        { "type": "counter", "x": 66, "y": 102, "w": 74, "h": 30, "c": "#78350f", "top": "#fef3c7" },
+        { "type": "cup", "x": 86, "y": 93, "c": "#f472b6" },
+        { "type": "plant", "x": 122, "y": 78, "c": "#4ade80", "c2": "#15803d", "pot": "#fde68a" },
+        { "type": "lamp", "x": 78, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#392930", "c2": "#46323b" },
+      "floor": { "style": "planks", "c1": "#7c563c", "c2": "#674630" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 18, "y": 32, "h": 84, "c": "#f472b6" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 64, "c": "#6b4c57", "c2": "#f472b6", "hot": "#fde68a", "steam": true },
+        { "type": "shelf", "x": 116, "y": 42, "w": 30, "h": 86, "rows": 4, "frame": "#92400e", "bg": "#26191e", "colors": ["#f472b6", "#fde68a", "#60a5fa", "#4ade80"] },
+        { "type": "sign", "x": 46, "y": 24, "w": 64, "h": 14, "text": "罐头收纳压", "bg": "#3b2030", "fg": "#fbcfe8" },
+        { "type": "lamp", "x": 78, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#452d34", "c2": "#352127" },
+      "floor": { "style": "tiles", "c1": "#6b5059", "c2": "#584048" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 66, "y": 78, "r": 22, "c": "#f472b6", "c2": "#fde68a" },
+        { "type": "shelf", "x": 12, "y": 44, "w": 32, "h": 84, "rows": 4, "frame": "#78350f", "bg": "#24171c", "colors": ["#fde68a", "#f472b6", "#c084fc"] },
+        { "type": "cup", "x": 96, "y": 116, "c": "#fef3c7" },
+        { "type": "sign", "x": 14, "y": 24, "w": 84, "h": 14, "text": "呼噜意式机", "bg": "#4c1d3d", "fg": "#fde68a" },
+        { "type": "lamp", "x": 68, "c": "#fbcfe8" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#3d2c34", "c2": "#4b3640" },
+      "floor": { "style": "carpet", "c1": "#6d4c5b", "c2": "#5b3e4b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 10, "y": 54, "w": 24, "h": 76, "rows": 3, "frame": "#b45309", "bg": "#2b1d23", "colors": ["#fde68a", "#f472b6"] },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#78350f", "frame": "#f472b6", "glow": "#fde68a" },
+        { "type": "sofa", "x": 66, "y": 108, "w": 42, "c": "#f472b6", "c2": "#fbcfe8" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#a855f7", "dish": "#fbcfe8", "tip": "#fde68a", "wave": "#f472b6" },
+        { "type": "window", "x": 16, "y": 24, "w": 66, "h": 26, "frame": "#fde68a", "scene": "dusk", "scroll": 0 },
+        { "type": "lamp", "x": 66, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#453036", "c2": "#38262b" },
+      "floor": { "style": "planks", "c1": "#876044", "c2": "#725038" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 20, "y": 100, "w": 116, "h": 32, "c": "#78350f", "top": "#fef3c7" },
+        { "type": "cup", "x": 48, "y": 91, "c": "#f472b6" },
+        { "type": "cup", "x": 82, "y": 91, "c": "#fde68a" },
+        { "type": "cup", "x": 112, "y": 91, "c": "#7dd3fc" },
+        { "type": "sign", "x": 40, "y": 26, "w": 76, "h": 14, "text": "猫爪拉花台", "bg": "#4c1d3d", "fg": "#fbcfe8" },
+        { "type": "lamp", "x": 78, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "wallpaper", "c1": "#3a2a31", "c2": "#46333c" },
+      "floor": { "style": "planks", "c1": "#7d583e", "c2": "#6a4933" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 16, "y": 44, "w": 56, "h": 84, "rows": 4, "frame": "#92400e", "bg": "#24171c", "colors": ["#f472b6", "#fde68a", "#4ade80", "#93c5fd"] },
+        { "type": "cabinet", "x": 86, "y": 58, "h": 72, "drawers": 4, "c": "#78350f", "c2": "#fbcfe8" },
+        { "type": "rug", "x": 42, "y": 134, "w": 68, "c": "#f472b6", "c2": "#fef3c7" },
+        { "type": "lamp", "x": 78, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#3b234a", "c2": "#f472b6", "stars": true },
+      "floor": { "style": "grass", "c1": "#4ade80", "c2": "#22c55e" },
+      "useDefaults": false,
+      "props": [
+        { "type": "moon", "x": 128, "y": 34, "r": 11, "c": "#fef08a", "sky": "#3b234a", "crescent": true },
+        { "type": "clouds", "x": 42, "y": 26, "w": 74, "n": 3, "speed": 5, "c": "#fbcfe8" },
+        { "type": "tree", "x": 54, "y": 98, "style": "round", "c": "#f472b6", "trunk": "#78350f" },
+        { "type": "sofa", "x": 84, "y": 112, "w": 54, "c": "#fde68a", "c2": "#f472b6" },
+        { "type": "plant", "x": 144, "y": 106, "c": "#4ade80", "c2": "#16a34a", "pot": "#fb923c" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#2a1f24",
+    "edge": "#634654",
+    "accent": "#f472b6",
+    "divider": "#634654",
+    "ladder": { "style": "stairs", "c1": "#fde68a", "c2": "#92400e" },
+    "lift": { "style": "rope", "c1": "#f472b6", "c2": "#fde68a" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffdfca",
+    "hair": "#5c3a21",
+    "pants": "#4c1d3d",
+    "outfit": "tee",
+    "outfitColor": "session",
+    "hat": "beanie",
+    "hatColor": "session",
+    "hatTrim": "#fde68a",
+    "eyes": "big",
+    "accessory": "none",
+    "emblem": "star"
+  },
+  "subagent": { "style": "bird", "c1": "session", "carry": "#fde68a" },
+  "mascot": {
+    "name": "🐱 三花店长奶盖",
+    "kbMsg": "奶盖呼噜呼噜踩奶中，全屋压力清零",
+    "petMsgs": ["呼噜呼噜~ 给你踩奶！", "奶盖赏你一个猫爪印", "工作再忙也要摸摸猫呀"],
+    "sound": "meow",
+    "pixels": [
+      ".w...o.",
+      ".wwwoo.",
+      "wbwwbwo",
+      ".wwwww.",
+      "..w.w.."
+    ],
+    "colors": { "w": "#fff7ed", "o": "#fb923c", "b": "#1f2937" }
+  },
+  "quips": {
+    "loop": ["猫主子又把毛线缠住了", "理顺这一步就撸猫"],
+    "retry": ["喵！主子一脚踩在回车键", "咖啡机喘口气先退避"],
+    "compact": ["把猫毛和上下文都梳整齐", "叠好小毯子省空间"],
+    "abort": ["猫主子宣布暂停营业！", "先停一下抱抱猫"],
+    "poke": ["呼噜呼噜，正在写呢~", "马上画好猫爪拉花！"],
+    "done": ["拉花完美，赏罐头！", "圆满收工，全员撸猫！"],
+    "wait": ["客官，请批示下一步~", "奶盖在等你点头喵"],
+    "idleA": "在阳光玻璃房晒太阳…",
+    "idleB": "给奶盖梳毛中~",
+    "subDeliver": "派出小雀去衔回线索",
+    "subRecv": "小雀带回好消息啦",
+    "meet": [["刚撸到奶盖没？", "它刚给我踩奶了！"], ["手冲真香呀", "加了一份猫爪棉花糖"]],
+    "meet429": [["咖啡机也限流了？", "先摸两把猫等一等"]],
+    "chat": [["今天阳光真好", "适合晒着太阳写代码"]],
+    "salute": ["啾啾！这就飞去侦察"]
+  },
+  "weatherNames": {
+    "calm": "🌸 温暖猫咖",
+    "busy": "✨ 飘落樱瓣",
+    "storm": "🐾 猫咪跑酷风暴",
+    "rainbow": "🌈 阳光彩虹"
+  },
+  "weather": { "busy": "sparkle", "storm": "thunder", "clear": "rainbow" },
+  "bgm": "jazz",
+  "hotspots": [
+    { "room": 0, "x": 92, "y": 24, "w": 54, "h": 18, "report": true },
+    { "room": 7, "x": 84, "y": 104, "w": 54, "h": 28, "title": "☀️ 玻璃房呼噜时光", "text": "猫咪集体翻肚皮，治愈值爆表！", "fx": "burst", "color": "#f472b6", "sound": "meow" }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "boba_shop",
+  "label": "🧋 爆单奶茶店",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "下午三点写字楼疯狂拼单：扫码接单、高压煮珍珠、猛摇奶茶、外卖小车飞奔出餐！",
+  "tags": ["美食", "摸鱼", "原创精选"],
+  "accent": "#fb923c",
+  "palette": {
+    "cream": "#fff7ed",
+    "tea": "#d97706",
+    "boba": "#3b2314",
+    "mint": "#34d399"
+  },
+  "ui": {
+    "bg": "#211612",
+    "hdr": "#2e1f19",
+    "panel": "#36241d",
+    "panel2": "#4a3127",
+    "sub": "#261914",
+    "ink": "#fff5e8",
+    "mute": "#d2b199",
+    "line": "#704533",
+    "hi": "#fb923c",
+    "ok": "#4ade80",
+    "bad": "#fb7185",
+    "cool": "#fcd34d"
+  },
+  "places": [
+    "扫码点单台",
+    "贴标配料口",
+    "珍珠高压锅",
+    "熬糖主茶炉",
+    "摇茶工作台",
+    "封口出杯口",
+    "冷库原料架",
+    "街角遮阳座"
+  ],
+  "descs": [
+    "外卖打印机嘀嘀作响，新订单来啦",
+    "核对三分糖去冰加波霸，贴好杯身标签",
+    "大锅熬煮浓缩茶底，太满就压成浓浆",
+    "主炉精准控温冲泡，429 时珍珠告急！",
+    "切果、摇茶、加奶盖、派骑手分头备料",
+    "咔嗒封膜插吸管，漂亮一杯出品",
+    "盘点今日销量并把配方秘籍入库",
+    "坐在街角遮阳伞下吸一口冰奶茶休息"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "stripes", "c1": "#4a3026", "c2": "#3f2820" },
+      "floor": { "style": "check", "c1": "#d6b89c", "c2": "#b89578" },
+      "useDefaults": false,
+      "props": [
+        { "type": "sign", "x": 44, "y": 24, "w": 72, "h": 14, "text": "三分糖去冰", "bg": "#7c2d12", "fg": "#fde68a", "blink": true },
+        { "type": "counter", "x": 54, "y": 98, "w": 84, "h": 34, "c": "#92400e", "top": "#fde68a" },
+        { "type": "printer", "x": 64, "y": 76, "w": 30, "c": "#f8fafc", "top": "#cbd5e1", "light": "#fb923c", "paper": "#ffffff", "ink": "#1e293b" },
+        { "type": "cup", "x": 112, "y": 89, "c": "#fb923c" },
+        { "type": "plant", "x": 142, "y": 106, "c": "#34d399", "c2": "#059669", "pot": "#f59e0b" },
+        { "type": "lamp", "x": 86, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#432c23", "c2": "#36231c" },
+      "floor": { "style": "tiles", "c1": "#6b4c3b", "c2": "#5a3f31" },
+      "useDefaults": false,
+      "props": [
+        { "type": "board", "x": 16, "y": 26, "w": 64, "h": 36, "bg": "#292524", "frame": "#d97706", "ink": "#fde68a", "ink2": "#fb923c" },
+        { "type": "shelf", "x": 92, "y": 36, "w": 52, "h": 62, "rows": 3, "frame": "#92400e", "bg": "#261914", "colors": ["#fb923c", "#fde68a", "#34d399", "#f472b6"] },
+        { "type": "counter", "x": 20, "y": 102, "w": 118, "h": 30, "c": "#78350f", "top": "#fed7aa" },
+        { "type": "cup", "x": 46, "y": 93, "c": "#fde68a" },
+        { "type": "cup", "x": 74, "y": 93, "c": "#f472b6" },
+        { "type": "lamp", "x": 76, "c": "#fed7aa" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#3c271f", "c2": "#2f1e18" },
+      "floor": { "style": "tiles", "c1": "#5e4334", "c2": "#4f372b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 18, "y": 32, "h": 84, "c": "#fb923c" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 66, "c": "#92400e", "c2": "#fde68a", "hot": "#f97316", "steam": true },
+        { "type": "flask", "x": 124, "y": 96, "c": "#fb923c" },
+        { "type": "sign", "x": 46, "y": 24, "w": 66, "h": 14, "text": "浓缩茶底锅", "bg": "#451a03", "fg": "#fde68a" },
+        { "type": "lamp", "x": 78, "c": "#fbbf24" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#46281e", "c2": "#361e16" },
+      "floor": { "style": "tiles", "c1": "#543b2e", "c2": "#463025" },
+      "useDefaults": false,
+      "props": [
+        { "type": "core", "x": 66, "y": 78, "r": 22, "c": "#fb923c", "c2": "#fde047" },
+        { "type": "fire", "x": 52, "y": 114, "w": 28, "c1": "#f97316", "c2": "#fde047" },
+        { "type": "shelf", "x": 12, "y": 46, "w": 32, "h": 82, "rows": 4, "frame": "#78350f", "bg": "#241510", "colors": ["#fb923c", "#fde68a", "#a3e635"] },
+        { "type": "sign", "x": 16, "y": 24, "w": 84, "h": 14, "text": "黑糖波霸炉", "bg": "#7c2d12", "fg": "#fef08a" },
+        { "type": "lamp", "x": 68, "c": "#fed7aa" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#452e24", "c2": "#38241c" },
+      "floor": { "style": "check", "c1": "#caa88b", "c2": "#b08b6e" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 72, "w": 24, "h": 58, "c": "#92400e", "lights": 3, "light": "#fde047" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#78350f", "frame": "#fb923c", "glow": "#fde047" },
+        { "type": "counter", "x": 64, "y": 102, "w": 46, "h": 30, "c": "#92400e", "top": "#fef3c7" },
+        { "type": "flask", "x": 74, "y": 82, "c": "#34d399" },
+        { "type": "cup", "x": 88, "y": 93, "c": "#fb923c" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#d97706", "dish": "#fde68a", "tip": "#f43f5e", "wave": "#fb923c" },
+        { "type": "window", "x": 16, "y": 24, "w": 66, "h": 28, "frame": "#92400e", "scene": "day", "scroll": 0 },
+        { "type": "lamp", "x": 64, "c": "#fef08a" }
+      ]
+    },
+    {
+      "wall": { "style": "stripes", "c1": "#4d3328", "c2": "#412a21" },
+      "floor": { "style": "planks", "c1": "#7c553b", "c2": "#66442f" },
+      "useDefaults": false,
+      "props": [
+        { "type": "conveyor", "x": 18, "y": 102, "w": 120, "c": "#78350f" },
+        { "type": "cup", "x": 42, "y": 92, "c": "#fb923c" },
+        { "type": "cup", "x": 82, "y": 92, "c": "#f472b6" },
+        { "type": "cup", "x": 116, "y": 92, "c": "#34d399" },
+        { "type": "sign", "x": 36, "y": 28, "w": 84, "h": 14, "text": "请 88 号取餐", "bg": "#7c2d12", "fg": "#fde68a", "blink": true },
+        { "type": "lamp", "x": 78, "c": "#fef08a" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#3e291f", "c2": "#312018" },
+      "floor": { "style": "planks", "c1": "#5c3f2e", "c2": "#4c3325" },
+      "useDefaults": false,
+      "props": [
+        { "type": "shelf", "x": 16, "y": 42, "w": 54, "h": 86, "rows": 4, "frame": "#92400e", "bg": "#241510", "colors": ["#fb923c", "#fde68a", "#34d399", "#f472b6"] },
+        { "type": "cabinet", "x": 86, "y": 56, "h": 74, "drawers": 4, "c": "#78350f", "c2": "#fde68a" },
+        { "type": "poster", "x": 116, "y": 34, "w": 28, "h": 36, "c": "#7c2d12", "c2": "#fde68a" },
+        { "type": "lamp", "x": 78, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#f59e0b", "c2": "#fde68a", "stars": false },
+      "floor": { "style": "tiles", "c1": "#8c6244", "c2": "#745036" },
+      "useDefaults": false,
+      "props": [
+        { "type": "sun", "x": 124, "y": 38, "r": 12, "c": "#fef08a" },
+        { "type": "clouds", "x": 42, "y": 26, "w": 78, "n": 3, "speed": 6, "c": "#fff7ed" },
+        { "type": "tree", "x": 52, "y": 98, "style": "round", "c": "#22c55e", "trunk": "#78350f" },
+        { "type": "sofa", "x": 84, "y": 112, "w": 52, "c": "#92400e", "c2": "#fde68a" },
+        { "type": "cup", "x": 110, "y": 103, "c": "#fb923c" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#33211a",
+    "edge": "#704533",
+    "accent": "#fb923c",
+    "divider": "#704533",
+    "ladder": { "style": "ladder", "c1": "#d97706", "c2": "#78350f" },
+    "lift": { "style": "pipe", "c1": "#fb923c", "c2": "#451a03" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffdbbc",
+    "hair": "#3b2314",
+    "pants": "#451a03",
+    "outfit": "apron",
+    "outfitColor": "session",
+    "hat": "cap",
+    "hatColor": "session",
+    "hatTrim": "#fde68a",
+    "eyes": "big",
+    "accessory": "none",
+    "emblem": "star"
+  },
+  "subagent": { "style": "cart", "c1": "session", "carry": "#fde68a" },
+  "mascot": {
+    "name": "🧋 波霸小精",
+    "kbMsg": "波霸小精在杯盖上蹦蹦跳跳",
+    "petMsgs": ["今日波霸免费加倍！", "咕噜咕噜，三分糖最好喝", "下午茶时间到啦~"],
+    "sound": "poke",
+    "pixels": [
+      "...s...",
+      ".ccccc.",
+      ".cwcwc.",
+      ".cbcbc.",
+      "..bbb.."
+    ],
+    "colors": { "s": "#34d399", "c": "#fde68a", "w": "#1c1917", "b": "#78350f" }
+  },
+  "quips": {
+    "loop": ["还要加几份小料呀？", "摇匀再摇匀！"],
+    "retry": ["爆单了！珍珠刚煮完！", "外卖排长队先歇 3 秒"],
+    "compact": ["把茶汤浓缩成精华！", "冰块太多先压一压"],
+    "abort": ["顾客退单，这杯我喝！", "暂停出杯！"],
+    "poke": ["三分糖少冰马上好！", "奶盖马上浇上！"],
+    "done": ["咔嗒封口，请取餐！", "满分好评到手！"],
+    "wait": ["老板，这杯要不要加芝士？", "等您确认甜度哦"],
+    "idleA": "擦擦吧台等下午茶拼单…",
+    "idleB": "偷喝一口芝士莓莓~",
+    "subDeliver": "小推车送去加急备料",
+    "subRecv": "配料齐活啦",
+    "meet": [["今天爆单了没？", "光波霸就煮了三锅"], ["想喝哪杯？", "芋泥波波去冰！"]],
+    "meet429": [["前面排了 40 杯！", "别慌，马力全开"]],
+    "chat": [["下班喝一杯？", "我请客加双份布丁"]],
+    "salute": ["收到订单，飞速去备料！"]
+  },
+  "weatherNames": {
+    "calm": "☀️ 午后茶香",
+    "busy": "🍂 拼单高峰",
+    "storm": "⚡ 下午茶大爆单",
+    "rainbow": "🎉 售罄打烊"
+  },
+  "weather": { "busy": "leaves", "storm": "alarm", "clear": "confetti" },
+  "bgm": "sitcom",
+  "hotspots": [
+    { "room": 0, "x": 44, "y": 24, "w": 72, "h": 18, "report": true },
+    { "room": 5, "x": 36, "y": 28, "w": 84, "h": 18, "title": "🧋 88 号免单彩蛋", "text": "恭喜抽中今日隐藏款芝士波霸，士气拉满！", "fx": "firework", "color": "#fb923c", "sound": "done" }
+  ]
+}

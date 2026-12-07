@@ -34,20 +34,78 @@ window.PixelThemeKit = (() => {
   const DEF_PLACES = ['收件处', '安检口', '资料室', '思考间', '工具间', '出稿台', '档案室', '休息区'];
   const DEF_DESCS = ['收到新消息', '校验格式、展开引用并开启新轮次', '拼装提示词、历史与工具定义；太满就压缩', '向模型发请求并流式生成', '按工具分台作业', '排版输出最终答复', '结束轮次并落盘', '空闲待机，等待下一轮'];
 
+  function tryParseObject(text) {
+    if (!text) return null;
+    try { const p = JSON.parse(text); if (p && typeof p === 'object' && !Array.isArray(p)) return p; } catch (_) {}
+    try { const p = JSON.parse(text.replace(/,\s*([}\]])/g, '$1')); if (p && typeof p === 'object' && !Array.isArray(p)) return p; } catch (_) {}
+    return null;
+  }
+  function extractJsonObject(rawText) {
+    if (typeof rawText !== 'string') return null;
+    const stripped = rawText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    if (!stripped) return null;
+    const direct = tryParseObject(stripped);
+    if (direct) return direct;
+    const fence = stripped.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) {
+      const fenced = tryParseObject(fence[1].trim());
+      if (fenced) return fenced;
+    }
+    const start = stripped.indexOf('{');
+    if (start === -1) return null;
+    let depth = 0, inString = false, escaped = false;
+    for (let i = start; i < stripped.length; i++) {
+      const ch = stripped[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const balanced = tryParseObject(stripped.slice(start, i + 1));
+          if (balanced) return balanced;
+          break;
+        }
+      }
+    }
+    return null;
+  }
+
   function normalize(raw, { builtin = false } = {}) {
     const errors = [];
     let pk = raw;
-    if (typeof raw === 'string') { try { pk = JSON.parse(raw); } catch (e) { return { ok: false, errors: ['不是合法 JSON：' + e.message] }; } }
-    if (!pk || typeof pk !== 'object') return { ok: false, errors: ['主题包必须是一个 JSON 对象'] };
+    if (typeof raw === 'string') {
+      pk = extractJsonObject(raw);
+      if (!pk) {
+        try { JSON.parse(raw); } catch (e) { return { ok: false, errors: ['不是合法 JSON：' + e.message] }; }
+        return { ok: false, errors: ['主题包必须是一个 JSON 对象'] };
+      }
+    }
+    if (!pk || typeof pk !== 'object' || Array.isArray(pk)) return { ok: false, errors: ['主题包必须是一个 JSON 对象'] };
     if (JSON.stringify(pk).length > 250000) return { ok: false, errors: ['主题包过大（>250KB）'] };
     pk = scrub(pk);
     if (pk.format && pk.format !== FORMAT && pk.format !== 'dsh-pixel-theme@1') errors.push(`format 应为 ${FORMAT}（已按 v1 尝试解析）`);
     let id = String(pk.id || pk.label || 'theme').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'theme' + Math.floor(Math.random() * 1e4);
     if (!builtin && !id.startsWith('u_')) id = 'u_' + id;
     if (builtin && id.startsWith('u_')) id = id.slice(2);
+    const tags = Array.isArray(pk.tags)
+      ? [...new Set(pk.tags.map(x => String(x || '').trim().slice(0, 16)).filter(Boolean))].slice(0, 6)
+      : [];
+    const authorUrl = typeof pk.authorUrl === 'string' && /^https:\/\//i.test(pk.authorUrl.trim())
+      ? pk.authorUrl.trim().slice(0, 160) : '';
     const out = {
       format: FORMAT, id, label: String(pk.label || id).slice(0, 40),
-      author: String(pk.author || '').slice(0, 40), inspiredBy: String(pk.inspiredBy || '').slice(0, 80),
+      author: String(pk.author || '').slice(0, 40),
+      ...(authorUrl ? { authorUrl } : {}),
+      ...(pk.summary ? { summary: String(pk.summary).slice(0, 120) } : {}),
+      ...(tags.length ? { tags } : {}),
+      ...(pk.basedOn ? { basedOn: String(pk.basedOn).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) } : {}),
+      inspiredBy: String(pk.inspiredBy || '').slice(0, 80),
       palette: {}, ui: {}, places: strArr(pk.places, 8, DEF_PLACES), descs: strArr(pk.descs, 8, DEF_DESCS),
       rooms: [], connectors: pk.connectors && typeof pk.connectors === 'object' ? pk.connectors : {},
       character: pk.character && typeof pk.character === 'object' ? pk.character : {},
@@ -751,52 +809,128 @@ window.PixelThemeKit = (() => {
   function exportable(pk) { const o = JSON.parse(JSON.stringify(pk)); if (o.id.startsWith('u_')) o.id = o.id.slice(2); return o; }
 
   // ==================================================================
-  // AI 生成提示词模板
+  // AI 生成提示词模板（支持完整生成 & 局部精修：配色 / 台词 / 单房间）
   // ==================================================================
-  function promptFor(idea) {
-    return `你是像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一个像素世界主题包，主题创意：「${idea || '（在这里写你的创意，例如：赛博朋克夜市）'}」。
-只输出一个 JSON 对象（不要 markdown、不要解释），严格遵守下面的格式 ${FORMAT}。
-
-## 世界结构
-画布 640×360，8 个房间（每个 156×160）对应会话处理的 8 个阶段：
-0 输入(input) 1 提交预处理(prep) 2 上下文组装(context，满了要压缩) 3 模型推理(infer，429 限流时出故障) 4 工具调用(tools) 5 输出渲染(output) 6 收尾持久化(persist) 7 等待下一轮(next，通常是室外休息区)。
-房间内坐标以房间左上角为原点：x 0~156，y 0~132 是墙面，y 132~160 是地面，小人站在 y≈140。房间顶部 18px 会盖着名字标签，别放重要东西。
-房间 4 的工位 x 必须是：bash 24、子代理 48、读文件 74、改代码 82、联网 108；房间 3、4 右侧 x>118 会被电梯挡住；房间 0、7 的 x 18~34 会被梯子挡住。
-
-## JSON 字段
+  function promptFor(idea, { mode = 'full', currentPack = null, roomIndex = 0 } = {}) {
+    const safeIdea = idea || '（在这里写你的创意，例如：赛博朋克夜市）';
+    if (mode === 'palette' && currentPack) {
+      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。
+只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
 {
-  "format": "${FORMAT}", "id": "英文短id", "label": "emoji+中文名", "author": "", "inspiredBy": "致敬对象（可选，仅风格致敬，不要使用真实角色名或商标）",
-  "accent": "#hex 主题强调色", "palette": { "名字": "#hex" }   // 之后可用 "$名字" 引用颜色
-  "ui": { "bg","hdr","panel","panel2","sub","ink","mute","line","hi","ok","bad","cool": "#hex" },   // 页面外壳配色
+  "accent": "#hex",
+  "ui": {"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},
+  "connectors": {"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex"},
+  "roomColors": [8 个 {"wallC1":"#hex","wallC2":"#hex","floorC1":"#hex","floorC2":"#hex"}]
+}
+所有颜色必须为 #hex，保持高对比度、可读性强、氛围鲜明。`;
+    }
+    if (mode === 'quips' && currentPack) {
+      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重写所有有趣有梗的中文台词与场景名称。
+只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+{
+  "places": [8 个简短场景名(2~6字)],
+  "descs": [8 句简短场景说明(≤20字)],
+  "mascotName": "emoji+吉祥物名",
+  "petMsgs": [3 句撸吉祥物台词],
+  "weatherNames": {"calm":"emoji+名","busy":"emoji+名","storm":"emoji+名","rainbow":"emoji+名"},
+  "quips": {
+    "loop": [3 句], "retry": [3 句], "compact": [3 句], "abort": [2 句],
+    "poke": [3 句], "done": [3 句], "wait": [2 句],
+    "idleA": "", "idleB": "", "subDeliver": "", "subRecv": "",
+    "meet": [["甲","乙"],["甲","乙"]], "meet429": [["吐槽限流","回应"]], "chat": [["闲聊","回应"]], "salute": ["子代理出发"]
+  }
+}
+每句台词 ≤14 字，贴合主题氛围且风趣自然。`;
+    }
+    if (mode === 'room' && currentPack) {
+      const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
+      const hints = ['0 输入(input,x18~34有梯子)', '1 预处理(prep)', '2 上下文(context,须含gauge+compactor)', '3 推理(infer,须含core,x>118有电梯)', '4 工具(tools,工位x:24/48/74/82/108,x>118有电梯)', '5 输出(output)', '6 归档(persist)', '7 休息区(next,偏户外,x18~34有梯子)'];
+      return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。
+坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。
+可用道具：
+${PROP_DOCS}
+只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+{"place":"2~6字名","desc":"≤20字说明","room":{"wall":{"style":"${Object.keys(WALLS).join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${Object.keys(FLOORS).join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[6~10个道具]}}`;
+    }
+    return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。
+只输出 1 个紧凑合法的 JSON 对象（不要 markdown 代码块、不要多余解释、不要注释），严格遵守格式 ${FORMAT}。
+
+## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）
+0 输入(input, x18~34有梯子) | 1 预处理(prep) | 2 上下文(context, 必须含 gauge+compactor) | 3 推理(infer, 必须含 core, x>118有电梯) | 4 工具(tools, 工位x:24/48/74/82/108, x>118有电梯) | 5 输出(output) | 6 归档(persist) | 7 休息区(next, 偏户外, x18~34有梯子)。
+
+## JSON 结构（颜色一律 #hex）
+{
+  "format": "${FORMAT}", "id": "english_short_id", "label": "emoji+中文主题名", "summary": "一句简介(≤30字)", "tags": ["2~3个标签"], "author": "",
+  "accent": "#hex",
+  "ui": {"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},
   "places": [8 个场景名], "descs": [8 句场景说明],
-  "rooms": [8 个 { "wall": {"style": ${Object.keys(WALLS).map(k => `"${k}"`).join('|')}, "c1","c2","top","stars":bool},
-                    "floor": {"style": ${Object.keys(FLOORS).map(k => `"${k}"`).join('|')}, "c1","c2","trim"},
-                    "useDefaults": false, "props": [ 道具... ] }],
-  "connectors": { "corridor","edge","accent","divider": "#hex", "ladder": {"style":"ladder|vine|stairs|rope","c1","c2"}, "lift": {"style":"tube|rope|beam|pipe","c1","c2"} },
-  "character": { "shape":"normal|cutout|chibi", "skin","hair","pants": "#hex", "outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform",
-                 "outfitColor":"session(=每个会话不同色)|#hex", "hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald",
-                 "hatColor":"session|#hex", "hatTrim":"#hex", "eyes":"dots|glasses|shades|big", "accessory":"none|beard|mustache|goggles|respirator", "emblem":"none|bolt|atom|star" },
-  "subagent": { "style":"drone|bird|ghost|clone|cart|robot|blob", "c1":"session|#hex", "carry":"#hex" },
-  "mascot": { "name":"emoji+名字", "kbMsg":"", "petMsgs":[3 句], "sound":"meow|quack|poke|done|portal", "pixels":["像素行..."], "colors":{"字符":"#hex"} },
-  "held": { "0".."7": { "pixels":[...], "colors":{...} } },   // 可选：各阶段小人手持道具（≤8×8）
-  "quips": { "loop":[], "retry":[], "compact":[], "abort":[], "poke":[], "done":[], "wait":[], "idleA":"", "idleB":"", "subDeliver":"", "subRecv":"",
-             "meet":[["甲说","乙回"]], "meet429":[["吐槽限流","回应"]], "chat":[["闲聊","回应"]], "salute":["子代理出发台词"] },   // 每句 ≤14 字，可以玩梗
-  "weatherNames": { "calm","busy","storm","rainbow": "emoji+名字" },
-  "weather": { "busy":"rain|snow|mist|sand|leaves|sparkle|ash", "storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation", "clear":"rainbow|aurora|confetti|sunbeam" },
-  "bgm": ${Object.keys(BGM_PRESETS).map(k => `"${k}"`).join('|')},
-  "hotspots": [ { "room":0-7, "x","y","w","h", "title":"", "text":"", "fx":"burst|firework|meteor|special", "color":"#hex", "sound":"done|poke|meow|quack|portal" } , { "room":0, "x":54,"y":30,"w":40,"h":30, "report":true } ]
+  "rooms": [8 个 {"wall":{"style":"${Object.keys(WALLS).join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${Object.keys(FLOORS).join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8 个高辨识度道具]}],
+  "connectors": {"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex","ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"},"lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}},
+  "character": {"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"},
+  "subagent": {"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},
+  "mascot": {"name":"emoji+吉祥物名","petMsgs":[3 句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}},
+  "quips": {"loop":[2 句],"retry":[2 句],"compact":[2 句],"abort":[2 句],"poke":[2 句],"done":[2 句],"wait":[2 句],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["甲","乙"]],"meet429":[["吐槽","回"]],"chat":[["聊","回"]],"salute":["出发"]},
+  "weatherNames": {"calm":"emoji+名","busy":"emoji+名","storm":"emoji+名","rainbow":"emoji+名"},
+  "weather": {"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"},
+  "bgm": "${Object.keys(BGM_PRESETS).join('|')}",
+  "hotspots": [{"room":0,"x":54,"y":30,"w":40,"h":30,"report":true}]
 }
 
-## 道具（props 数组元素，均有 type,x,y；可加 "when":"active|idle|compact|retry|portal|radar|special" 和 "anim":"blink|bob|shake|float"）
+## 可用道具（props 元素，均有 type,x,y；可加 when:"active|idle|compact|retry" 与 anim:"blink|bob|shake|float"）
 ${PROP_DOCS}
 
-## 像素精灵 sprite 写法
-{"type":"sprite","x":100,"y":90,"scale":1,"pixels":["..aa..",".abba.","abbbba"],"colors":{"a":"#333333","b":"#ffcc00"}}，"." 为透明，每行等宽，最大 48×48；可用 "frames":[[...],[...]] 做逐帧动画，"move":{"range":40,"speed":1,"loop":false} 做来回移动。
+要求：风格统一鲜明、8 间房各 5~8 个高辨识度道具、台词好玩有梗（每句 ≤14 字）、不使用受版权保护角色名或商标、直接输出紧凑 JSON。`;
+  }
 
-## 设计要求
-1. 8 个房间都要有符合主题的丰富场景（每间 8~25 个道具），房间 2 必须有 gauge + compactor，房间 3 要有 core 或类似会随 active/retry 变化的主体，房间 4 按工位放道具，房间 7 偏户外。
-2. 小人外观、子代理、吉祥物、台词、天气、BGM 都要贴合主题；台词要好玩有梗。
-3. 只用上面列出的字段和取值；颜色一律 #hex。`;
+  function mergePartial(mode, basePack, rawPatch, roomIndex = 0) {
+    const baseRes = normalize(basePack);
+    if (!baseRes.ok) return baseRes;
+    const patch = typeof rawPatch === 'string' ? extractJsonObject(rawPatch) : rawPatch;
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+      return { ok: false, errors: ['局部更新输出不是合法 JSON 对象'] };
+    }
+    const cleanPatch = scrub(patch);
+    const merged = JSON.parse(JSON.stringify(baseRes.pack));
+    if (mode === 'palette') {
+      if (HEX.test(cleanPatch.accent || '')) merged.accent = cleanPatch.accent;
+      if (cleanPatch.ui && typeof cleanPatch.ui === 'object') {
+        merged.ui = merged.ui || {};
+        UI_KEYS.forEach(k => { if (HEX.test(cleanPatch.ui[k] || '')) merged.ui[k] = cleanPatch.ui[k]; });
+      }
+      if (cleanPatch.connectors && typeof cleanPatch.connectors === 'object') {
+        merged.connectors = Object.assign({}, merged.connectors, cleanPatch.connectors);
+      }
+      if (Array.isArray(cleanPatch.roomColors)) {
+        for (let i = 0; i < 8; i++) {
+          const rc = cleanPatch.roomColors[i];
+          if (!rc || typeof rc !== 'object' || !merged.rooms[i]) continue;
+          merged.rooms[i].wall = merged.rooms[i].wall || {};
+          merged.rooms[i].floor = merged.rooms[i].floor || {};
+          if (HEX.test(rc.wallC1 || '')) merged.rooms[i].wall.c1 = rc.wallC1;
+          if (HEX.test(rc.wallC2 || '')) merged.rooms[i].wall.c2 = rc.wallC2;
+          if (HEX.test(rc.floorC1 || '')) merged.rooms[i].floor.c1 = rc.floorC1;
+          if (HEX.test(rc.floorC2 || '')) merged.rooms[i].floor.c2 = rc.floorC2;
+        }
+      }
+    } else if (mode === 'quips') {
+      if (Array.isArray(cleanPatch.places)) merged.places = strArr(cleanPatch.places, 8, merged.places);
+      if (Array.isArray(cleanPatch.descs)) merged.descs = strArr(cleanPatch.descs, 8, merged.descs);
+      if (cleanPatch.quips && typeof cleanPatch.quips === 'object') merged.quips = Object.assign({}, merged.quips, cleanPatch.quips);
+      if (cleanPatch.weatherNames && typeof cleanPatch.weatherNames === 'object') merged.weatherNames = Object.assign({}, merged.weatherNames, cleanPatch.weatherNames);
+      if (typeof cleanPatch.mascotName === 'string' && cleanPatch.mascotName.trim()) {
+        merged.mascot = Object.assign({}, merged.mascot, { name: cleanPatch.mascotName.slice(0, 32) });
+      }
+      if (Array.isArray(cleanPatch.petMsgs) && cleanPatch.petMsgs.length) {
+        merged.mascot = Object.assign({}, merged.mascot, { petMsgs: cleanPatch.petMsgs.slice(0, 6).map(x => String(x).slice(0, 40)) });
+      }
+    } else if (mode === 'room') {
+      const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
+      if (typeof cleanPatch.place === 'string' && cleanPatch.place.trim()) merged.places[idx] = cleanPatch.place.slice(0, 30);
+      if (typeof cleanPatch.desc === 'string' && cleanPatch.desc.trim()) merged.descs[idx] = cleanPatch.desc.slice(0, 80);
+      const roomObj = cleanPatch.room && typeof cleanPatch.room === 'object' ? cleanPatch.room : cleanPatch;
+      if (roomObj && (roomObj.wall || roomObj.floor || Array.isArray(roomObj.props))) merged.rooms[idx] = roomObj;
+    }
+    return normalize(merged);
   }
   const PROP_DOCS = [
     'rect{x,y,w,h,c} 纯色块（万能）', 'sprite{x,y,pixels,colors,scale,frames,fps,move,flip} 像素精灵', 'text{x,y,text,c,size,bg} 文字',
@@ -821,6 +955,6 @@ ${PROP_DOCS}
     rooms: [{ wall: { style: 'wood' }, floor: { style: 'planks' }, useDefaults: true, props: [{ type: 'sign', x: 40, y: 24, w: 70, h: 14, text: '欢迎光临', fg: '#ff77a8' }] }],
   };
 
-  return { FORMAT, register, normalize, build, encode, decode, shareURL, exportable, loadUser, removeUser, applyUI, promptFor,
+  return { FORMAT, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser, applyUI, promptFor,
     userPacks, builtinPacks, PROP_TYPES, WALL_STYLES: Object.keys(WALLS), FLOOR_STYLES: Object.keys(FLOORS), BGM_PRESETS, example };
 })();

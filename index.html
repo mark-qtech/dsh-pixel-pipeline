@@ -55,15 +55,22 @@
   @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
   @media (max-width:780px){main{grid-template-columns:1fr}}
   body.mini header{padding:5px 8px;gap:4px 6px}
-  body.mini header h1,body.mini #btnStudio,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini header h1,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
   body.is-pinned.mini main{max-width:none;padding:6px}
-  body.mini aside,body.mini .bar,body.mini .hint,body.mini h1 small{display:none}
+  body.mini aside,body.mini #studioDock,body.mini .bar,body.mini .hint,body.mini h1 small{display:none !important}
   body.is-pinned .bar{display:none}
+  body.studio-open main{grid-template-columns:minmax(0,1fr) 460px}
+  body.studio-open aside{display:none}
+  @media (max-width:1180px){body.studio-open main{grid-template-columns:minmax(0,1fr) 400px}}
+  @media (max-width:900px){body.studio-open main{grid-template-columns:1fr}}
 
   .left{display:flex;flex-direction:column;gap:8px;min-width:0}
   .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #0004;overflow:hidden}
+  .stage.drag-room{box-shadow:0 0 0 2px var(--hi),0 0 0 6px #0004}
+  .stage.drag-room canvas{cursor:grab}
+  .stage.drag-room.dragging canvas{cursor:grabbing}
   canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
 
   .tag{position:absolute;transform:translateX(-50%);font-size:clamp(9px,0.92vw,12px);white-space:nowrap;
@@ -201,32 +208,72 @@
   .acard span{display:block;font-size:10px;color:var(--mute);line-height:1.3}
   .acard em{display:block;font-size:9px;color:var(--hi);font-style:normal;margin-top:2px}
   #replayCv{width:100%;aspect-ratio:16/9;image-rendering:pixelated;background:#000;display:block;margin:6px 0}
-  .rp-row{display:flex;gap:6px;align-items:center}
+  .rp-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .rp-row select:first-child{flex:1;min-width:0}
   #replaySeek{flex:1}
   #gifOut a{color:var(--hi)}
   .rgrid.r4{grid-template-columns:repeat(4,1fr)}
   #shareBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel2);border-bottom:2px solid var(--hi);font-size:12px}
   #shareBar[hidden]{display:none !important}
+
+  /* 主题工坊 2.0：侧边分屏工作台（不遮挡左侧 640×360 实时画布） */
+  .studio-dock{background:var(--panel);box-shadow:inset 0 0 0 2px var(--hi),0 8px 24px #0006;padding:10px 12px;
+    display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 76px)}
+  .studio-dock[hidden]{display:none !important}
+  .studio-dock .mhead{padding-bottom:6px;margin-bottom:8px}
+  .studio-dock .mhead h2{font-size:13px}
+  .studio-dock h3{font-size:11px;color:var(--mute);margin:8px 0 4px}
   .st-tabs,.st-rooms{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
-  .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
-  @media (max-width:600px){.st-grid{grid-template-columns:repeat(2,1fr)}}
+  .st-tabs button{padding:4px 7px;font-size:11px}
+  .st-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}
   .st-grid label,.st-col label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
   .st-col{display:flex;flex-direction:column;gap:6px}
-  .st-body{max-height:58vh;overflow:auto;padding-right:4px}
+  .st-body{flex:1;overflow:auto;padding-right:4px;min-height:220px}
   .st-body textarea{width:100%;font:inherit;font-size:11px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:6px;resize:vertical}
   .st-body input,.st-body select{width:100%}
   .st-body input[type=color]{height:26px;padding:1px 2px}
   .st-body input[type=checkbox]{width:auto}
-  .st-add{display:flex;gap:6px;align-items:center;margin:6px 0}
+  .st-add{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
   .st-add select{width:auto}
   .st-props{display:flex;flex-direction:column;gap:4px;font-size:11px}
-  .st-props>div{display:flex;gap:5px;align-items:center;background:var(--sub);padding:4px 6px}
-  .st-props input[type=number]{width:54px}
+  .st-props>div{display:flex;gap:5px;align-items:center;background:var(--sub);padding:4px 6px;flex-wrap:wrap}
+  .st-props input[type=number]{width:52px}
   .st-list{display:flex;flex-wrap:wrap;gap:6px}
   .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--sub);padding:4px 7px;font-size:11px}
-  .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--line)}
+  .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex-wrap:wrap}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
+  .st-draft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:8px;
+    background:#332608;border:1px solid var(--hi);color:#fff3cc;font-size:11px}
+  .st-draft[hidden]{display:none !important}
+  .st-status{padding:7px 9px;margin:6px 0;background:var(--sub);border-left:3px solid var(--cool);font-size:11px;line-height:1.45}
+  .st-status[hidden]{display:none !important}
+  .st-status.busy{border-left-color:var(--hi);color:var(--ink)}
+  .st-status.ok{border-left-color:var(--ok);color:#d7fce3}
+  .st-status.err{border-left-color:var(--bad);color:#ffd5da;background:#2a1018}
+  .st-bar{height:4px;background:#0006;margin-top:5px;overflow:hidden;position:relative}
+  .st-bar i{display:block;height:100%;width:38%;background:var(--hi);animation:stslide 1.2s ease-in-out infinite}
+  @keyframes stslide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+  .st-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+  .st-chip{font-size:11px;padding:3px 7px;background:var(--sub);border:1px solid var(--line);box-shadow:none}
+  .st-chip:hover:not(:disabled){border-color:var(--hi);color:var(--hi)}
+  .st-tip{padding:5px 8px;margin:0 0 6px;background:var(--sub);border-left:3px solid var(--hi);font-size:11px;color:var(--ink)}
+  .st-byok{margin-top:8px;padding:6px 8px;background:var(--sub);border:1px solid var(--line)}
+  .st-byok summary{cursor:pointer;font-size:11px;color:var(--cool);user-select:none}
+  .st-gallery{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .st-card{background:var(--sub);border:1px solid var(--line);border-top:3px solid var(--hi);padding:8px 9px}
+  .st-card-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .st-card-top b{font-size:13px;color:var(--ink)}
+  .st-card-meta{font-size:10px;color:var(--mute);margin:2px 0 4px}
+  .st-card-sum{font-size:11px;color:var(--ink);margin:0 0 6px;line-height:1.4}
+  .st-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  .st-tags span{font-size:10px;padding:1px 5px;background:var(--panel2);color:var(--cool)}
+  .st-pixwrap{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;background:var(--sub);padding:8px;border:1px solid var(--line)}
+  .st-pixgrid{display:grid;grid-template-columns:repeat(16,12px);gap:1px;background:#0006;padding:2px;user-select:none;touch-action:none}
+  .st-pixcell{width:12px;height:12px;background:#111524;cursor:crosshair}
+  .st-pixcell:hover{outline:1px solid #fff9}
+  .st-swatches{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+  .st-swatch{width:20px;height:20px;padding:0;border:2px solid transparent;box-shadow:none}
+  .st-swatch.on{border-color:#fff;transform:scale(1.1)}
   body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,button[hidden]{display:none !important}
   #liveBadge{display:inline-flex;align-items:center;gap:4px}
   #liveBadge[hidden]{display:none !important}
@@ -234,10 +281,11 @@
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>像素世界<small>Pixel World · 13 套世界 + 主题工坊 · DSH 会话实时动画</small></h1>
+  <h1>像素世界<small>Pixel World · 13+ 世界 + AI 工坊与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
-    <button id="btnStudio" title="DIY 新主题 / 导入导出 / 生成分享链接 / AI 提示词">🎨 主题工坊</button>
+    <button id="btnStudio" title="分屏主题工坊：AI 一键造世界 / 局部精修 / 拖拽道具 / 画吉祥物">🎨 主题工坊</button>
+    <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / 二创 / 投稿）">🌐 广场</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
@@ -297,6 +345,26 @@
     <div class="box"><h2>全部会话 SESSIONS<span id="sessCount"></span></h2><div id="sessions"></div></div>
     <div class="box"><h2>原始事件流 EVENTS</h2><div id="log"></div></div>
   </aside>
+
+  <section id="studioDock" class="studio-dock" hidden aria-label="像素主题工坊与社区广场">
+    <div class="mhead">
+      <h2 id="stTitle">🎨 像素主题工坊 · 实时分屏预览</h2>
+      <div class="rp-row">
+        <button id="stSubmitTop" title="导出 JSON 并前往 GitHub 投稿社区广场">📤 投稿</button>
+        <button id="closeStudio">✕ 返回面板</button>
+      </div>
+    </div>
+    <div id="stDraftBar" class="st-draft" hidden></div>
+    <div id="stTabs" class="st-tabs"></div>
+    <div id="stBody" class="st-body"></div>
+    <div class="st-foot">
+      <span id="stErr" class="mute" style="font-size:11px;flex:1;min-width:120px"></span>
+      <div class="rp-row">
+        <button id="stShare">🔗 分享链接</button>
+        <button id="stSave" class="btn-ok">💾 保存到本地</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <div id="reportModal" class="modal" hidden>
@@ -324,18 +392,6 @@
       <button id="gifBtn">🎞 导出 GIF</button></div>
     <div id="gifOut" class="mute"></div>
     <p class="mute" style="margin:6px 0 0;font-size:11px">自动录制最近 90 秒（8 帧/秒，只存在本机内存里）。每一轮从「开始」录到「回到待机」，导出的 GIF 会带上会话标签和水印。</p>
-  </div>
-</div>
-
-<div id="studioModal" class="modal" hidden>
-  <div class="mcard xwide">
-    <div class="mhead"><h2>🎨 像素主题工坊（创作 · 分享 · AI 生成）</h2><button id="closeStudio">✕ 关闭</button></div>
-    <div id="stTabs" class="st-tabs"></div>
-    <div id="stBody" class="st-body"></div>
-    <div class="st-foot">
-      <span id="stErr" class="mute" style="font-size:11px"></span>
-      <div class="rp-row"><button id="stShare">🔗 复制分享链接</button><button id="stSave" class="btn-ok">💾 保存到本地</button></div>
-    </div>
   </div>
 </div>
 

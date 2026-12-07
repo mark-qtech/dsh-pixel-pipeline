@@ -96,8 +96,67 @@
     return (Art.getTheme().hotspots || []).find(h => inBox(p, h)) || null;
   }
 
+  let draggingProp = null, dragSuppressClickUntil = 0;
+  function findNearestRoomProp(dragCtx, lx, ly) {
+    let bestIdx = -1, bestD = 34;
+    (dragCtx.props || []).forEach((pr, idx) => {
+      const px = Number(pr.x) || 0, py = Number(pr.y) || 0;
+      const cx = px + Math.min(30, (Number(pr.w) || 18) / 2);
+      const cy = py + Math.min(26, (Number(pr.h) || 18) / 2);
+      const d = Math.min(Math.hypot(lx - px, ly - py), Math.hypot(lx - cx, ly - cy));
+      if (d < bestD) { bestD = d; bestIdx = idx; }
+    });
+    return bestIdx;
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    const dragCtx = Studio && Studio.getDragContext && Studio.getDragContext();
+    if (!dragCtx) return;
+    const st = Art.STAGES[dragCtx.roomIdx];
+    if (!st) return;
+    const p = toCanvasPos(e);
+    if (!inBox(p, st)) return;
+    const lx = p.x - st.x, ly = p.y - st.y;
+    const idx = findNearestRoomProp(dragCtx, lx, ly);
+    if (idx < 0) return;
+    const pr = dragCtx.props[idx];
+    draggingProp = { roomIdx: dragCtx.roomIdx, propIdx: idx, offX: lx - (Number(pr.x) || 0), offY: ly - (Number(pr.y) || 0) };
+    stageEl.classList.add('dragging');
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+
+  cv.addEventListener('pointermove', e => {
+    if (!draggingProp) return;
+    const st = Art.STAGES[draggingProp.roomIdx];
+    if (!st) return;
+    const p = toCanvasPos(e);
+    Studio.moveProp(draggingProp.propIdx, p.x - st.x - draggingProp.offX, p.y - st.y - draggingProp.offY);
+  });
+
+  function stopPropDrag(e) {
+    if (!draggingProp) return;
+    draggingProp = null;
+    dragSuppressClickUntil = performance.now() + 120;
+    stageEl.classList.remove('dragging');
+    try { if (e && e.pointerId !== undefined) cv.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  cv.addEventListener('pointerup', stopPropDrag);
+  cv.addEventListener('pointercancel', stopPropDrag);
+
   cv.addEventListener('mousemove', e => {
-    const p = toCanvasPos(e), hit = hitSprite(p.x, p.y);
+    if (draggingProp) return;
+    const dragCtx = Studio && Studio.getDragContext && Studio.getDragContext();
+    const p = toCanvasPos(e);
+    if (dragCtx) {
+      const st = Art.STAGES[dragCtx.roomIdx];
+      if (st && inBox(p, st) && findNearestRoomProp(dragCtx, p.x - st.x, p.y - st.y) >= 0) {
+        cv.style.cursor = 'grab';
+        hoveredId = null;
+        return;
+      }
+    }
+    const hit = hitSprite(p.x, p.y);
     hoveredId = hit ? hit.id : null;
     const hs = hitHotspot(p);
     cv.style.cursor = (hit || hitCat(p) || (hs && hs.id !== 'sky')) ? 'pointer' : 'default';
@@ -105,6 +164,7 @@
   cv.addEventListener('mouseleave', () => { hoveredId = null; });
 
   cv.addEventListener('click', e => {
+    if (performance.now() < dragSuppressClickUntil) return;
     const p = toCanvasPos(e);
     if (hitCat(p)) { hintEl.innerHTML = Sim.petCat(); return; }
     const hit = hitSprite(p.x, p.y);
@@ -662,13 +722,20 @@
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
   Sim.onEvent(ev => { if (ev.kind === 'dsh/hello') { enterLiveMode(); renderPanels(); } });
 
-  // 加载用户自制主题 & 初始化主题下拉框 & 检查 URL 分享链接
+  // 加载用户自制主题 & 初始化主题下拉框 & 检查 URL 分享链接 / 社区短链
   if (Kit) Kit.loadUser();
   refreshThemeList();
   if (Studio) Studio.init(refreshThemeList, applyTheme);
-  let initTheme = new URLSearchParams(location.search).get('theme');
+  const queryTheme = urlParams.get('theme');
+  const queryRemix = urlParams.get('remix');
+  let initTheme = queryTheme;
   if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_world_theme') || localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
   applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
+  if (Studio && queryRemix && /^[a-z0-9_-]{1,64}$/i.test(queryRemix)) {
+    Studio.loadCommunityPack(queryRemix, { remix: true }).catch(() => {});
+  } else if (Studio && queryTheme && !Art.THEMES[queryTheme] && /^[a-z0-9_-]{1,64}$/i.test(queryTheme)) {
+    Studio.loadCommunityPack(queryTheme, { remix: false }).catch(() => {});
+  }
   if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 
   let lastT = performance.now(), uiTick = 0;
@@ -677,6 +744,26 @@
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     Sim.tick(dt, now);
     Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused(), world);
+    const dragCtx = Studio && Studio.getDragContext && Studio.getDragContext();
+    if (dragCtx) {
+      const st = Art.STAGES[dragCtx.roomIdx];
+      if (st) {
+        ctx.save();
+        ctx.strokeStyle = '#ffcc4d';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(st.x + 1, st.y + 1, st.w - 2, st.h - 2);
+        ctx.setLineDash([]);
+        (dragCtx.props || []).forEach(pr => {
+          const px = st.x + (Number(pr.x) || 0), py = st.y + (Number(pr.y) || 0);
+          ctx.fillStyle = '#000000aa';
+          ctx.fillRect(px - 2, py - 2, 5, 5);
+          ctx.fillStyle = '#ffcc4d';
+          ctx.fillRect(px - 1, py - 1, 3, 3);
+        });
+        ctx.restore();
+      }
+    }
     roomTags.forEach((el, i) => el.classList.toggle('live', Art.STAGES[i].act > 0));
     syncBubbles();
     uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); renderMiniAlert(); }

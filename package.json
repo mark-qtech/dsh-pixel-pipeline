@@ -1,7 +1,7 @@
 {
   "name": "dsh-pixel-world",
-  "version": "0.1.2",
-  "description": "像素世界 (Pixel World) — Live 16-bit pixel-art world visualization of DeepSeek Harness sessions & subagents (1:1 mapping), with 13 worlds, declarative Theme Studio, AI theme generation, live steer/cancel controls, load weather, 8-bit BGM & GIF replay.",
+  "version": "0.2.0",
+  "description": "像素世界 (Pixel World) — Live 16-bit pixel-art world visualization of DeepSeek Harness sessions & subagents (1:1 mapping), with 13+ worlds, Studio 2.0 split-screen workbench, streaming AI theme generator, community gallery, live steer/cancel controls, load weather, 8-bit BGM & GIF replay.",
   "license": "MIT",
   "author": "dsh-pixel-world contributors",
   "repository": {
@@ -37,8 +37,9 @@
     "tag": "latest"
   },
   "scripts": {
-    "build": "node build-client.js",
-    "test": "node build-client.js --check && node --test"
+    "build": "node build-client.js && node scripts/build-community-index.mjs",
+    "build:community": "node scripts/build-community-index.mjs",
+    "test": "node build-client.js --check && node scripts/build-community-index.mjs --check && node --test"
   },
   "exports": {
     ".": "./index.js",
@@ -63,6 +64,8 @@
     "fun.js",
     "studio.js",
     "app.js",
+    "community/index.json",
+    "community/themes/*.json",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",

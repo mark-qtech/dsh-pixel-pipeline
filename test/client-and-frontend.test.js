@@ -219,20 +219,25 @@ test('client.js registers main + sidebar slots (no shell.overlay) and coordinate
   assert.equal(renderComp(mainSlot.comp).type, 'iframe')
 })
 
-test('index.html and app.js expose converged #btnPin + #btnViewMode without float-card buttons', () => {
+test('index.html, app.js, and studio.js expose converged pin controls and Studio 2.0 split-screen dock', () => {
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
-  for (const id of ['btnPin', 'btnViewMode']) {
+  const studioCode = readFileSync(resolve(ROOT, 'studio.js'), 'utf8')
+  for (const id of ['btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
-  for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar']) {
+  for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar', 'studioModal']) {
     assert.equal(html.includes(`id="${oldId}"`), false, `index.html must not contain #${oldId}`)
   }
   assert.doesNotThrow(() => new vm.Script(appCode, { filename: 'app.js' }))
+  assert.doesNotThrow(() => new vm.Script(studioCode, { filename: 'studio.js' }))
   assert.match(appCode, /\/pixel-world\/pin/)
   assert.match(appCode, /\/pixel-world\/pin-ctl/)
   assert.match(appCode, /setPinnedViewMode/)
   assert.match(appCode, /documentPictureInPicture/)
+  assert.match(appCode, /loadCommunityPack/)
+  assert.match(studioCode, /\/pixel-world\/theme-gen\?stream=1/)
+  assert.match(studioCode, /community\/index\.json/)
 })
 
 test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () => {
@@ -303,11 +308,33 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
 
   assert.equal(Object.keys(sandbox.PixelArt.THEMES).length, 13)
 
-  // Verify render runs across all 13 themes without throwing
+  // Verify render runs across all 13 built-in themes without throwing
   for (const id of Object.keys(sandbox.PixelArt.THEMES)) {
     sandbox.PixelArt.setTheme(id)
     sandbox.PixelArt.render(noopCtx, 1.5, 0.016, new Map(), { x: 100, y: 334, dir: 1, state: 'sit', hearts: 0 }, null, null, false, { meets: [], weather: { k: { busy: 0, storm: 0 }, rainbow: 0 } })
   }
+
+  // Verify all community showcase themes register cleanly and render without throwing
+  const comIndex = JSON.parse(readFileSync(resolve(ROOT, 'community/index.json'), 'utf8'))
+  assert.ok(Array.isArray(comIndex.themes) && comIndex.themes.length >= 3)
+  for (const entry of comIndex.themes) {
+    const raw = readFileSync(resolve(ROOT, 'community/themes', `${entry.slug}.json`), 'utf8')
+    const reg = sandbox.PixelThemeKit.register(raw, { persist: false })
+    assert.equal(reg.ok, true, `community theme ${entry.slug} failed to register: ${reg.errors.join(', ')}`)
+    assert.equal(reg.pack.summary, entry.summary)
+    sandbox.PixelArt.setTheme(reg.id)
+    sandbox.PixelArt.render(noopCtx, 2.2, 0.016, new Map(), { x: 120, y: 334, dir: -1, state: 'walk', hearts: 0 }, null, null, false, { meets: [], weather: { k: { busy: 1, storm: 0 }, rainbow: 0 } })
+  }
+
+  // Verify tolerant <think> parsing + mergePartial in PixelThemeKit
+  const thinkRes = sandbox.PixelThemeKit.normalize('<think>ok</think>```json\n{"id":"t1","label":"测试","summary":"简介","tags":["治愈"],"authorUrl":"https://github.com/mark-qtech","accent":"#112233",}\n```')
+  assert.equal(thinkRes.ok, true)
+  assert.equal(thinkRes.pack.summary, '简介')
+  assert.deepEqual(Array.from(thinkRes.pack.tags), ['治愈'])
+  assert.equal(thinkRes.pack.authorUrl, 'https://github.com/mark-qtech')
+  const patched = sandbox.PixelThemeKit.mergePartial('palette', thinkRes.pack, '{"accent":"#ff00aa"}')
+  assert.equal(patched.ok, true)
+  assert.equal(patched.pack.accent, '#ff00aa')
 
   // Verify PixelSim handles dsh/hello, session/snapshot, subagent lifecycle, and session/disposed 1:1
   const Sim = sandbox.PixelSim

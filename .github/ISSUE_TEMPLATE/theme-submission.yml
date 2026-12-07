@@ -1,0 +1,65 @@
+name: 🎨 投稿像素世界主题（Community Theme）
+description: 将你在像素主题工坊创作的主题包（dsh-pixel-world-theme@1）投稿到社区主题广场
+title: "[主题投稿] "
+labels: ["community-theme"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢分享你的像素世界！🎉
+        在插件或网页版的「🎨 主题工坊」点右上角 **📤 投稿** 时，主题 JSON 已自动复制到你的剪贴板，直接粘到最下方即可。
+        所有社区主题均采用纯数据声明式 JSON（零可执行代码），且仅允许风格致敬（请勿包含受版权保护的角色名或商标）。
+
+  - type: input
+    id: slug
+    attributes:
+      label: 英文短 ID（slug）
+      description: 仅限小写字母、数字、下划线或短横线（用于社区短链 ?theme=<slug>）
+      placeholder: midnight-office
+    validations:
+      required: true
+
+  - type: input
+    id: summary
+    attributes:
+      label: 一句话介绍
+      description: 展示在社区广场卡片上的简短描述（30 字以内）
+      placeholder: 格子间、茶水间冰美式与深夜天台吹风
+    validations:
+      required: true
+
+  - type: input
+    id: tags
+    attributes:
+      label: 分类标签
+      description: 2~4 个标签，用逗号分隔
+      placeholder: 职场, 治愈, 赛博
+    validations:
+      required: false
+
+  - type: input
+    id: author
+    attributes:
+      label: 作者署名
+      description: 展示在社区广场上的创作者昵称（留空则使用你的 GitHub ID）
+      placeholder: "@your-handle"
+    validations:
+      required: false
+
+  - type: textarea
+    id: json
+    attributes:
+      label: 主题 JSON 内容（dsh-pixel-world-theme@1）
+      description: 请直接粘贴从「主题工坊 → JSON / 📤 投稿」导出的完整 JSON
+      placeholder: '{"format":"dsh-pixel-world-theme@1", ...}'
+      render: json
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: 投稿确认
+      options:
+        - label: 我确认该主题为原创或合规风格致敬，不包含受版权保护的角色名/商标，并同意以 MIT 协议公开分享至像素世界社区广场。
+          required: true

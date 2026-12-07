@@ -46,11 +46,26 @@ const ALLOWLIST_PATHS = [
   ['assets/world-space.png', 'image/png'],
   ['assets/world-train.png', 'image/png'],
   ['assets/world-xianxia.png', 'image/png'],
+  ['community/index.json', 'application/json; charset=utf-8'],
 ]
 
 const STATIC_FILES = new Map(
   ALLOWLIST_PATHS.map(([rel, contentType]) => [rel, { diskPath: resolve(PKG_DIR, rel), contentType }]),
 )
+const COMMUNITY_THEMES_DIR = resolve(PKG_DIR, 'community', 'themes')
+
+function resolveStaticSpec(relPath) {
+  const direct = STATIC_FILES.get(relPath)
+  if (direct) return direct
+  const match = /^community\/themes\/([a-z0-9_-]{1,64}\.json)$/.exec(relPath)
+  if (match) {
+    return {
+      diskPath: resolve(COMMUNITY_THEMES_DIR, match[1]),
+      contentType: 'application/json; charset=utf-8',
+    }
+  }
+  return null
+}
 
 export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
   const adapter = createRuntimeAdapter(ctx, {
@@ -73,7 +88,7 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
       sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
       return true
     }
-    const spec = STATIC_FILES.get(relPath)
+    const spec = resolveStaticSpec(relPath)
     if (!spec) return false
 
     let stat
@@ -155,11 +170,11 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
     res.on?.('close', close)
   }
 
-  async function handlePostBody(req, res, onBody) {
+  async function handlePostBody(req, res, onBody, { maxBytes = 16 * 1024 } = {}) {
     if (!requirePostGuards(req, res)) return
     let body
     try {
-      body = await readJsonBody(req)
+      body = await readJsonBody(req, maxBytes)
     } catch (err) {
       if (err instanceof BodyParseError) {
         sendJson(res, err.statusCode, { ok: false, error: err.message })
@@ -169,6 +184,7 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
       return
     }
     const result = await onBody(body)
+    if (result === undefined || res.writableEnded) return
     const { status: statusCode, ...payload } = result
     sendJson(res, statusCode || (result.ok ? 200 : 400), payload)
   }
@@ -198,12 +214,39 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
       return
     }
     if (path === `${PREFIX}/theme-gen`) {
+      const accept = String(req.headers?.accept || '')
+      const wantStream = new URLSearchParams(search || '').get('stream') === '1' || accept.includes('application/x-ndjson')
       const controller = new AbortController()
       const abort = () => controller.abort()
       req.on?.('aborted', abort)
       res.on?.('close', abort)
       try {
-        await handlePostBody(req, res, (body) => generateThemePack(body.idea, controller.signal))
+        await handlePostBody(req, res, async (body) => {
+          const genInput = {
+            idea: body.idea,
+            mode: body.mode || 'full',
+            currentPack: body.currentPack,
+            roomIndex: body.roomIndex,
+          }
+          if (!wantStream) {
+            return await generateThemePack(genInput, controller.signal)
+          }
+          res.statusCode = 200
+          securityHeaders(res)
+          res.setHeader('content-type', 'application/x-ndjson; charset=utf-8')
+          res.setHeader('cache-control', 'no-cache, no-transform')
+          res.setHeader('x-accel-buffering', 'no')
+          res.flushHeaders?.()
+          const writeLine = (obj) => {
+            if (res.writableEnded || res.destroyed) return
+            try { res.write(`${JSON.stringify(obj)}\n`) } catch {}
+          }
+          const result = await generateThemePack(genInput, controller.signal, (ev) => writeLine(ev))
+          const { status: statusCode, ...payload } = result
+          writeLine({ type: result.ok ? 'done' : 'error', status: statusCode || (result.ok ? 200 : 400), ...payload })
+          if (!res.writableEnded && !res.destroyed) res.end()
+          return undefined
+        }, { maxBytes: 128 * 1024 })
       } finally {
         req.removeListener?.('aborted', abort)
         res.removeListener?.('close', abort)

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "count": 3,
+  "themes": [
+    {
+      "slug": "boba-shop",
+      "id": "boba_shop",
+      "label": "🧋 爆单奶茶店",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "下午三点写字楼疯狂拼单：扫码接单、高压煮珍珠、猛摇奶茶、外卖小车飞奔出餐！",
+      "tags": [
+        "美食",
+        "摸鱼",
+        "原创精选"
+      ],
+      "accent": "#fb923c",
+      "bgm": "sitcom",
+      "file": "community/themes/boba-shop.json"
+    },
+    {
+      "slug": "cat-cafe",
+      "id": "cat_cafe",
+      "label": "🐱 街角治愈猫咖",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "暖木阳光与呼噜声交织的治愈系猫咖：手冲拉花、猫爬架互动、玻璃花房晒太阳。",
+      "tags": [
+        "治愈",
+        "萌宠",
+        "原创精选"
+      ],
+      "accent": "#f472b6",
+      "bgm": "jazz",
+      "file": "community/themes/cat-cafe.json"
+    },
+    {
+      "slug": "midnight-office",
+      "id": "midnight_office",
+      "label": "🏢 深夜大厂工位",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "23:45 的写字楼还在亮灯：需求评审、飞书爆消息、P0 告警修机房、下楼买关东煮。",
+      "tags": [
+        "职场",
+        "打工人",
+        "原创精选"
+      ],
+      "accent": "#38bdf8",
+      "bgm": "lofi",
+      "file": "community/themes/midnight-office.json"
+    }
+  ]
+}

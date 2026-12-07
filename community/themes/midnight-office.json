@@ -1,0 +1,222 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "midnight_office",
+  "label": "🏢 深夜大厂工位",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "23:45 的写字楼还在亮灯：需求评审、飞书爆消息、P0 告警修机房、下楼买关东煮。",
+  "tags": ["职场", "打工人", "原创精选"],
+  "accent": "#38bdf8",
+  "palette": {
+    "wall": "#1b2434",
+    "wall2": "#243147",
+    "floor": "#2b303a",
+    "desk": "#5c4d3c",
+    "neon": "#38bdf8",
+    "warn": "#f59e0b"
+  },
+  "ui": {
+    "bg": "#0b111c",
+    "hdr": "#111a2b",
+    "panel": "#152033",
+    "panel2": "#1e2d47",
+    "sub": "#0d1524",
+    "ink": "#e8f0fe",
+    "mute": "#8ea4c4",
+    "line": "#2c4166",
+    "hi": "#38bdf8",
+    "ok": "#4ade80",
+    "bad": "#fb7185",
+    "cool": "#7dd3fc"
+  },
+  "places": [
+    "刷卡门禁",
+    "需求评审室",
+    "文档浓缩机",
+    "生产机房",
+    "深夜格子间",
+    "周报打印台",
+    "代码档案库",
+    "楼下便利店"
+  ],
+  "descs": [
+    "收到新需求工单，滴一声刷卡进场",
+    "对齐颗粒度、拆解子任务与验收标准",
+    "飞书记录与上下文爆满时一键浓缩纪要",
+    "主集群全力推理，429 时触发 P0 告警",
+    "敲代码、跑终端、派实习生子代理并行推进",
+    "把结果排版成清爽结论准备发群汇报",
+    "提 PR、写总结并把记忆持久化落盘",
+    "下楼买串关东煮吹吹夜风，等下一单"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "panel", "c1": "#1a2333", "c2": "#233046" },
+      "floor": { "style": "tiles", "c1": "#2a3342", "c2": "#242c39" },
+      "useDefaults": false,
+      "props": [
+        { "type": "window", "x": 42, "y": 24, "w": 46, "h": 34, "frame": "#475569", "scene": "city", "scroll": 0 },
+        { "type": "sign", "x": 92, "y": 24, "w": 54, "h": 14, "text": "打卡 23:45", "bg": "#0f172a", "fg": "#38bdf8", "blink": true },
+        { "type": "gate", "x": 62, "y": 78, "w": 28, "c": "#64748b", "top": "#38bdf8", "beam": "#38bdf8" },
+        { "type": "counter", "x": 98, "y": 102, "w": 48, "h": 30, "c": "#334155", "top": "#64748b" },
+        { "type": "plant", "x": 144, "y": 106, "c": "#22c55e", "c2": "#15803d", "pot": "#94a3b8" },
+        { "type": "lamp", "x": 78, "c": "#e0f2fe" }
+      ]
+    },
+    {
+      "wall": { "style": "plain", "c1": "#1d2738", "c2": "#253247" },
+      "floor": { "style": "carpet", "c1": "#2c384e", "c2": "#253044" },
+      "useDefaults": false,
+      "props": [
+        { "type": "board", "x": 16, "y": 26, "w": 66, "h": 38, "bg": "#f1f5f9", "frame": "#64748b", "ink": "#0f172a", "ink2": "#2563eb" },
+        { "type": "sign", "x": 88, "y": 26, "w": 54, "h": 14, "text": "对齐颗粒度", "bg": "#1e293b", "fg": "#fbbf24" },
+        { "type": "table", "x": 38, "y": 104, "w": 80, "h": 28, "c": "#475569", "top": "#94a3b8" },
+        { "type": "cup", "x": 58, "y": 95, "c": "#f8fafc" },
+        { "type": "screen", "x": 92, "y": 48, "w": 44, "h": 28, "frame": "#334155", "bg": "#0f172a", "c": "#38bdf8", "c2": "#4ade80" },
+        { "type": "lamp", "x": 76, "c": "#bae6fd" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#192233", "c2": "#222e44" },
+      "floor": { "style": "metal", "c1": "#334155", "c2": "#273344" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 18, "y": 32, "h": 84, "c": "#38bdf8" },
+        { "type": "compactor", "x": 46, "y": 64, "w": 64, "c": "#475569", "c2": "#38bdf8", "hot": "#f59e0b", "steam": true },
+        { "type": "shelf", "x": 116, "y": 42, "w": 30, "h": 86, "rows": 4, "frame": "#475569", "bg": "#0f172a", "colors": ["#38bdf8", "#fbbf24", "#4ade80", "#f472b6"] },
+        { "type": "sign", "x": 46, "y": 24, "w": 64, "h": 14, "text": "飞书纪要机", "bg": "#0f172a", "fg": "#7dd3fc" },
+        { "type": "lamp", "x": 78, "c": "#38bdf8" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#111827", "c2": "#1b2436" },
+      "floor": { "style": "metal", "c1": "#1f2937", "c2": "#161e2b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 44, "w": 32, "h": 84, "c": "#334155", "lights": 4, "light": "#38bdf8" },
+        { "type": "core", "x": 76, "y": 78, "r": 22, "c": "#38bdf8", "c2": "#a855f7" },
+        { "type": "sign", "x": 14, "y": 24, "w": 54, "h": 14, "text": "GPU 集群", "bg": "#090d16", "fg": "#4ade80" },
+        { "type": "screen", "x": 76, "y": 26, "w": 34, "h": 22, "frame": "#475569", "bg": "#090d16", "c": "#4ade80", "c2": "#f43f5e" },
+        { "type": "lamp", "x": 68, "c": "#38bdf8" }
+      ]
+    },
+    {
+      "wall": { "style": "plain", "c1": "#1d2637", "c2": "#243045" },
+      "floor": { "style": "carpet", "c1": "#293448", "c2": "#222c3d" },
+      "useDefaults": false,
+      "props": [
+        { "type": "screen", "x": 12, "y": 72, "w": 24, "h": 18, "frame": "#334155", "bg": "#090d16", "c": "#4ade80", "c2": "#38bdf8" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#334155", "frame": "#64748b", "glow": "#38bdf8" },
+        { "type": "table", "x": 64, "y": 104, "w": 42, "h": 28, "c": "#6b543f", "top": "#8c7056" },
+        { "type": "screen", "x": 70, "y": 82, "w": 28, "h": 20, "frame": "#334155", "bg": "#0f172a", "c": "#fbbf24", "c2": "#38bdf8" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#64748b", "dish": "#94a3b8", "tip": "#38bdf8", "wave": "#38bdf8" },
+        { "type": "window", "x": 14, "y": 24, "w": 56, "h": 30, "frame": "#475569", "scene": "city", "scroll": 0 },
+        { "type": "cup", "x": 96, "y": 95, "c": "#f8fafc" },
+        { "type": "lamp", "x": 64, "c": "#fef08a" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1c2638", "c2": "#243148" },
+      "floor": { "style": "tiles", "c1": "#2e394b", "c2": "#273140" },
+      "useDefaults": false,
+      "props": [
+        { "type": "screen", "x": 20, "y": 32, "w": 56, "h": 34, "frame": "#475569", "bg": "#0f172a", "c": "#38bdf8", "c2": "#fbbf24" },
+        { "type": "printer", "x": 92, "y": 86, "w": 44, "c": "#cbd5e1", "top": "#94a3b8", "light": "#4ade80", "paper": "#ffffff", "ink": "#38bdf8" },
+        { "type": "table", "x": 20, "y": 102, "w": 60, "h": 30, "c": "#475569", "top": "#64748b" },
+        { "type": "poster", "x": 96, "y": 30, "w": 40, "h": 36, "c": "#1e293b", "c2": "#38bdf8" },
+        { "type": "lamp", "x": 78, "c": "#e0f2fe" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#1a2233", "c2": "#131926" },
+      "floor": { "style": "planks", "c1": "#403429", "c2": "#342a21" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 16, "y": 54, "h": 76, "drawers": 4, "c": "#475569", "c2": "#94a3b8" },
+        { "type": "cabinet", "x": 48, "y": 54, "h": 76, "drawers": 4, "c": "#475569", "c2": "#94a3b8" },
+        { "type": "shelf", "x": 86, "y": 46, "w": 56, "h": 82, "rows": 4, "frame": "#64748b", "bg": "#0f172a", "colors": ["#38bdf8", "#4ade80", "#fbbf24", "#c084fc"] },
+        { "type": "sign", "x": 18, "y": 24, "w": 60, "h": 14, "text": "PR 已合并", "bg": "#0f172a", "fg": "#4ade80" },
+        { "type": "lamp", "x": 76, "c": "#fde68a" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#0b132b", "c2": "#1c2541", "stars": true },
+      "floor": { "style": "tiles", "c1": "#3b4252", "c2": "#2e3440" },
+      "useDefaults": false,
+      "props": [
+        { "type": "moon", "x": 128, "y": 34, "r": 11, "c": "#fef08a", "sky": "#0b132b", "crescent": true },
+        { "type": "building", "x": 46, "y": 42, "w": 38, "h": 90, "c": "#1e293b", "roof": "#334155", "windows": "#fde047" },
+        { "type": "building", "x": 92, "y": 56, "w": 46, "h": 76, "c": "#273449", "roof": "#3b82f6", "windows": "#38bdf8" },
+        { "type": "sign", "x": 94, "y": 64, "w": 42, "h": 13, "text": "24H 便利店", "bg": "#1d4ed8", "fg": "#ffffff", "blink": true },
+        { "type": "sofa", "x": 54, "y": 112, "w": 44, "c": "#334155", "c2": "#38bdf8" },
+        { "type": "cup", "x": 106, "y": 122, "c": "#fbbf24" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#182235",
+    "edge": "#334155",
+    "accent": "#38bdf8",
+    "divider": "#2c4166",
+    "ladder": { "style": "stairs", "c1": "#94a3b8", "c2": "#475569" },
+    "lift": { "style": "tube", "c1": "#38bdf8", "c2": "#1e293b" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffd7ba",
+    "hair": "#1f2937",
+    "pants": "#334155",
+    "outfit": "hoodie",
+    "outfitColor": "session",
+    "hat": "hair",
+    "hatColor": "#1f2937",
+    "hatTrim": "#38bdf8",
+    "eyes": "glasses",
+    "accessory": "none",
+    "emblem": "bolt"
+  },
+  "subagent": { "style": "robot", "c1": "session", "carry": "#38bdf8" },
+  "mascot": {
+    "name": "🐱 园区橘猫 P9",
+    "kbMsg": "P9 趴在发热的 MacBook 上踩出了一行代码",
+    "petMsgs": ["喵~ 今晚准点下班！", "P9 批准了你的重构方案", "别卷了，去吃关东煮喵"],
+    "sound": "meow",
+    "pixels": [
+      ".o...o.",
+      ".ooooo.",
+      "oowowoo",
+      ".ooooo.",
+      "..o.o.."
+    ],
+    "colors": { "o": "#f59e0b", "w": "#111827" }
+  },
+  "quips": {
+    "loop": ["需求又改了一版？", "这 bug 复现不出来啊", "再跑一遍单测看看"],
+    "retry": ["P0 告警！限流了！", "QPS 爆了先退避", "先喝口冰美式等重试"],
+    "compact": ["飞书消息 999+ 先浓缩", "太长不看，提炼 3 点"],
+    "abort": ["需求撤回，紧急止损！", "先回滚保平安"],
+    "poke": ["在改了在改了！", "马上提 PR！", "别催，正在跑 CI"],
+    "done": ["上线无报错，收工！", "PR 已合并，下班！"],
+    "wait": ["老板，审批流卡你这了", "点个通过就发布！"],
+    "idleA": "泡杯挂耳等新需求…",
+    "idleB": "去楼下买串关东煮~",
+    "subDeliver": "拉个实习生并行查",
+    "subRecv": "子任务结论已汇总",
+    "meet": [["你还在加班啊？", "快上线了马上走"], ["今晚吃啥？", "便利店热便当"]],
+    "meet429": [["你也撞限流了？", "机房刚拉响警报"]],
+    "chat": [["咖啡还剩吗？", "刚续了一壶冰美式"]],
+    "salute": ["收到！这就去查日志"]
+  },
+  "weatherNames": {
+    "calm": "🌃 静谧写字楼",
+    "busy": "🌧 深夜加班雨",
+    "storm": "🚨 P0 告警风暴",
+    "rainbow": "🌅 晨光下班"
+  },
+  "weather": { "busy": "rain", "storm": "alarm", "clear": "sunbeam" },
+  "bgm": "lofi",
+  "hotspots": [
+    { "room": 0, "x": 92, "y": 24, "w": 54, "h": 18, "report": true },
+    { "room": 7, "x": 94, "y": 64, "w": 44, "h": 24, "title": "🍢 24H 便利店", "text": "热乎的关东煮补满体力，全员心情 +10！", "fx": "burst", "color": "#fbbf24", "sound": "done" }
+  ]
+}
