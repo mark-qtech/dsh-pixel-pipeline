@@ -68,9 +68,6 @@
 
   .left{display:flex;flex-direction:column;gap:8px;min-width:0}
   .stage{position:relative;background:#000;box-shadow:0 0 0 2px var(--line),0 0 0 6px #0004;overflow:hidden}
-  .stage.drag-room{box-shadow:0 0 0 2px var(--hi),0 0 0 6px #0004}
-  .stage.drag-room canvas{cursor:grab}
-  .stage.drag-room.dragging canvas{cursor:grabbing}
   canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
 
   .tag{position:absolute;transform:translateX(-50%);font-size:clamp(9px,0.92vw,12px);white-space:nowrap;
@@ -216,36 +213,39 @@
   #shareBar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--panel2);border-bottom:2px solid var(--hi);font-size:12px}
   #shareBar[hidden]{display:none !important}
 
-  /* 主题工坊 2.0：侧边分屏工作台（不遮挡左侧 640×360 实时画布） */
+  /* AI 主题工坊：极简分屏工作台（全 AI 生成 + 规则预设 + 社区广场） */
   .studio-dock{background:var(--panel);box-shadow:inset 0 0 0 2px var(--hi),0 8px 24px #0006;padding:10px 12px;
     display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 76px)}
   .studio-dock[hidden]{display:none !important}
   .studio-dock .mhead{padding-bottom:6px;margin-bottom:8px}
   .studio-dock .mhead h2{font-size:13px}
   .studio-dock h3{font-size:11px;color:var(--mute);margin:8px 0 4px}
-  .st-tabs,.st-rooms{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
-  .st-tabs button{padding:4px 7px;font-size:11px}
-  .st-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}
-  .st-grid label,.st-col label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
-  .st-col{display:flex;flex-direction:column;gap:6px}
+  .st-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .st-tabs button{padding:6px 8px;font-size:12px}
   .st-body{flex:1;overflow:auto;padding-right:4px;min-height:220px}
-  .st-body textarea{width:100%;font:inherit;font-size:11px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:6px;resize:vertical}
+  .st-body textarea{width:100%;font:inherit;font-size:12px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:7px 8px;resize:vertical}
   .st-body input,.st-body select{width:100%}
-  .st-body input[type=color]{height:26px;padding:1px 2px}
-  .st-body input[type=checkbox]{width:auto}
-  .st-add{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
-  .st-add select{width:auto}
-  .st-props{display:flex;flex-direction:column;gap:4px;font-size:11px}
-  .st-props>div{display:flex;gap:5px;align-items:center;background:var(--sub);padding:4px 6px;flex-wrap:wrap}
-  .st-props input[type=number]{width:52px}
-  .st-list{display:flex;flex-wrap:wrap;gap:6px}
-  .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--sub);padding:4px 7px;font-size:11px}
+  .st-sec{background:var(--sub);border:1px solid var(--line);padding:8px 9px;margin-bottom:8px}
+  .st-sec-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+  .st-sec-head b{font-size:12px;color:var(--hi)}
+  .st-rules{display:flex;flex-direction:column;gap:5px;margin:6px 0 8px}
+  .st-rule-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .st-rule-row>span{font-size:10px;color:var(--mute);min-width:34px}
+  .st-cur{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;margin-bottom:8px;
+    background:var(--sub);border:1px solid var(--line);border-left:3px solid var(--hi)}
+  .st-cur-info{min-width:0}
+  .st-cur-info b{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st-cur-info span{display:block;font-size:10px;color:var(--mute);margin-top:1px}
+  .st-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:6px}
+  .st-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
+  .st-list{display:flex;flex-wrap:wrap;gap:5px}
+  .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--panel2);padding:3px 6px;font-size:11px}
   .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex-wrap:wrap}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
   .st-draft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:8px;
     background:#332608;border:1px solid var(--hi);color:#fff3cc;font-size:11px}
   .st-draft[hidden]{display:none !important}
-  .st-status{padding:7px 9px;margin:6px 0;background:var(--sub);border-left:3px solid var(--cool);font-size:11px;line-height:1.45}
+  .st-status{padding:7px 9px;margin:6px 0;background:var(--panel2);border-left:3px solid var(--cool);font-size:11px;line-height:1.45}
   .st-status[hidden]{display:none !important}
   .st-status.busy{border-left-color:var(--hi);color:var(--ink)}
   .st-status.ok{border-left-color:var(--ok);color:#d7fce3}
@@ -253,11 +253,11 @@
   .st-bar{height:4px;background:#0006;margin-top:5px;overflow:hidden;position:relative}
   .st-bar i{display:block;height:100%;width:38%;background:var(--hi);animation:stslide 1.2s ease-in-out infinite}
   @keyframes stslide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-  .st-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
-  .st-chip{font-size:11px;padding:3px 7px;background:var(--sub);border:1px solid var(--line);box-shadow:none}
+  .st-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+  .st-chip{font-size:11px;padding:3px 7px;background:var(--panel);border:1px solid var(--line);box-shadow:none}
   .st-chip:hover:not(:disabled){border-color:var(--hi);color:var(--hi)}
-  .st-tip{padding:5px 8px;margin:0 0 6px;background:var(--sub);border-left:3px solid var(--hi);font-size:11px;color:var(--ink)}
-  .st-byok{margin-top:8px;padding:6px 8px;background:var(--sub);border:1px solid var(--line)}
+  .st-chip.on{background:var(--hi);color:#121212;border-color:var(--hi);font-weight:700}
+  .st-byok{margin-top:6px;padding:6px 8px;background:var(--sub);border:1px solid var(--line)}
   .st-byok summary{cursor:pointer;font-size:11px;color:var(--cool);user-select:none}
   .st-gallery{display:flex;flex-direction:column;gap:8px;margin-top:6px}
   .st-card{background:var(--sub);border:1px solid var(--line);border-top:3px solid var(--hi);padding:8px 9px}
@@ -267,13 +267,6 @@
   .st-card-sum{font-size:11px;color:var(--ink);margin:0 0 6px;line-height:1.4}
   .st-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
   .st-tags span{font-size:10px;padding:1px 5px;background:var(--panel2);color:var(--cool)}
-  .st-pixwrap{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;background:var(--sub);padding:8px;border:1px solid var(--line)}
-  .st-pixgrid{display:grid;grid-template-columns:repeat(16,12px);gap:1px;background:#0006;padding:2px;user-select:none;touch-action:none}
-  .st-pixcell{width:12px;height:12px;background:#111524;cursor:crosshair}
-  .st-pixcell:hover{outline:1px solid #fff9}
-  .st-swatches{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
-  .st-swatch{width:20px;height:20px;padding:0;border:2px solid transparent;box-shadow:none}
-  .st-swatch.on{border-color:#fff;transform:scale(1.1)}
   body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,button[hidden]{display:none !important}
   #liveBadge{display:inline-flex;align-items:center;gap:4px}
   #liveBadge[hidden]{display:none !important}
@@ -281,11 +274,11 @@
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>像素世界<small>Pixel World · 13+ 世界 + AI 工坊与社区广场 · DSH 会话实时动画</small></h1>
+  <h1>像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
-    <button id="btnStudio" title="分屏主题工坊：AI 一键造世界 / 局部精修 / 拖拽道具 / 画吉祥物">🎨 主题工坊</button>
-    <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / 二创 / 投稿）">🌐 广场</button>
+    <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
+    <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>

@@ -275,6 +275,107 @@ test('theme-gen returns clear diagnostic error when thinking exhausts max-tokens
   }
 })
 
+test('theme-gen supports style rules presets, character redesign, and freeform refine patches', async () => {
+  const seenPrompts = []
+  const ctx = {
+    connection: { admit: () => ({ peer: { principal: { kind: 'owner' } } }) },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) },
+    llm: {
+      async prepareCall(cfg) {
+        return {
+          config: cfg,
+          async *stream(opts) {
+            const prompt = opts.messages[0].content[0].text
+            seenPrompts.push(prompt)
+            if (prompt.includes('用户的修改要求')) {
+              yield {
+                type: 'text-delta',
+                text: JSON.stringify({
+                  label: '🌸 樱花夜市',
+                  accent: '#ff88cc',
+                  mascot: { name: '🐶 柴犬', petMsgs: ['汪！'], sound: 'poke' },
+                  roomPatches: {
+                    '3': {
+                      place: '樱花核心',
+                      room: {
+                        wall: { style: 'wood', c1: '#4a2b36' },
+                        floor: { style: 'planks', c1: '#704450' },
+                        useDefaults: false,
+                        props: [{ type: 'core', x: 74, y: 78, r: 16, c: '#ff88cc', c2: '#ffddee' }],
+                      },
+                    },
+                  },
+                }),
+              }
+            } else if (prompt.includes('重新设计一套全新主角穿搭')) {
+              yield {
+                type: 'text-delta',
+                text: JSON.stringify({
+                  character: { shape: 'cutout', outfit: 'hoodie', hat: 'beanie' },
+                  subagent: { style: 'blob', c1: '#ff88cc' },
+                  mascot: { name: '🦊 小狐狸', petMsgs: ['呜~'], sound: 'meow' },
+                }),
+              }
+            } else {
+              yield { type: 'text-delta', text: JSON.stringify(SAMPLE_PACK) }
+            }
+            yield { type: 'finish', reason: { kind: 'stop' } }
+          },
+        }
+      },
+    },
+    get(k) { return this[k] },
+    on() { return () => {} },
+  }
+
+  const handlers = createHandlers(ctx, Config({}))
+  try {
+    // 1. Rules preset injected into full generation prompt
+    const rRules = makeRes()
+    await handlers.prefixRoute(
+      makeReq({ idea: '雪山温泉', rules: { mood: 'winter', shape: 'cutout', bgm: 'jazz' } }),
+      rRules,
+    )
+    assert.equal(rRules.statusCode, 200)
+    assert.match(seenPrompts[0], /冬日童话雪景风/)
+    assert.match(seenPrompts[0], /cutout/)
+    assert.match(seenPrompts[0], /"jazz"/)
+
+    // 2. Conversational refine incremental patch
+    const rRefine = makeRes()
+    await handlers.prefixRoute(
+      makeReq({ idea: '改成樱花粉、吉祥物换柴犬、第4间房换樱花核心', mode: 'refine', currentPack: SAMPLE_PACK }),
+      rRefine,
+    )
+    assert.equal(rRefine.statusCode, 200)
+    assert.equal(rRefine.jsonBody.ok, true)
+    assert.equal(rRefine.jsonBody.pack.label, '🌸 樱花夜市')
+    assert.equal(rRefine.jsonBody.pack.accent, '#ff88cc')
+    assert.equal(rRefine.jsonBody.pack.mascot.name, '🐶 柴犬')
+    assert.equal(rRefine.jsonBody.pack.places[3], '樱花核心')
+    assert.equal(rRefine.jsonBody.pack.rooms[3].props[0].type, 'core')
+    assert.equal(rRefine.jsonBody.pack.rooms[0].props[0].type, 'sign')
+
+    // 3. Character + mascot redesign mode
+    const rChar = makeRes()
+    await handlers.prefixRoute(
+      makeReq({ idea: '可爱风', mode: 'character', currentPack: SAMPLE_PACK }),
+      rChar,
+    )
+    assert.equal(rChar.statusCode, 200)
+    assert.equal(rChar.jsonBody.pack.character.shape, 'cutout')
+    assert.equal(rChar.jsonBody.pack.subagent.style, 'blob')
+    assert.equal(rChar.jsonBody.pack.mascot.name, '🦊 小狐狸')
+
+    // 4. Empty refine idea returns 400
+    const rEmptyRefine = makeRes()
+    await handlers.prefixRoute(makeReq({ idea: '  ', mode: 'refine', currentPack: SAMPLE_PACK }), rEmptyRefine)
+    assert.equal(rEmptyRefine.statusCode, 400)
+  } finally {
+    handlers.dispose()
+  }
+})
+
 test('POST /pixel-world/theme-gen returns 400 on empty idea and 503 when llm is absent', async () => {
   const ctx = {
     connection: { admit: () => ({ peer: { principal: { kind: 'owner' } } }) },

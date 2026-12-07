@@ -30,10 +30,94 @@ const COMPACT_PROP_DOCS = [
   'mountains{x,y,w,h,c1,c2,snow} clouds{x,y,w,n,speed,c} stars{x,y,w,h,n} moon{x,y,r,c,sky,crescent} sun{x,y,r,c} tree{x,y,style:pine|round|palm|cactus,c,trunk,snow} building{x,y,w,h,c,roof,windows} car{x,y,style:rv|car,c,c2,smoke} snowfall{x,y,w,h,n} rect{x,y,w,h,c}',
 ].join('\n')
 
-export function buildThemePrompt(idea, { mode = 'full', currentPack = null, roomIndex = 0 } = {}) {
+const MOOD_RULES = {
+  cozy: '深夜暖灯治愈风（深色暖木/琥珀灯光，高对比易读）',
+  bright: '明亮清新日常风（明快温暖色彩、轻松治愈）',
+  cyber: '赛博霓虹夜景风（深蓝紫暗底 + 霓虹青粉高光）',
+  guofeng: '国风古韵美学（朱红/青玉/墨金与雅致中式建筑）',
+  winter: '冬日童话雪景风（冰蓝/暖炉光/飘雪氛围）',
+}
+const SHAPE_RULES = {
+  normal: '标准 16-bit 像素小人（character.shape="normal"）',
+  cutout: '剪纸大圆头可爱风（character.shape="cutout"）',
+}
+
+function formatRulesHint(rules) {
+  if (!rules || typeof rules !== 'object') return ''
+  const parts = []
+  if (rules.mood && MOOD_RULES[rules.mood]) parts.push(`整体氛围：${MOOD_RULES[rules.mood]}`)
+  if (rules.shape && SHAPE_RULES[rules.shape]) parts.push(`人物画风：${SHAPE_RULES[rules.shape]}`)
+  if (rules.bgm && BGM_SET.has(rules.bgm)) parts.push(`背景音乐：bgm 固定为 "${rules.bgm}"`)
+  return parts.length ? `\n## 用户勾选的风格规则（必须严格遵守）\n- ${parts.join('\n- ')}\n` : ''
+}
+
+function summarizePackForRefine(pk) {
+  return JSON.stringify({
+    label: pk.label,
+    summary: pk.summary || '',
+    tags: pk.tags || [],
+    accent: pk.accent,
+    places: pk.places,
+    character: pk.character,
+    subagent: pk.subagent,
+    mascot: pk.mascot ? { name: pk.mascot.name, petMsgs: pk.mascot.petMsgs } : {},
+    weather: pk.weather,
+    weatherNames: pk.weatherNames,
+    bgm: pk.bgm,
+    roomStyles: (pk.rooms || []).map((r, i) => ({
+      room: i,
+      place: pk.places?.[i] || '',
+      wall: r?.wall?.style || 'brick',
+      wallC1: r?.wall?.c1 || '',
+      floor: r?.floor?.style || 'planks',
+      floorC1: r?.floor?.c1 || '',
+      props: (r?.props || []).map(p => p.type),
+    })),
+  })
+}
+
+export function buildThemePrompt(idea, { mode = 'full', currentPack = null, roomIndex = 0, rules = null } = {}) {
   const safeIdea = idea || '赛博朋克夜市'
+  const rulesBlock = formatRulesHint(rules)
+
+  if (mode === 'refine' && currentPack) {
+    return `你是 16-bit 像素世界主题设计师。用户正在修改现有主题「${currentPack.label || '当前主题'}」。
+当前主题摘要：
+${summarizePackForRefine(currentPack)}
+
+用户的修改要求：「${safeIdea}」${rulesBlock}
+只输出 1 个紧凑合法的 JSON 增量补丁对象（仅包含需要改动的字段，未提及的不要输出；不要 markdown、不要解释）：
+可选字段（按需任选其一或多个）：
+- "label": "emoji+新主题名", "summary": "≤30字简介", "tags": ["2~3个标签"], "accent": "#hex"
+- "ui": {"bg","hdr","panel","panel2","sub","ink","mute","line","hi","ok","bad","cool": "#hex"}
+- "connectors": {"corridor","edge","accent","divider": "#hex", "ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"}, "lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}}
+- "places": [8个房间名], "descs": [8句说明]
+- "roomColors": [8个 {"wallC1":"#hex","wallC2":"#hex","floorC1":"#hex","floorC2":"#hex"}]（仅换全屋配色时用）
+- "roomPatches": {"0"~"7": {"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8个道具]}}（仅改造特定房间时用，房间2须含gauge+compactor，房间3须含core）
+- "character": {"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"}
+- "subagent": {"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"}
+- "mascot": {"name":"emoji+名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}}
+- "quips": {"loop":[2句],"retry":[2句],"compact":[2句],"abort":[2句],"poke":[2句],"done":[2句],"wait":[2句],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["甲","乙"]],"meet429":[["吐槽","回"]],"chat":[["聊","回"]],"salute":["出发"]}
+- "weatherNames": {"calm","busy","storm","rainbow": "emoji+名"}, "weather": {"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"}, "bgm": "${BGM_PRESETS.join('|')}"
+
+若涉及 roomPatches，可用道具类型（坐标 x:0~156, y:20~132 墙面, y:132~160 地面）：
+${COMPACT_PROP_DOCS}
+所有颜色一律 #hex；不使用受版权保护角色名或商标。`
+  }
+
+  if (mode === 'character' && currentPack) {
+    return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新主角穿搭、子代理造型和像素吉祥物。${rulesBlock}
+只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+{
+  "character": {"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"},
+  "subagent": {"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},
+  "mascot": {"name":"emoji+吉祥物名","kbMsg":"踩键盘台词(≤12字)","petMsgs":[3句撸吉祥物台词],"sound":"meow|quack|poke|done|portal","pixels":["6~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}}
+}
+所有颜色必须为 #hex，吉祥物像素图案要辨识度高、可爱贴合主题。`
+  }
+
   if (mode === 'palette' && currentPack) {
-    return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。
+    return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。${rulesBlock}
 只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
 {
   "accent": "#hex",
@@ -75,7 +159,7 @@ export function buildThemePrompt(idea, { mode = 'full', currentPack = null, room
       '6 持久化(persist)：归档/结算',
       '7 休息区(next)：偏户外/放松区，x 18~34 有梯子',
     ]
-    return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${stageHints[idx]}）。
+    return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${stageHints[idx]}）。${rulesBlock}
 画布内该房坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。
 可用道具类型：
 ${COMPACT_PROP_DOCS}
@@ -92,7 +176,7 @@ ${COMPACT_PROP_DOCS}
 }`
   }
 
-  return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。
+  return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}
 只输出 1 个紧凑合法的 JSON 对象（不要 markdown 代码块、不要多余解释、不要注释），严格遵守格式 ${FORMAT}。
 
 ## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）
@@ -306,30 +390,76 @@ export function mergePartialTheme(mode, basePack, rawPatch, roomIndex = 0) {
   const cleanPatch = scrub(patch)
   const merged = JSON.parse(JSON.stringify(baseRes.pack))
 
-  if (mode === 'palette') {
-    if (HEX.test(cleanPatch.accent || '')) merged.accent = cleanPatch.accent
-    if (cleanPatch.ui && typeof cleanPatch.ui === 'object') {
+  function applyPalettePatch(patchObj) {
+    if (HEX.test(patchObj.accent || '')) merged.accent = patchObj.accent
+    if (patchObj.ui && typeof patchObj.ui === 'object') {
       merged.ui = merged.ui || {}
       for (const k of UI_KEYS) {
-        if (HEX.test(cleanPatch.ui[k] || '')) merged.ui[k] = cleanPatch.ui[k]
+        if (HEX.test(patchObj.ui[k] || '')) merged.ui[k] = patchObj.ui[k]
       }
     }
-    if (cleanPatch.connectors && typeof cleanPatch.connectors === 'object') {
-      merged.connectors = { ...merged.connectors }
-      for (const k of ['corridor', 'edge', 'accent', 'divider']) {
-        if (HEX.test(cleanPatch.connectors[k] || '')) merged.connectors[k] = cleanPatch.connectors[k]
-      }
+    if (patchObj.connectors && typeof patchObj.connectors === 'object') {
+      merged.connectors = { ...merged.connectors, ...patchObj.connectors }
     }
-    if (Array.isArray(cleanPatch.roomColors)) {
+    if (Array.isArray(patchObj.roomColors)) {
       for (let i = 0; i < 8; i++) {
-        const rc = cleanPatch.roomColors[i]
-        if (!rc || typeof rc !== 'object') continue
+        const rc = patchObj.roomColors[i]
+        if (!rc || typeof rc !== 'object' || !merged.rooms[i]) continue
         const rm = merged.rooms[i]
+        rm.wall = rm.wall || {}
+        rm.floor = rm.floor || {}
         if (HEX.test(rc.wallC1 || '')) rm.wall.c1 = rc.wallC1
         if (HEX.test(rc.wallC2 || '')) rm.wall.c2 = rc.wallC2
         if (HEX.test(rc.floorC1 || '')) rm.floor.c1 = rc.floorC1
         if (HEX.test(rc.floorC2 || '')) rm.floor.c2 = rc.floorC2
       }
+    }
+  }
+
+  if (mode === 'palette') {
+    applyPalettePatch(cleanPatch)
+    return sanitizeThemePack(merged)
+  }
+
+  if (mode === 'character') {
+    if (cleanPatch.character && typeof cleanPatch.character === 'object') {
+      merged.character = { ...merged.character, ...cleanPatch.character }
+    }
+    if (cleanPatch.subagent && typeof cleanPatch.subagent === 'object') {
+      merged.subagent = { ...merged.subagent, ...cleanPatch.subagent }
+    }
+    if (cleanPatch.mascot && typeof cleanPatch.mascot === 'object') {
+      merged.mascot = { ...merged.mascot, ...cleanPatch.mascot }
+    }
+    return sanitizeThemePack(merged)
+  }
+
+  if (mode === 'refine') {
+    if (typeof cleanPatch.label === 'string' && cleanPatch.label.trim()) merged.label = cleanPatch.label.trim()
+    if (typeof cleanPatch.summary === 'string' && cleanPatch.summary.trim()) merged.summary = cleanPatch.summary.trim()
+    if (Array.isArray(cleanPatch.tags) && cleanPatch.tags.length) merged.tags = cleanPatch.tags
+    applyPalettePatch(cleanPatch)
+    if (Array.isArray(cleanPatch.places) && cleanPatch.places.length === 8) merged.places = cleanPatch.places
+    if (Array.isArray(cleanPatch.descs) && cleanPatch.descs.length === 8) merged.descs = cleanPatch.descs
+    if (cleanPatch.character && typeof cleanPatch.character === 'object') merged.character = { ...merged.character, ...cleanPatch.character }
+    if (cleanPatch.subagent && typeof cleanPatch.subagent === 'object') merged.subagent = { ...merged.subagent, ...cleanPatch.subagent }
+    if (cleanPatch.mascot && typeof cleanPatch.mascot === 'object') merged.mascot = { ...merged.mascot, ...cleanPatch.mascot }
+    if (cleanPatch.quips && typeof cleanPatch.quips === 'object') merged.quips = { ...merged.quips, ...cleanPatch.quips }
+    if (cleanPatch.weatherNames && typeof cleanPatch.weatherNames === 'object') merged.weatherNames = { ...merged.weatherNames, ...cleanPatch.weatherNames }
+    if (cleanPatch.weather && typeof cleanPatch.weather === 'object') merged.weather = { ...merged.weather, ...cleanPatch.weather }
+    if (typeof cleanPatch.bgm === 'string' && BGM_SET.has(cleanPatch.bgm)) merged.bgm = cleanPatch.bgm
+    if (cleanPatch.roomPatches && typeof cleanPatch.roomPatches === 'object') {
+      for (const [k, rm] of Object.entries(cleanPatch.roomPatches)) {
+        const idx = Number(k)
+        if (Number.isInteger(idx) && idx >= 0 && idx <= 7 && rm && typeof rm === 'object') {
+          if (typeof rm.place === 'string' && rm.place.trim()) merged.places[idx] = rm.place.trim()
+          if (typeof rm.desc === 'string' && rm.desc.trim()) merged.descs[idx] = rm.desc.trim()
+          merged.rooms[idx] = rm.room && typeof rm.room === 'object' ? rm.room : rm
+        }
+      }
+    }
+    if (Array.isArray(cleanPatch.rooms) && cleanPatch.rooms.length === 8) {
+      merged.rooms = cleanPatch.rooms
     }
     return sanitizeThemePack(merged)
   }

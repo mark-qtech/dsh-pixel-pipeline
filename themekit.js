@@ -809,12 +809,69 @@ window.PixelThemeKit = (() => {
   function exportable(pk) { const o = JSON.parse(JSON.stringify(pk)); if (o.id.startsWith('u_')) o.id = o.id.slice(2); return o; }
 
   // ==================================================================
-  // AI 生成提示词模板（支持完整生成 & 局部精修：配色 / 台词 / 单房间）
+  // AI 生成提示词模板（支持完整生成 + 规则预设 + 一句话自由精修 + 局部换装/配色/台词/房间）
   // ==================================================================
-  function promptFor(idea, { mode = 'full', currentPack = null, roomIndex = 0 } = {}) {
+  const MOOD_RULES = {
+    cozy: '深夜暖灯治愈风（深色暖木/琥珀灯光，高对比易读）',
+    bright: '明亮清新日常风（明快温暖色彩、轻松治愈）',
+    cyber: '赛博霓虹夜景风（深蓝紫暗底 + 霓虹青粉高光）',
+    guofeng: '国风古韵美学（朱红/青玉/墨金与雅致中式建筑）',
+    winter: '冬日童话雪景风（冰蓝/暖炉光/飘雪氛围）',
+  };
+  const SHAPE_RULES = {
+    normal: '标准 16-bit 像素小人（character.shape="normal"）',
+    cutout: '剪纸大圆头可爱风（character.shape="cutout"）',
+  };
+  function formatRulesHint(rules) {
+    if (!rules || typeof rules !== 'object') return '';
+    const parts = [];
+    if (rules.mood && MOOD_RULES[rules.mood]) parts.push(`整体氛围：${MOOD_RULES[rules.mood]}`);
+    if (rules.shape && SHAPE_RULES[rules.shape]) parts.push(`人物画风：${SHAPE_RULES[rules.shape]}`);
+    if (rules.bgm && BGM_PRESETS[rules.bgm]) parts.push(`背景音乐：bgm 固定为 "${rules.bgm}"`);
+    return parts.length ? `\n## 用户勾选的风格规则（必须严格遵守）\n- ${parts.join('\n- ')}\n` : '';
+  }
+  function summarizePackForRefine(pk) {
+    return JSON.stringify({
+      label: pk.label, summary: pk.summary || '', tags: pk.tags || [], accent: pk.accent,
+      places: pk.places, character: pk.character, subagent: pk.subagent,
+      mascot: pk.mascot ? { name: pk.mascot.name, petMsgs: pk.mascot.petMsgs } : {},
+      weather: pk.weather, weatherNames: pk.weatherNames, bgm: pk.bgm,
+      roomStyles: (pk.rooms || []).map((r, i) => ({
+        room: i, place: pk.places && pk.places[i] || '',
+        wall: r?.wall?.style || 'brick', wallC1: r?.wall?.c1 || '',
+        floor: r?.floor?.style || 'planks', floorC1: r?.floor?.c1 || '',
+        props: (r?.props || []).map(p => p.type),
+      })),
+    });
+  }
+
+  function promptFor(idea, { mode = 'full', currentPack = null, roomIndex = 0, rules = null } = {}) {
     const safeIdea = idea || '（在这里写你的创意，例如：赛博朋克夜市）';
+    const rulesBlock = formatRulesHint(rules);
+    if (mode === 'refine' && currentPack) {
+      return `你是 16-bit 像素世界主题设计师。用户正在修改现有主题「${currentPack.label || '当前主题'}」。
+当前主题摘要：
+${summarizePackForRefine(currentPack)}
+
+用户的修改要求：「${safeIdea}」${rulesBlock}
+只输出 1 个紧凑合法的 JSON 增量补丁对象（仅包含需要改动的字段，未提及的不要输出；不要 markdown、不要解释）：
+可选字段：label, summary, tags, accent, ui, connectors, places(8个), descs(8句), roomColors(8个{wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{wall,floor,useDefaults:false,props}}), character, subagent, mascot, quips, weatherNames, weather, bgm(${Object.keys(BGM_PRESETS).join('|')})。
+若涉及 roomPatches，可用道具：
+${PROP_DOCS}
+所有颜色一律 #hex；不使用受版权保护角色名或商标。`;
+    }
+    if (mode === 'character' && currentPack) {
+      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新主角穿搭、子代理造型和像素吉祥物。${rulesBlock}
+只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
+{
+  "character": {"shape":"normal|cutout","skin":"#hex","hair":"#hex","pants":"#hex","outfit":"shirt|tee|robe|suit|labcoat|hazmat|apron|dress|hoodie|uniform","outfitColor":"session","hat":"none|hair|cap|beanie|pompom|earflap|toque|wizard|helmet|bun|crown|hood|tophat|porkpie|headband|spiky|afro|ponytail|bald","hatColor":"session","hatTrim":"#hex","eyes":"dots|glasses|shades|big","accessory":"none|beard|mustache|goggles|respirator","emblem":"none|bolt|atom|star"},
+  "subagent": {"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},
+  "mascot": {"name":"emoji+吉祥物名","kbMsg":"踩键盘台词","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["6~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}}
+}
+所有颜色必须为 #hex。`;
+    }
     if (mode === 'palette' && currentPack) {
-      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。
+      return `为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新配色方案。${rulesBlock}
 只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
 {
   "accent": "#hex",
@@ -845,14 +902,14 @@ window.PixelThemeKit = (() => {
     if (mode === 'room' && currentPack) {
       const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
       const hints = ['0 输入(input,x18~34有梯子)', '1 预处理(prep)', '2 上下文(context,须含gauge+compactor)', '3 推理(infer,须含core,x>118有电梯)', '4 工具(tools,工位x:24/48/74/82/108,x>118有电梯)', '5 输出(output)', '6 归档(persist)', '7 休息区(next,偏户外,x18~34有梯子)'];
-      return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。
+      return `为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。${rulesBlock}
 坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。
 可用道具：
 ${PROP_DOCS}
 只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：
 {"place":"2~6字名","desc":"≤20字说明","room":{"wall":{"style":"${Object.keys(WALLS).join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${Object.keys(FLOORS).join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[6~10个道具]}}`;
     }
-    return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。
+    return `你是 16-bit 像素美术设计师。请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}
 只输出 1 个紧凑合法的 JSON 对象（不要 markdown 代码块、不要多余解释、不要注释），严格遵守格式 ${FORMAT}。
 
 ## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）
@@ -891,18 +948,18 @@ ${PROP_DOCS}
     }
     const cleanPatch = scrub(patch);
     const merged = JSON.parse(JSON.stringify(baseRes.pack));
-    if (mode === 'palette') {
-      if (HEX.test(cleanPatch.accent || '')) merged.accent = cleanPatch.accent;
-      if (cleanPatch.ui && typeof cleanPatch.ui === 'object') {
+    const applyPal = p => {
+      if (HEX.test(p.accent || '')) merged.accent = p.accent;
+      if (p.ui && typeof p.ui === 'object') {
         merged.ui = merged.ui || {};
-        UI_KEYS.forEach(k => { if (HEX.test(cleanPatch.ui[k] || '')) merged.ui[k] = cleanPatch.ui[k]; });
+        UI_KEYS.forEach(k => { if (HEX.test(p.ui[k] || '')) merged.ui[k] = p.ui[k]; });
       }
-      if (cleanPatch.connectors && typeof cleanPatch.connectors === 'object') {
-        merged.connectors = Object.assign({}, merged.connectors, cleanPatch.connectors);
+      if (p.connectors && typeof p.connectors === 'object') {
+        merged.connectors = Object.assign({}, merged.connectors, p.connectors);
       }
-      if (Array.isArray(cleanPatch.roomColors)) {
+      if (Array.isArray(p.roomColors)) {
         for (let i = 0; i < 8; i++) {
-          const rc = cleanPatch.roomColors[i];
+          const rc = p.roomColors[i];
           if (!rc || typeof rc !== 'object' || !merged.rooms[i]) continue;
           merged.rooms[i].wall = merged.rooms[i].wall || {};
           merged.rooms[i].floor = merged.rooms[i].floor || {};
@@ -912,6 +969,39 @@ ${PROP_DOCS}
           if (HEX.test(rc.floorC2 || '')) merged.rooms[i].floor.c2 = rc.floorC2;
         }
       }
+    };
+    if (mode === 'palette') {
+      applyPal(cleanPatch);
+    } else if (mode === 'character') {
+      if (cleanPatch.character && typeof cleanPatch.character === 'object') merged.character = Object.assign({}, merged.character, cleanPatch.character);
+      if (cleanPatch.subagent && typeof cleanPatch.subagent === 'object') merged.subagent = Object.assign({}, merged.subagent, cleanPatch.subagent);
+      if (cleanPatch.mascot && typeof cleanPatch.mascot === 'object') merged.mascot = Object.assign({}, merged.mascot, cleanPatch.mascot);
+    } else if (mode === 'refine') {
+      if (typeof cleanPatch.label === 'string' && cleanPatch.label.trim()) merged.label = cleanPatch.label.trim();
+      if (typeof cleanPatch.summary === 'string' && cleanPatch.summary.trim()) merged.summary = cleanPatch.summary.trim();
+      if (Array.isArray(cleanPatch.tags) && cleanPatch.tags.length) merged.tags = cleanPatch.tags;
+      applyPal(cleanPatch);
+      if (Array.isArray(cleanPatch.places) && cleanPatch.places.length === 8) merged.places = cleanPatch.places;
+      if (Array.isArray(cleanPatch.descs) && cleanPatch.descs.length === 8) merged.descs = cleanPatch.descs;
+      if (cleanPatch.character && typeof cleanPatch.character === 'object') merged.character = Object.assign({}, merged.character, cleanPatch.character);
+      if (cleanPatch.subagent && typeof cleanPatch.subagent === 'object') merged.subagent = Object.assign({}, merged.subagent, cleanPatch.subagent);
+      if (cleanPatch.mascot && typeof cleanPatch.mascot === 'object') merged.mascot = Object.assign({}, merged.mascot, cleanPatch.mascot);
+      if (cleanPatch.quips && typeof cleanPatch.quips === 'object') merged.quips = Object.assign({}, merged.quips, cleanPatch.quips);
+      if (cleanPatch.weatherNames && typeof cleanPatch.weatherNames === 'object') merged.weatherNames = Object.assign({}, merged.weatherNames, cleanPatch.weatherNames);
+      if (cleanPatch.weather && typeof cleanPatch.weather === 'object') merged.weather = Object.assign({}, merged.weather, cleanPatch.weather);
+      if (typeof cleanPatch.bgm === 'string' && BGM_PRESETS[cleanPatch.bgm]) merged.bgm = cleanPatch.bgm;
+      if (cleanPatch.roomPatches && typeof cleanPatch.roomPatches === 'object') {
+        Object.keys(cleanPatch.roomPatches).forEach(k => {
+          const idx = Number(k);
+          const rm = cleanPatch.roomPatches[k];
+          if (Number.isInteger(idx) && idx >= 0 && idx <= 7 && rm && typeof rm === 'object') {
+            if (typeof rm.place === 'string' && rm.place.trim()) merged.places[idx] = rm.place.trim();
+            if (typeof rm.desc === 'string' && rm.desc.trim()) merged.descs[idx] = rm.desc.trim();
+            merged.rooms[idx] = rm.room && typeof rm.room === 'object' ? rm.room : rm;
+          }
+        });
+      }
+      if (Array.isArray(cleanPatch.rooms) && cleanPatch.rooms.length === 8) merged.rooms = cleanPatch.rooms;
     } else if (mode === 'quips') {
       if (Array.isArray(cleanPatch.places)) merged.places = strArr(cleanPatch.places, 8, merged.places);
       if (Array.isArray(cleanPatch.descs)) merged.descs = strArr(cleanPatch.descs, 8, merged.descs);

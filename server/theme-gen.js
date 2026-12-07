@@ -162,15 +162,16 @@ export function createThemeGenerator(ctx, config, adapter) {
     const reqObj = (input && typeof input === 'object')
       ? input
       : { idea: input, mode: 'full' }
-    const mode = ['full', 'palette', 'quips', 'room'].includes(reqObj.mode) ? reqObj.mode : 'full'
+    const mode = ['full', 'palette', 'quips', 'room', 'character', 'refine'].includes(reqObj.mode) ? reqObj.mode : 'full'
     const idea = typeof reqObj.idea === 'string'
       ? reqObj.idea.replace(/\s+/g, ' ').trim().slice(0, MAX_IDEA_CHARS)
       : ''
     const currentPack = reqObj.currentPack && typeof reqObj.currentPack === 'object' ? reqObj.currentPack : null
     const roomIndex = Math.max(0, Math.min(7, Number(reqObj.roomIndex) || 0))
+    const rules = reqObj.rules && typeof reqObj.rules === 'object' ? reqObj.rules : null
 
-    if (!idea && mode === 'full') {
-      return { ok: false, status: 400, error: '请输入主题创意描述（idea）' }
+    if (!idea && (mode === 'full' || mode === 'refine')) {
+      return { ok: false, status: 400, error: mode === 'refine' ? '请告诉 AI 你想怎么修改' : '请输入主题创意描述（idea）' }
     }
     if (mode !== 'full' && !currentPack) {
       return { ok: false, status: 400, error: '局部重生成需要提供当前主题包' }
@@ -196,12 +197,12 @@ export function createThemeGenerator(ctx, config, adapter) {
     }
 
     try {
-      const targetMaxTokens = mode === 'full' ? FULL_MAX_TOKENS : PARTIAL_MAX_TOKENS
+      const targetMaxTokens = mode === 'full' ? FULL_MAX_TOKENS : (mode === 'refine' ? 8_192 : PARTIAL_MAX_TOKENS)
       const { call, route } = await prepareFirstWorkingCall(llm, candidates, targetMaxTokens, signal)
       const modelLabel = `${route.provider}/${route.model}`
       emit({ type: 'start', model: modelLabel, mode })
 
-      const prompt = buildThemePrompt(idea || currentPack?.label || '像素世界', { mode, currentPack, roomIndex })
+      const prompt = buildThemePrompt(idea || currentPack?.label || '像素世界', { mode, currentPack, roomIndex, rules })
       const options = {
         ...call.config,
         system: 'You are a 16-bit pixel-art theme designer for dsh-pixel-world. Output strictly one compact valid JSON object with zero markdown fences, zero comments, and zero extra prose.',

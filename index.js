@@ -227,6 +227,7 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
             mode: body.mode || 'full',
             currentPack: body.currentPack,
             roomIndex: body.roomIndex,
+            rules: body.rules,
           }
           if (!wantStream) {
             return await generateThemePack(genInput, controller.signal)

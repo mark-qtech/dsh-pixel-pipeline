@@ -326,7 +326,7 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
     sandbox.PixelArt.render(noopCtx, 2.2, 0.016, new Map(), { x: 120, y: 334, dir: -1, state: 'walk', hearts: 0 }, null, null, false, { meets: [], weather: { k: { busy: 1, storm: 0 }, rainbow: 0 } })
   }
 
-  // Verify tolerant <think> parsing + mergePartial in PixelThemeKit
+  // Verify tolerant <think> parsing + mergePartial (palette / refine / character) in PixelThemeKit
   const thinkRes = sandbox.PixelThemeKit.normalize('<think>ok</think>```json\n{"id":"t1","label":"测试","summary":"简介","tags":["治愈"],"authorUrl":"https://github.com/mark-qtech","accent":"#112233",}\n```')
   assert.equal(thinkRes.ok, true)
   assert.equal(thinkRes.pack.summary, '简介')
@@ -335,6 +335,14 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
   const patched = sandbox.PixelThemeKit.mergePartial('palette', thinkRes.pack, '{"accent":"#ff00aa"}')
   assert.equal(patched.ok, true)
   assert.equal(patched.pack.accent, '#ff00aa')
+  const refined = sandbox.PixelThemeKit.mergePartial('refine', patched.pack, '{"label":"🌸 新标题","bgm":"jazz"}')
+  assert.equal(refined.ok, true)
+  assert.equal(refined.pack.label, '🌸 新标题')
+  assert.equal(refined.pack.bgm, 'jazz')
+  const rechar = sandbox.PixelThemeKit.mergePartial('character', refined.pack, '{"character":{"shape":"cutout"},"mascot":{"name":"🐶 柯基"}}')
+  assert.equal(rechar.ok, true)
+  assert.equal(rechar.pack.character.shape, 'cutout')
+  assert.equal(rechar.pack.mascot.name, '🐶 柯基')
 
   // Verify PixelSim handles dsh/hello, session/snapshot, subagent lifecycle, and session/disposed 1:1
   const Sim = sandbox.PixelSim
