@@ -43,6 +43,7 @@ window.PixelStudio = (() => {
   let opened = false;
   let tab = 'ai';
   let inputText = '';
+  let pasteText = '';
   let rules = { mood: '', shape: '', bgm: '' };
   let undoStack = [];
   let lastIdeaIdx = -1;
@@ -708,8 +709,11 @@ window.PixelStudio = (() => {
           </div>
           <div id="aiStatus" class="st-status" hidden></div>
           <div id="webPasteBox" style="margin-top:6px">
-            <textarea id="aiPaste" rows="4" placeholder='把 DeepSeek / 任意大模型返回的 JSON（完整主题或增量补丁，也支持 #pack= 链接）粘贴到这里…'></textarea>
-            <button id="aiImport" class="btn-ok" style="width:100%;margin-top:5px">✨ 导入并实时预览</button>
+            <textarea id="aiPaste" rows="4" placeholder='把 DeepSeek / 任意大模型返回的 JSON（完整主题或增量补丁，也支持 #pack= 链接）粘贴到这里…'>${esc(pasteText)}</textarea>
+            <div class="rp-row" style="margin-top:5px">
+              <button id="aiImport" class="btn-ok" style="flex:1">✨ 导入并实时预览</button>
+              ${pasteText ? '<button type="button" id="aiPasteClear">清空</button>' : ''}
+            </div>
           </div>
         `}
 
@@ -729,8 +733,9 @@ window.PixelStudio = (() => {
             <div class="rp-row" style="margin-top:6px">
               <button type="button" id="aiCopyLive" style="flex:1">📋 复制提示词</button>
               <button type="button" id="aiImportLive" class="btn-ok">✨ 粘贴 JSON 导入</button>
+              ${pasteText ? '<button type="button" id="aiPasteClearLive">清空</button>' : ''}
             </div>
-            <textarea id="aiPasteLive" rows="3" style="margin-top:5px" placeholder="如需手动粘贴外部大模型 JSON 放这里…"></textarea>
+            <textarea id="aiPasteLive" rows="3" style="margin-top:5px" placeholder="如需手动粘贴外部大模型 JSON 放这里…">${esc(pasteText)}</textarea>
           ` : ''}
         </details>
 
@@ -787,11 +792,19 @@ window.PixelStudio = (() => {
         };
         el.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => void executeAi(b.dataset.quick));
         el.querySelector('#aiCopyLive').onclick = () => void copyPromptToClipboard('full');
-        el.querySelector('#aiImportLive').onclick = () => void importPastedJson(el.querySelector('#aiPasteLive').value);
+        const pasteLiveEl = el.querySelector('#aiPasteLive');
+        pasteLiveEl.oninput = () => { pasteText = pasteLiveEl.value; };
+        el.querySelector('#aiImportLive').onclick = () => void importPastedJson(pasteLiveEl.value);
+        const clearLiveBtn = el.querySelector('#aiPasteClearLive');
+        if (clearLiveBtn) clearLiveBtn.onclick = () => { pasteText = ''; renderBody(); };
       } else {
         el.querySelector('#aiCopyBtn').onclick = () => void copyPromptToClipboard('full');
         el.querySelector('#aiCopyRefineBtn').onclick = () => void copyPromptToClipboard('refine');
-        el.querySelector('#aiImport').onclick = () => void importPastedJson(el.querySelector('#aiPaste').value);
+        const pasteEl = el.querySelector('#aiPaste');
+        pasteEl.oninput = () => { pasteText = pasteEl.value; };
+        el.querySelector('#aiImport').onclick = () => void importPastedJson(pasteEl.value);
+        const clearBtn = el.querySelector('#aiPasteClear');
+        if (clearBtn) clearBtn.onclick = () => { pasteText = ''; renderBody(); };
       }
 
       el.querySelector('#rMood').onchange = e => { rules.mood = e.target.value; };
@@ -885,7 +898,8 @@ window.PixelStudio = (() => {
   }
 
   async function importPastedJson(raw) {
-    const text = String(raw || '').trim();
+    pasteText = String(raw ?? '');
+    const text = pasteText.trim();
     const packMatch = text.match(/(?:^|[#?&])pack=([A-Za-z0-9_-]{16,})/);
     let source = text;
     if (packMatch && !text.startsWith('{')) {
