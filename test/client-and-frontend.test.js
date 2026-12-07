@@ -577,25 +577,34 @@ test('PixelThemeKit.loadUser migrates legacy packs and removeUser prevents resur
   assert.ok(sb1.PixelThemeKit.userPacks.u_cat_cafe)
   assert.equal(ls.has('dsh_pixel_user_packs'), false, 'legacy storage key should be cleared after migration')
 
-  sb1.PixelThemeKit.removeUser('u_cat_cafe')
+  // Deleting a persisted user theme moves it into the Recycle Bin and does not resurrect into active list on reload
+  const trashed = sb1.PixelThemeKit.removeUser('u_cat_cafe')
+  assert.ok(trashed && trashed.id === 'u_cat_cafe')
   assert.equal(sb1.PixelThemeKit.userPacks.u_cat_cafe, undefined)
   assert.equal(sb1.PixelArt.THEMES.u_cat_cafe, undefined)
+  assert.equal(sb1.PixelThemeKit.getTrash().length, 1)
 
-  // Reloading in a fresh sandbox must not resurrect deleted theme
+  // Built-in themes cannot be removed by removeUser
+  assert.equal(sb1.PixelThemeKit.removeUser('workshop'), null)
+  assert.ok(sb1.PixelArt.THEMES.workshop)
+
+  // Reloading in a fresh sandbox keeps theme in Recycle Bin (not active) and supports restore / purge / empty
   const sb2 = makeSandbox()
   sb2.PixelThemeKit.loadUser()
   assert.equal(sb2.PixelThemeKit.userPacks.u_cat_cafe, undefined)
   assert.equal(sb2.PixelArt.THEMES.u_cat_cafe, undefined)
+  assert.equal(sb2.PixelThemeKit.getTrash().length, 1)
+  assert.equal(sb2.PixelThemeKit.getTrash()[0].id, 'u_cat_cafe')
 
-  // Hiding & restoring built-in themes persists across reloads
-  assert.equal(sb2.PixelThemeKit.hideBuiltin('workshop'), true)
-  assert.equal(sb2.PixelThemeKit.isHiddenBuiltin('workshop'), true)
-  assert.equal(sb2.PixelThemeKit.getHiddenBuiltins().length, 1)
+  const restored = sb2.PixelThemeKit.restoreTrash('u_cat_cafe')
+  assert.equal(restored.ok, true)
+  assert.ok(sb2.PixelThemeKit.userPacks.u_cat_cafe)
+  assert.ok(sb2.PixelArt.THEMES.u_cat_cafe)
+  assert.equal(sb2.PixelThemeKit.getTrash().length, 0)
 
-  const sb3 = makeSandbox()
-  sb3.PixelThemeKit.loadUser()
-  assert.equal(sb3.PixelThemeKit.isHiddenBuiltin('workshop'), true)
-  assert.equal(sb3.PixelThemeKit.restoreBuiltin('workshop'), true)
-  assert.equal(sb3.PixelThemeKit.isHiddenBuiltin('workshop'), false)
-  assert.equal(ls.has('dsh_pixel_world_hidden_themes'), false)
+  // Move back to trash and permanently purge
+  sb2.PixelThemeKit.removeUser('u_cat_cafe')
+  assert.equal(sb2.PixelThemeKit.purgeTrash('u_cat_cafe'), true)
+  assert.equal(sb2.PixelThemeKit.getTrash().length, 0)
+  assert.equal(ls.has('dsh_pixel_world_trash_packs'), false)
 })

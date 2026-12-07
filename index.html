@@ -219,8 +219,8 @@
   .studio-dock[hidden]{display:none !important}
   .studio-dock .mhead{padding-bottom:6px;margin-bottom:8px}
   .studio-dock .mhead h2{font-size:13px}
-  .st-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
-  .st-tabs button{padding:6px 8px;font-size:12px}
+  .st-tabs{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px}
+  .st-tabs button{padding:6px 8px;font-size:12px;white-space:nowrap}
   .st-body{flex:1;overflow:auto;padding-right:4px;min-height:200px}
   .st-body textarea{width:100%;font:inherit;font-size:12px;background:var(--sub);color:var(--ink);border:1px solid var(--line);padding:8px;resize:vertical}
   .st-body input,.st-body select{width:100%}
@@ -284,7 +284,7 @@
   <h1>像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
-    <button id="btnDelTheme" title="移除当前世界主题">🗑</button>
+    <button id="btnDelTheme" title="系统初始化主题不可删除（自定义/社区主题可移入回收站）" disabled>🗑</button>
     <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
     <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
@@ -358,7 +358,7 @@
     <div class="st-foot">
       <span id="stErr" class="mute" style="font-size:11px;flex:1;min-width:100px"></span>
       <div class="rp-row">
-        <button id="stDelete" class="btn-bad" title="删除当前已保存主题" hidden>🗑 删除</button>
+        <button id="stDelete" class="btn-bad" title="删除当前已保存主题（移入回收站，可恢复）" hidden>🗑 删除</button>
         <button id="stSubmit" title="自动填好全部信息与在线试玩包，前往 GitHub 一键投稿社区广场">📤 投稿</button>
         <button id="stShare">🔗 分享</button>
         <button id="stSave" class="btn-ok">💾 保存</button>
@@ -395,16 +395,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.3.2"></script>
-<script src="themes.js?v=0.3.2"></script>
-<script src="theme-train.js?v=0.3.2"></script>
-<script src="theme-xianxia.js?v=0.3.2"></script>
-<script src="themekit.js?v=0.3.2"></script>
-<script src="packs-shows-a.js?v=0.3.2"></script>
-<script src="packs-shows-b.js?v=0.3.2"></script>
-<script src="sim.js?v=0.3.2"></script>
-<script src="fun.js?v=0.3.2"></script>
-<script src="studio.js?v=0.3.2"></script>
-<script src="app.js?v=0.3.2"></script>
+<script src="art.js?v=0.3.3"></script>
+<script src="themes.js?v=0.3.3"></script>
+<script src="theme-train.js?v=0.3.3"></script>
+<script src="theme-xianxia.js?v=0.3.3"></script>
+<script src="themekit.js?v=0.3.3"></script>
+<script src="packs-shows-a.js?v=0.3.3"></script>
+<script src="packs-shows-b.js?v=0.3.3"></script>
+<script src="sim.js?v=0.3.3"></script>
+<script src="fun.js?v=0.3.3"></script>
+<script src="studio.js?v=0.3.3"></script>
+<script src="app.js?v=0.3.3"></script>
 </body>
 </html>

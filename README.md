@@ -85,7 +85,7 @@ dsh plugin --profile web add github:mark-qtech/dsh-pixel-world
 也可以直接安装指定 Release 包或本地源码目录：
 
 ```sh
-dsh plugin --profile desktop add https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.3.2/dsh-pixel-world-0.3.2.tgz
+dsh plugin --profile desktop add https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.3.3/dsh-pixel-world-0.3.3.tgz
 # 或本地源码：
 dsh plugin --profile desktop add ./dsh-pixel-world
 ```

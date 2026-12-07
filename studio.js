@@ -213,28 +213,16 @@ window.PixelStudio = (() => {
     document.body.classList.toggle('studio-open', opened);
     if ($('btnStudio')) $('btnStudio').classList.toggle('on', opened && tab !== 'gallery');
     if ($('btnGallery')) $('btnGallery').classList.toggle('on', opened && tab === 'gallery');
-    if ($('stTitle')) $('stTitle').textContent = tab === 'gallery' ? '🌐 社区广场' : '✨ AI 造世界';
+    if ($('stTitle')) $('stTitle').textContent = tab === 'gallery' ? '🌐 社区广场' : tab === 'trash' ? '🗑 主题回收站' : '✨ AI 造世界';
     syncFootButtons();
-  }
-
-  function fallbackThemeId(excludeId) {
-    const list = Object.values(Art.THEMES).filter(th => {
-      if (!th || !th.id || th.id === 'u___preview' || th.id === '__preview' || th.id === excludeId) return false;
-      if (!th.id.startsWith('u_') && Kit?.isHiddenBuiltin?.(th.id)) return false;
-      return true;
-    });
-    const pref = list.find(t => t.id === 'workshop') || list[0];
-    if (pref) return pref.id;
-    if (Kit?.restoreBuiltin) Kit.restoreBuiltin('workshop');
-    return 'workshop';
   }
 
   function onThemeDeleted(uid) {
     if (!uid) return;
-    if (prevId === uid) prevId = fallbackThemeId(uid);
+    if (prevId === uid) prevId = 'workshop';
     if (cur && ('u_' + cur.id.replace(/^u_/, '')) === uid) saved = false;
     resetStudioDelArm();
-    if (opened) { syncFootButtons(); renderBody(); }
+    if (opened) { syncFootButtons(); renderTabs(); renderBody(); }
   }
 
   let previewTimer = 0;
@@ -246,20 +234,19 @@ window.PixelStudio = (() => {
     const label = pk?.label || uid.replace(/^u_/, '');
     const wasActive = Art.getTheme()?.id === uid;
     resetStudioDelArm();
-    Kit.removeUser(uid);
-    const nextId = fallbackThemeId(uid);
-    if (prevId === uid) prevId = nextId;
+    const trashed = Kit.removeUser(uid);
+    if (prevId === uid) prevId = 'workshop';
     if (cur && ('u_' + cur.id.replace(/^u_/, '')) === uid) saved = false;
     try {
       if (localStorage.getItem('dsh_pixel_world_theme') === uid) {
-        localStorage.setItem('dsh_pixel_world_theme', nextId);
+        localStorage.setItem('dsh_pixel_world_theme', 'workshop');
       }
     } catch (_) {}
     onRefresh();
-    if (wasActive) onApply(nextId);
+    if (wasActive) onApply('workshop');
     syncFootButtons();
-    if (opened) renderBody();
-    setStatus(`🗑 已${verb}「${label}」`);
+    if (opened) { renderTabs(); renderBody(); }
+    setStatus(trashed ? `🗑 已${verb}「${label}」（已移入回收站，可随时恢复）` : `🗑 已${verb}「${label}」`);
   }
 
   const GENERIC_IDS = new Set(['', 'mytheme', 'my-theme', 'theme', 'custom', 'preview', '__preview', 'untitled']);
@@ -291,22 +278,27 @@ window.PixelStudio = (() => {
     cur.id = cur.id.replace(/^u_/, '');
   }
 
+  function normalizeTab(t) {
+    return t === 'gallery' ? 'gallery' : t === 'trash' ? 'trash' : 'ai';
+  }
+
   function open(baseId, initTab, { keepCur = false } = {}) {
     if (opened && initTab) {
-      tab = initTab === 'gallery' ? 'gallery' : 'ai';
+      tab = normalizeTab(initTab);
+      resetStudioDelArm();
       syncDockVisuals(); renderTabs(); renderBody();
       if (tab === 'gallery' && !galleryState.themes.length && !galleryState.loading) void fetchGallery('local');
       return;
     }
-    prevId = baseId || Art.getTheme()?.id || fallbackThemeId();
+    prevId = baseId || Art.getTheme()?.id || 'workshop';
     saved = false;
-    tab = initTab === 'gallery' ? 'gallery' : 'ai';
+    tab = normalizeTab(initTab);
     if (!keepCur && (!cur || !opened)) { loadBasePack(prevId); undoStack = []; }
     opened = true;
     syncDockVisuals(); renderDraftBar(); renderTabs(); renderBody();
     if (tab === 'gallery') {
       if (!galleryState.themes.length && !galleryState.loading) void fetchGallery('local');
-    } else {
+    } else if (tab === 'ai') {
       preview(true);
     }
   }
@@ -317,8 +309,8 @@ window.PixelStudio = (() => {
     resetStudioDelArm();
     opened = false;
     syncDockVisuals();
-    const validPrev = prevId && Art.THEMES[prevId] && !(Kit?.isHiddenBuiltin?.(prevId));
-    if (!saved) onApply(validPrev ? prevId : fallbackThemeId());
+    if (!saved && prevId && Art.THEMES[prevId]) onApply(prevId);
+    else if (!saved && (!prevId || !Art.THEMES[prevId])) onApply('workshop');
   }
 
   function cancelActiveWork() {
@@ -358,7 +350,7 @@ window.PixelStudio = (() => {
     setStatus(`✅ 已保存「${r.pack.label}」`);
     onRefresh(); onApply(r.id);
     syncFootButtons();
-    if (tab === 'ai') renderBody();
+    if (opened) { renderTabs(); if (tab === 'ai') renderBody(); }
   }
 
   const MAX_SUBMIT_URL_LEN = 7500;
@@ -737,7 +729,7 @@ window.PixelStudio = (() => {
       if (r.ok) {
         saved = true; prevId = r.id;
         onRefresh(); onApply(r.id); setStatus(`✅ 已安装「${r.pack.label}」`);
-        if (opened) { syncFootButtons(); renderBody(); }
+        if (opened) { syncFootButtons(); renderTabs(); renderBody(); }
       }
       return r;
     }
@@ -769,7 +761,7 @@ window.PixelStudio = (() => {
           if (s.ok) {
             saved = true; prevId = s.id;
             onRefresh(); onApply(s.id); bar.hidden = true;
-            if (opened) { syncFootButtons(); renderBody(); }
+            if (opened) { syncFootButtons(); renderTabs(); renderBody(); }
           }
         };
         bar.querySelector('#shRemix').onclick = () => { bar.hidden = true; void loadCommunityPack(slug, { remix: true }); };
@@ -780,13 +772,26 @@ window.PixelStudio = (() => {
   }
 
   // ==================================================================
-  // 渲染极简 2 页工作台
+  // 渲染极简 3 页工作台（AI 造世界 · 社区广场 · 回收站）
   // ==================================================================
+  function fmtTrashTime(ts) {
+    const diff = Math.max(0, Math.floor((Date.now() - (Number(ts) || 0)) / 1000));
+    if (diff < 60) return '刚刚删除';
+    if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前删除`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前删除`;
+    const d = new Date(Number(ts) || Date.now());
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} 删除`;
+  }
+
   function renderTabs() {
-    $('stTabs').innerHTML = [['ai', '🎨 AI 造世界'], ['gallery', '🌐 社区广场']]
+    const trashCount = Kit.getTrash ? Kit.getTrash().length : 0;
+    const trashLabel = trashCount ? `🗑 回收站 (${trashCount})` : '🗑 回收站';
+    $('stTabs').innerHTML = [['ai', '🎨 AI 造世界'], ['gallery', '🌐 社区广场'], ['trash', trashLabel]]
       .map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
     $('stTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
       tab = b.dataset.t;
+      resetStudioDelArm();
       syncDockVisuals(); renderTabs(); renderBody();
       if (tab === 'gallery' && !galleryState.themes.length && !galleryState.loading) void fetchGallery('local');
     });
@@ -803,7 +808,7 @@ window.PixelStudio = (() => {
       const live = isLiveHost();
       const busy = isBusy();
       const own = Object.values(Kit.userPacks);
-      const hiddenBuiltins = Kit.getHiddenBuiltins ? Kit.getHiddenBuiltins() : [];
+      const trashCount = Kit.getTrash ? Kit.getTrash().length : 0;
       const mascotHint = cur.mascot?.name ? `当前吉祥物：${cur.mascot.name}` : '左侧实时预览';
 
       el.innerHTML = `
@@ -884,10 +889,8 @@ window.PixelStudio = (() => {
           }).join('')}</div>
         </div>` : ''}
 
-        ${hiddenBuiltins.length ? `<div class="st-saved">
-          <div class="st-saved-head"><span>已移除的内置主题（${hiddenBuiltins.length}）</span><button type="button" id="stRestoreAll" class="st-chip">↩ 全部恢复</button></div>
-          <div class="st-list">${hiddenBuiltins.map(th =>
-            `<span><span style="padding:2px 4px">${esc(th.label)}</span><button type="button" class="btn-ok" data-restore="${esc(th.id)}" style="padding:2px 5px">↩ 恢复</button></span>`).join('')}</div>
+        ${trashCount ? `<div class="st-saved">
+          <div class="st-saved-head"><span>🗑 回收站中有 ${trashCount} 个已删主题可恢复</span><button type="button" id="stOpenTrash" class="st-chip">打开回收站</button></div>
         </div>` : ''}`;
 
       const labelEl = el.querySelector('#fLabel');
@@ -989,26 +992,18 @@ window.PixelStudio = (() => {
           clearTimeout(armedDelTimer);
           armedDelUid = key;
           const lbl = Kit.userPacks[uid]?.label || uid.replace(/^u_/, '');
-          setStatus(`⚠ 再点一次「确认?」将删除「${lbl}」（4 秒内有效）`);
+          setStatus(`⚠ 再点一次「确认?」将把「${lbl}」移入回收站（4 秒内有效）`);
           armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'ai') renderBody(); }, 4000);
           renderBody();
           return;
         }
         deleteUserTheme(uid, { verb: '删除' });
       });
-      el.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => {
-        const id = b.dataset.restore;
-        if (Kit.restoreBuiltin) Kit.restoreBuiltin(id);
-        onRefresh();
-        renderBody();
-        setStatus(`↩ 已恢复内置主题「${Art.THEMES[id]?.label || id}」`);
-      });
-      const restoreAllBtn = el.querySelector('#stRestoreAll');
-      if (restoreAllBtn) restoreAllBtn.onclick = () => {
-        if (Kit.restoreAllBuiltins) Kit.restoreAllBuiltins();
-        onRefresh();
-        renderBody();
-        setStatus('↩ 已恢复全部内置主题');
+      const openTrashBtn = el.querySelector('#stOpenTrash');
+      if (openTrashBtn) openTrashBtn.onclick = () => {
+        tab = 'trash';
+        resetStudioDelArm();
+        syncDockVisuals(); renderTabs(); renderBody();
       };
     } else if (tab === 'gallery') {
       const live = isLiveHost();
@@ -1049,7 +1044,7 @@ window.PixelStudio = (() => {
                 <button class="btn-ok" data-gtry="${esc(t.slug)}">▶ 试玩</button>
                 <button data-gremix="${esc(t.slug)}">🧬 AI 二创</button>
                 ${instKey
-                  ? `<button class="btn-bad" data-guninst="${esc(instKey)}" title="从本地卸载该社区主题">🗑 卸载</button>`
+                  ? `<button class="btn-bad" data-guninst="${esc(instKey)}" title="卸载并移入回收站（可随时恢复）">🗑 卸载</button>`
                   : `<button data-ginst="${esc(t.slug)}">💾 安装</button>`}
                 <button data-glink="${esc(t.slug)}">🔗</button>
               </div>
@@ -1081,6 +1076,96 @@ window.PixelStudio = (() => {
         const link = `${base}?theme=${encodeURIComponent(slug)}`;
         try { await navigator.clipboard.writeText(link); } catch (_) {}
         setStatus(`🔗 已复制短链：${link}`);
+      });
+    } else if (tab === 'trash') {
+      const items = Kit.getTrash ? Kit.getTrash() : [];
+      const armedEmpty = armedDelUid === 'trash:empty';
+      el.innerHTML = `
+        <div class="st-saved-head" style="margin-bottom:8px">
+          <span>已删除的自定义 / 社区主题（${items.length}）</span>
+          ${items.length ? `<span class="rp-row">
+            <button type="button" id="trRestoreAll" class="btn-ok" style="padding:3px 7px">↩ 全部恢复</button>
+            <button type="button" id="trEmpty" class="btn-bad" style="padding:3px 7px">${armedEmpty ? '确认清空?' : '🔥 清空'}</button>
+          </span>` : ''}
+        </div>
+        ${items.length ? `<div class="st-gallery">
+          ${items.map(it => {
+            const pk = it.pack || {};
+            const shortId = String(it.id || '').replace(/^u_/, '');
+            const armedPurge = armedDelUid === `purge:${it.id}`;
+            return `
+            <div class="st-card" style="border-top-color:${esc(pk.accent || '#ffcc4d')}">
+              <div class="st-card-top">
+                <b>${esc(pk.label || shortId)}</b>
+                <span class="st-id">#${esc(shortId)}</span>
+              </div>
+              <div class="st-card-meta">${esc(fmtTrashTime(it.deletedAt))}${pk.author ? ` · ${esc(pk.author)}` : ''}</div>
+              ${pk.summary ? `<p class="st-card-sum">${esc(pk.summary)}</p>` : ''}
+              ${pk.tags?.length ? `<div class="st-tags">${pk.tags.map(x => `<span>#${esc(x)}</span>`).join('')}</div>` : ''}
+              <div class="rp-row">
+                <button type="button" class="btn-ok" data-tr-restore="${esc(it.id)}">↩ 恢复并使用</button>
+                <button type="button" class="btn-bad" data-tr-purge="${esc(it.id)}">${armedPurge ? '确认彻底删除?' : '✕ 彻底删除'}</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>` : `<div class="st-status">
+          <div><b>🗑 回收站为空</b></div>
+          <div class="mute" style="margin-top:4px">删除的自制或社区主题会暂存在这里（最多保留 30 个），随时可一键恢复或彻底清空。<br>系统初始化自带的 13 套像素世界受保护，不可删除。</div>
+        </div>`}`;
+
+      const restoreAllBtn = el.querySelector('#trRestoreAll');
+      if (restoreAllBtn) restoreAllBtn.onclick = () => {
+        resetStudioDelArm();
+        const restored = Kit.restoreAllTrash ? Kit.restoreAllTrash() : [];
+        onRefresh();
+        if (restored.length) {
+          saved = true; prevId = restored[0].id;
+          onApply(restored[0].id);
+        }
+        renderTabs(); renderBody();
+        setStatus(`↩ 已恢复全部 ${restored.length} 个主题`);
+      };
+      const emptyBtn = el.querySelector('#trEmpty');
+      if (emptyBtn) emptyBtn.onclick = () => {
+        if (armedDelUid !== 'trash:empty') {
+          clearTimeout(armedDelTimer);
+          armedDelUid = 'trash:empty';
+          setStatus('⚠ 再点一次「确认清空?」将永久清空回收站（无法恢复，4 秒内有效）');
+          armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'trash') renderBody(); }, 4000);
+          renderBody();
+          return;
+        }
+        resetStudioDelArm();
+        const n = Kit.emptyTrash ? Kit.emptyTrash() : 0;
+        renderTabs(); renderBody();
+        setStatus(`🔥 已彻底清空回收站（共 ${n} 个主题）`);
+      };
+      el.querySelectorAll('[data-tr-restore]').forEach(b => b.onclick = () => {
+        const uid = b.dataset.trRestore;
+        resetStudioDelArm();
+        const r = Kit.restoreTrash ? Kit.restoreTrash(uid) : null;
+        if (r && r.ok) {
+          saved = true; prevId = r.id;
+          onRefresh(); onApply(r.id);
+          renderTabs(); renderBody();
+          setStatus(`↩ 已从回收站恢复「${r.pack.label}」`);
+        }
+      });
+      el.querySelectorAll('[data-tr-purge]').forEach(b => b.onclick = () => {
+        const uid = b.dataset.trPurge;
+        const key = `purge:${uid}`;
+        if (armedDelUid !== key) {
+          clearTimeout(armedDelTimer);
+          armedDelUid = key;
+          setStatus('⚠ 再点一次「确认彻底删除?」将永久移除该主题（无法恢复，4 秒内有效）');
+          armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'trash') renderBody(); }, 4000);
+          renderBody();
+          return;
+        }
+        resetStudioDelArm();
+        if (Kit.purgeTrash) Kit.purgeTrash(uid);
+        renderTabs(); renderBody();
+        setStatus('🔥 已彻底删除该主题');
       });
     }
   }
@@ -1122,7 +1207,7 @@ window.PixelStudio = (() => {
           if (s.ok) {
             saved = true; prevId = s.id;
             onRefresh(); onApply(s.id); $('shareBar').hidden = true;
-            if (opened) { syncFootButtons(); renderBody(); }
+            if (opened) { syncFootButtons(); renderTabs(); renderBody(); }
           }
         };
         $('shEdit').onclick = () => {
@@ -1197,7 +1282,7 @@ window.PixelStudio = (() => {
         clearTimeout(armedDelTimer);
         armedDelUid = key;
         syncFootButtons();
-        setStatus(`⚠ 再点一次「确认删除?」将删除「${cur?.label || uid}」（4 秒内有效）`);
+        setStatus(`⚠ 再点一次「确认删除?」将把「${cur?.label || uid}」移入回收站（4 秒内有效）`);
         armedDelTimer = setTimeout(() => { resetStudioDelArm(); syncFootButtons(); }, 4000);
         return;
       }
@@ -1221,7 +1306,7 @@ window.PixelStudio = (() => {
     close,
     isOpen: () => opened,
     onThemeDeleted,
-    refresh: () => { if (opened) { syncFootButtons(); renderBody(); } },
+    refresh: () => { if (opened) { syncFootButtons(); renderTabs(); renderBody(); } },
     checkShareHash,
     loadCommunityPack,
     buildSubmitUrl,
