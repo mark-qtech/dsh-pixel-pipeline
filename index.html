@@ -220,6 +220,9 @@
   .st-list>span{display:inline-flex;gap:4px;align-items:center;background:var(--sub);padding:4px 7px;font-size:11px}
   .st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--line)}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
+  body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect{display:none !important}
+  #liveBadge{display:inline-flex;align-items:center;gap:4px}
+  #liveBadge[hidden]{display:none !important}
 </style>
 </head>
 <body data-theme="workshop">
@@ -228,6 +231,7 @@
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
     <button id="btnStudio" title="DIY 新主题 / 导入导出 / 生成分享链接 / AI 提示词">🎨 主题工坊</button>
+    <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
       <option value="sse">数据源：实时 SSE</option>

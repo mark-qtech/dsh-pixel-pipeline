@@ -200,10 +200,14 @@ window.PixelStudio = (() => {
         el.querySelector('#jShareOut').innerHTML = `已复制分享链接（${url.length} 字符，不含任何代码，打开即可体验）：<br><a href="${esc(url)}" style="color:var(--hi)">${esc(url.slice(0, 110))}…</a>`;
       };
     } else if (tab === 'ai') {
+      const isLive = document.body.classList.contains('dsh-live') || (window.PixelSim && window.PixelSim.isLive && window.PixelSim.isLive());
       el.innerHTML = `
-        <p class="mute" style="margin:0 0 6px">输入想要的主题想法，点「复制提示词」发给任意大模型，再把大模型生成的 JSON 粘贴到下方即可直接预览和分享。（第二阶段接入 DSH 后将改为直接调用模型一键生成。）</p>
+        <p class="mute" style="margin:0 0 6px">${isLive
+          ? '输入想要的主题想法，点击「✨ AI 一键生成」将直接调用 DSH 已配置模型生成完整 8 房间主题并实时预览；也可复制提示词发给任意大模型。'
+          : '输入想要的主题想法，点「复制提示词」发给任意大模型，再把返回的 JSON 粘贴到下方即可预览分享（接入 DSH 插件后支持直接一键生成）。'}</p>
         <div class="rp-row" style="margin-bottom:6px">
           <input id="aiIdea" placeholder="例如：赛博朋克夜市 / 哈利波特霍格沃茨 / 宫崎骏油屋…" style="flex:1;width:auto">
+          <button id="aiGenBtn" class="btn-ok" ${isLive ? '' : 'title="仅在 DSH 插件实时模式可用，离线请点复制提示词"'}>✨ AI 一键生成</button>
           <button id="aiCopy">📋 复制提示词</button>
         </div>
         <textarea id="aiPrompt" rows="7" readonly></textarea>
@@ -213,6 +217,49 @@ window.PixelStudio = (() => {
       const updateP = () => { el.querySelector('#aiPrompt').value = Kit.promptFor(el.querySelector('#aiIdea').value.trim()); };
       updateP();
       el.querySelector('#aiIdea').oninput = updateP;
+      const genBtn = el.querySelector('#aiGenBtn');
+      async function runAiGen() {
+        const idea = el.querySelector('#aiIdea').value.trim();
+        if (!idea) { $('stErr').textContent = '⚠ 请先输入一句话主题创意'; return; }
+        if (!(document.body.classList.contains('dsh-live') || (window.PixelSim && window.PixelSim.isLive && window.PixelSim.isLive()))) {
+          $('stErr').textContent = 'ℹ 当前为离线原型模式，请点「📋 复制提示词」发给大模型，或安装 DSH 插件后使用一键生成';
+          return;
+        }
+        genBtn.disabled = true;
+        const origLabel = genBtn.textContent;
+        genBtn.textContent = '⏳ 生成中…';
+        $('stErr').textContent = '⏳ 正在调用 DSH 模型生成 8 房间像素世界…';
+        try {
+          const resp = await fetch('/pixel-world/theme-gen', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-dsh-pixel-world': '1' },
+            body: JSON.stringify({ idea }),
+          });
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok || !data?.ok || !data.pack) {
+            $('stErr').textContent = '❌ ' + (data?.error || `生成失败 (HTTP ${resp.status})`);
+            return;
+          }
+          const r = Kit.normalize(data.pack);
+          if (!r.ok) { $('stErr').textContent = '❌ ' + r.errors.join('；'); return; }
+          cur = r.pack; cur.id = cur.id.replace(/^u_/, '');
+          el.querySelector('#aiPaste').value = JSON.stringify(Kit.exportable(cur), null, 2);
+          preview(true);
+          $('stErr').textContent = `✅ 已由 ${data.model || 'DSH 模型'} 生成「${cur.label}」，点底部「保存到本地」即可常驻菜单`;
+        } catch (err) {
+          $('stErr').textContent = '❌ 请求异常：' + (err?.message || String(err));
+        } finally {
+          genBtn.disabled = false;
+          genBtn.textContent = origLabel;
+        }
+      }
+      genBtn.onclick = runAiGen;
+      el.querySelector('#aiIdea').onkeydown = e => {
+        if (e.key === 'Enter' && (document.body.classList.contains('dsh-live') || (window.PixelSim && window.PixelSim.isLive && window.PixelSim.isLive()))) {
+          e.preventDefault();
+          runAiGen();
+        }
+      };
       el.querySelector('#aiCopy').onclick = async () => {
         try { await navigator.clipboard.writeText(el.querySelector('#aiPrompt').value); $('stErr').textContent = '✅ 提示词已复制，粘贴给任意大模型即可'; }
         catch (_) { el.querySelector('#aiPrompt').select(); document.execCommand('copy'); $('stErr').textContent = '✅ 已复制'; }

@@ -191,10 +191,23 @@
     };
   }
 
+  const steerInput = document.getElementById('steerInput');
+  const steerBtn = document.getElementById('btnSteer');
+
+  function syncSteerBar(s) {
+    if (!steerInput || !steerBtn) return;
+    const isIdle = !s || s.status !== 'running';
+    steerInput.placeholder = isIdle
+      ? '💬 追加任务 (agent.followup)：给空闲会话发下一轮任务…'
+      : '💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话…';
+    steerBtn.textContent = isIdle ? '续问' : '纠偏';
+  }
+
   // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 死循环预警 + 水位 + 耗时条）
   function renderInspector() {
     ensureSelected();
     const s = selectedId && Sim.sessions.get(selectedId);
+    syncSteerBar(s);
     if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/处理待办）</div>'; return; }
     const st = Art.STAGES[s.logical ?? s.stage];
     const dots = Art.STAGES.map((x, i) => `<span class="dot ${i === (s.logical ?? s.stage) ? 'now' : ''}" title="${i + 1}.${x.name}">${i + 1}</span>`).join('');
@@ -209,7 +222,7 @@
     // 快捷处理入口按钮组
     let actions = '';
     if (s.waitingFor === 'approval') {
-      actions = `<div class="act-row"><button class="btn-ok" data-act="approve">✅ 批准放行</button><button class="btn-bad" data-act="abort">✋ 拒绝并中断</button></div>`;
+      actions = `<div class="act-row"><button class="btn-ok" data-act="approve">✅ 批准放行</button><button class="btn-bad" data-act="reject">✋ 拒绝并中断</button></div>`;
     } else if (s.waitingFor === 'question') {
       const opts = (s.questionOpts || ['继续', '跳过']).map(o => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
       actions = `<div class="act-row">${opts}</div>`;
@@ -223,6 +236,8 @@
 
     const ctxCol = s.ctxPct > 80 ? 'var(--bad)' : s.ctxPct > 60 ? 'var(--hi)' : 'var(--cool)';
     const tb = timeBarHTML(s.timeBy);
+    const cancelBtn = s.status === 'running'
+      ? `<button class="jump btn-bad" data-act="abort" title="立即中断本轮 (agent.cancel)">🛑 中断</button>` : '';
 
     inspEl.innerHTML = `
       <div class="insp-head">
@@ -233,6 +248,7 @@
         </div>
         <div class="insp-r">
           <span class="badge ${badge[0]}">${badge[1]}</span>
+          ${cancelBtn}
           <button class="jump" data-act="jump" title="切到该 DSH 会话窗口">↗ 跳转</button>
         </div>
       </div>
@@ -252,12 +268,15 @@
       btn.onclick = () => {
         const a = btn.dataset.act;
         if (a === 'approve') Sim.resolveWait(s.id);
+        else if (a === 'reject') Sim.isLive() ? Sim.resolveWait(s.id, 'abort') : Sim.trigger('abort', s.id);
         else if (a === 'answer') Sim.resolveWait(s.id, btn.dataset.val);
         else if (a === 'unstick') Sim.resolveWait(s.id, 'retry');
-        else if (a === 'abort') Sim.trigger('abort', s.id);
+        else if (a === 'abort') Sim.isLive() ? Sim.cancelSession(s.id) : Sim.trigger('abort', s.id);
         else if (a === 'jump') {
           Sim.jumpToSession(s.id);
-          hintEl.innerHTML = `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
+          hintEl.innerHTML = Sim.isLive()
+            ? `<b>↗ 跳转会话</b>已定位并请求切换到 ${esc(s.label)}（${esc(s.task)}）。`
+            : `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
         }
         renderPanels();
       };
@@ -349,17 +368,19 @@
   document.getElementById('closeReport').onclick = () => { modal.hidden = true; };
   modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
 
-  // 插话纠偏 (agent.steer)
-  const steerInput = document.getElementById('steerInput');
+  // 插话纠偏 / 续问 (agent.steer / agent.followup)
   function submitSteer() {
     const txt = steerInput.value.trim();
     if (!txt || !selectedId) return;
+    const s = Sim.sessions.get(selectedId);
+    const isIdle = !s || s.status !== 'running';
     Sim.steerSession(selectedId, txt);
     steerInput.value = '';
-    const s = Sim.sessions.get(selectedId);
-    hintEl.innerHTML = `<b>📢 已向 ${esc(s ? s.label : selectedId)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
+    hintEl.innerHTML = isIdle
+      ? `<b>📢 已向 ${esc(s ? s.label : selectedId)} 追加任务（agent.followup）</b>「${esc(txt)}」——已入队开启下一轮。`
+      : `<b>📢 已向 ${esc(s ? s.label : selectedId)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
   }
-  document.getElementById('btnSteer').onclick = submitSteer;
+  steerBtn.onclick = submitSteer;
   steerInput.onkeydown = e => { if (e.key === 'Enter') submitSteer(); };
 
   // 工具栏
@@ -387,6 +408,14 @@
 
   const modeEl = $('mode'), urlEl = $('sseUrl'), connEl = $('btnConnect');
   const simBtns = ['btnAdd', 'btnApproval', 'btnQuestion', 'btnStall', 'btnSub', 'btnCompact', 'btnRetry', 'btnAbort'];
+  function enterLiveMode() {
+    document.body.classList.add('dsh-live');
+    const badge = $('liveBadge');
+    if (badge) badge.hidden = false;
+    modeEl.value = 'sse';
+    simBtns.forEach(id => $(id).disabled = true);
+  }
+
   modeEl.onchange = () => {
     const live = modeEl.value === 'sse';
     urlEl.hidden = connEl.hidden = !live;
@@ -397,6 +426,7 @@
     else Sim.startDemo();
   };
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
+  Sim.onEvent(ev => { if (ev.kind === 'dsh/hello') { enterLiveMode(); renderPanels(); } });
 
   // 加载用户自制主题 & 初始化主题下拉框 & 检查 URL 分享链接
   if (Kit) Kit.loadUser();
@@ -419,9 +449,19 @@
     requestAnimationFrame(frame);
   }
 
-  const sseParam = new URLSearchParams(location.search).get('sse');
-  if (sseParam) { modeEl.value = 'sse'; modeEl.onchange(); Sim.connectSSE(sseParam); }
-  else Sim.startDemo();
+  const params = new URLSearchParams(location.search);
+  const sseParam = params.get('sse');
+  const liveParam = params.get('live') === '1';
+  if (liveParam) {
+    enterLiveMode();
+    Sim.setSimMode(false);
+    Sim.setLiveMode(true);
+    Sim.connectSSE(sseParam || '/pixel-world/events');
+  } else if (sseParam) {
+    modeEl.value = 'sse'; modeEl.onchange(); Sim.connectSSE(sseParam);
+  } else {
+    Sim.startDemo();
+  }
   if (window.PixelFun) window.PixelFun.init(cv);
   requestAnimationFrame(frame);
 })();

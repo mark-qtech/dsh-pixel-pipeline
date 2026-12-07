@@ -1,0 +1,87 @@
+{
+  "name": "dsh-pixel-world",
+  "version": "0.1.0",
+  "description": "像素世界 (Pixel World) — Live 16-bit pixel-art world visualization of DeepSeek Harness sessions & subagents (1:1 mapping), with 13 worlds, declarative Theme Studio, AI theme generation, live steer/cancel controls, load weather, 8-bit BGM & GIF replay.",
+  "license": "MIT",
+  "author": "dsh-pixel-world contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mark-qtech/dsh-pixel-world.git"
+  },
+  "homepage": "https://github.com/mark-qtech/dsh-pixel-world#readme",
+  "bugs": {
+    "url": "https://github.com/mark-qtech/dsh-pixel-world/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "pixel-world",
+    "pixel-art",
+    "visualization",
+    "subagent",
+    "ui"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.5 <0.2.4-0"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "tag": "latest"
+  },
+  "scripts": {
+    "build": "node build-client.js",
+    "test": "node build-client.js --check && node --test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "server/*.js",
+    "index.html",
+    "art.js",
+    "themes.js",
+    "theme-train.js",
+    "theme-xianxia.js",
+    "themekit.js",
+    "packs-shows-a.js",
+    "packs-shows-b.js",
+    "sim.js",
+    "fun.js",
+    "studio.js",
+    "app.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/*.png",
+    "screenshots.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

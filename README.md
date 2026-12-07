@@ -59,19 +59,50 @@
   - 可克隆任意致敬主题或从头编辑：画风、服装、头饰、8 房间墙/地/40+ 道具、台词、天气、BGM。
   - 支持 `.json` 文件导入导出，以及一键生成 `#pack=...` 分享链接（deflate 压缩编码进 URL，发给朋友打开即预览）。
   - 内置 **✨ AI 生成提示词模板**：输入一句话创意，复制提示词发给任意大模型，把返回的 JSON 粘贴回来即可预览和保存。
-- **卡点识别与介入**：支持等审批、等提问、超时卡死（沙漏计时）、死循环预警、上下文水位、耗时分布条、`↗ 跳转`、`agent.steer` 插话纠偏、迷你挂窗提醒条与今日战报。
+- **卡点识别与介入**：支持等审批、等提问、超时卡死（沙漏计时）、死循环预警、上下文水位、耗时分布条、`↗ 跳转`（切回 DSH 目标会话窗口）、`agent.steer` 插话纠偏 / `agent.followup` 续问、`agent.cancel` 紧急中断、迷你挂窗提醒条与今日战报。
 
-## 运行
+## 作为 DSH 插件安装使用
 
-直接用浏览器打开 `index.html`（零构建、兼容 `file://`），或：
+```sh
+dsh plugin add dsh-pixel-world
+# 或直接从 GitHub 安装：
+dsh plugin add github:mark-qtech/dsh-pixel-world
+```
+
+或从本地源码目录安装：
+
+```sh
+dsh plugin add ./dsh-pixel-world
+```
+
+安装并启动 `dsh web` 后：
+
+- 左侧边栏新增 **「像素世界」** 面板入口（自动隐藏模拟演戏条，进入真实 DSH 实时模式）。
+- **1:1 真实映射**：实时同步当前所有活跃主会话与正在运行的子代理（关闭会话或子代理回收后立即移除，刷新页面也会立刻恢复现场）。
+- **实时控制联动**：检查器内的 **「↗ 跳转」** 可直接切换 DSH 主窗口会话；底部输入框支持在运行中 `agent.steer` 插话纠偏或空闲时 `agent.followup` 续问；支持直接批准/拒绝审批、回答提问以及 `🛑 中断`（`agent.cancel`）。
+- **主题工坊「✨ AI 一键生成」**：输入一句话创意后可直接调用你已在 DSH 配置好的默认模型生成完整 8 房间 `dsh-pixel-world-theme@1` 主题包并实时预览保存。
+- **安全与隐私**：所有路由（静态资源、`/pixel-world/events` SSE 与所有 `POST` 控制接口）均强制执行 `ctx.connection.admit(req)` owner 鉴权、`sec-fetch-site: same-origin` 检查与自定义头 CSRF 防护；推送到前端的事件摘要自动脱敏密钥与令牌，不广播文件全文或完整提示词。
+
+## 本地原型预览与开发测试
+
+无需安装 DSH 也可直接用浏览器打开 `index.html`（零构建、兼容 `file://`），或：
 
 ```sh
 npx -y serve .
 ```
 
+插件开发构建与测试：
+
+```sh
+npm install
+npm run build
+npm test
+npm pack --dry-run
+```
+
 ## 实时 SSE 事件信封
 
-切换到「数据源：实时 SSE」（或访问 `?sse=/pixel-world/events`），每条 `data:` 为一条 JSON：
+切换到「数据源：实时 SSE」（或访问 `?sse=/pixel-world/events` / `?live=1`），每条 `data:` 为一条归一化脱敏 JSON：
 
 ```json
 {
@@ -82,3 +113,4 @@ npx -y serve .
   "t": 1765040000000
 }
 ```
+

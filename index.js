@@ -1,0 +1,267 @@
+import { readFileSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
+import z from '@deepseek-ai/schemastery'
+import { BodyParseError, admitOwner, readJsonBody, requirePostGuards, securityHeaders, sendEmpty, sendJson } from './server/auth.js'
+import { createRuntimeAdapter } from './server/adapter.js'
+import { createThemeGenerator } from './server/theme-gen.js'
+
+export const name = 'dsh-pixel-world'
+export const inject = ['webServer', 'connection']
+
+export const Config = z.object({
+  stallThresholdMs: z.number().step(1).min(5000).default(20_000).volatile(),
+  themeGenProvider: z.string().default('').volatile(),
+  themeGenModel: z.string().default('').volatile(),
+})
+
+const PREFIX = '/pixel-world'
+const SSE_HEARTBEAT_MS = 15_000
+const PKG_DIR = import.meta.dirname
+
+const ALLOWLIST_PATHS = [
+  ['index.html', 'text/html; charset=utf-8'],
+  ['art.js', 'text/javascript; charset=utf-8'],
+  ['themes.js', 'text/javascript; charset=utf-8'],
+  ['theme-train.js', 'text/javascript; charset=utf-8'],
+  ['theme-xianxia.js', 'text/javascript; charset=utf-8'],
+  ['themekit.js', 'text/javascript; charset=utf-8'],
+  ['packs-shows-a.js', 'text/javascript; charset=utf-8'],
+  ['packs-shows-b.js', 'text/javascript; charset=utf-8'],
+  ['sim.js', 'text/javascript; charset=utf-8'],
+  ['fun.js', 'text/javascript; charset=utf-8'],
+  ['studio.js', 'text/javascript; charset=utf-8'],
+  ['app.js', 'text/javascript; charset=utf-8'],
+  ['icon.svg', 'image/svg+xml'],
+  ['assets/preview.png', 'image/png'],
+  ['assets/show-coffeelounge.png', 'image/png'],
+  ['assets/show-desertlab.png', 'image/png'],
+  ['assets/show-geekapt.png', 'image/png'],
+  ['assets/show-portallab.png', 'image/png'],
+  ['assets/show-snowtown.png', 'image/png'],
+  ['assets/show-wulininn.png', 'image/png'],
+  ['assets/show-yellowtown.png', 'image/png'],
+  ['assets/world-fantasy.png', 'image/png'],
+  ['assets/world-kitchen.png', 'image/png'],
+  ['assets/world-space.png', 'image/png'],
+  ['assets/world-train.png', 'image/png'],
+  ['assets/world-xianxia.png', 'image/png'],
+]
+
+const STATIC_FILES = new Map(
+  ALLOWLIST_PATHS.map(([rel, contentType]) => [rel, { diskPath: resolve(PKG_DIR, rel), contentType }]),
+)
+
+export function createHandlers(ctx, config = Config({})) {
+  const adapter = createRuntimeAdapter(ctx, {
+    stallThresholdMs: () => (typeof config?.stallThresholdMs?.get === 'function' ? config.stallThresholdMs.get() : config?.stallThresholdMs) ?? 20_000,
+  })
+  const generateThemePack = createThemeGenerator(ctx, config, adapter)
+  const fileCache = new Map()
+  const activeSseResponses = new Set()
+
+  function serveStatic(req, res, relPath) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('allow', 'GET, HEAD')
+      sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
+      return true
+    }
+    const spec = STATIC_FILES.get(relPath)
+    if (!spec) return false
+
+    let stat
+    try {
+      stat = statSync(spec.diskPath)
+    } catch {
+      return false
+    }
+    if (!stat.isFile()) return false
+
+    let cached = fileCache.get(relPath)
+    if (!cached || cached.mtimeMs !== stat.mtimeMs) {
+      cached = {
+        mtimeMs: stat.mtimeMs,
+        body: readFileSync(spec.diskPath),
+      }
+      fileCache.set(relPath, cached)
+    }
+
+    res.statusCode = 200
+    securityHeaders(res)
+    res.setHeader('content-type', spec.contentType)
+    res.setHeader('content-length', String(cached.body.length))
+    if (req.method === 'HEAD') {
+      res.end()
+    } else {
+      res.end(cached.body)
+    }
+    return true
+  }
+
+  function handleSSE(req, res) {
+    if (req.method !== 'GET') {
+      res.setHeader('allow', 'GET')
+      sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
+      return
+    }
+    res.statusCode = 200
+    securityHeaders(res)
+    res.setHeader('content-type', 'text/event-stream; charset=utf-8')
+    res.setHeader('cache-control', 'no-cache, no-transform')
+    res.setHeader('connection', 'keep-alive')
+    res.setHeader('x-accel-buffering', 'no')
+    res.flushHeaders?.()
+
+    res.write('retry: 2000\n\n')
+    const snapshot = adapter.buildSnapshotEvents()
+    for (const ev of snapshot) {
+      res.write(`data: ${JSON.stringify(ev)}\n\n`)
+    }
+
+    activeSseResponses.add(res)
+    const unsubscribe = adapter.subscribeSSE((ev) => {
+      if (res.writableEnded || res.destroyed) return
+      try {
+        res.write(`data: ${JSON.stringify(ev)}\n\n`)
+      } catch {}
+    })
+
+    const heartbeat = setInterval(() => {
+      if (res.writableEnded || res.destroyed) return
+      try {
+        res.write(': keepalive\n\n')
+      } catch {}
+    }, SSE_HEARTBEAT_MS)
+    heartbeat.unref?.()
+
+    let closed = false
+    const close = () => {
+      if (closed) return
+      closed = true
+      clearInterval(heartbeat)
+      unsubscribe()
+      activeSseResponses.delete(res)
+    }
+    req.on?.('aborted', close)
+    req.on?.('close', close)
+    res.on?.('close', close)
+  }
+
+  async function handlePostBody(req, res, onBody) {
+    if (!requirePostGuards(req, res)) return
+    let body
+    try {
+      body = await readJsonBody(req)
+    } catch (err) {
+      if (err instanceof BodyParseError) {
+        sendJson(res, err.statusCode, { ok: false, error: err.message })
+      } else {
+        sendJson(res, 400, { ok: false, error: 'invalid request body' })
+      }
+      return
+    }
+    const result = await onBody(body)
+    const { status: statusCode, ...payload } = result
+    sendJson(res, statusCode || (result.ok ? 200 : 400), payload)
+  }
+
+  function redirectRoot(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('allow', 'GET, HEAD')
+      sendJson(res, 405, { ok: false, error: 'method-not-allowed' })
+      return
+    }
+    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
+    res.statusCode = 302
+    securityHeaders(res)
+    res.setHeader('location', `${PREFIX}/${parsed.search}`)
+    res.end()
+  }
+
+  function indexRoute(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    if (!serveStatic(req, res, 'index.html')) {
+      sendJson(res, 404, { ok: false, error: 'not-found' })
+    }
+  }
+
+  async function prefixRoute(req, res) {
+    if (!admitOwner(ctx, req, res)) return
+    const parsed = new URL(req.url || PREFIX, 'http://pixel-world.local')
+    const path = parsed.pathname
+
+    if (path === `${PREFIX}/events`) {
+      handleSSE(req, res)
+      return
+    }
+    if (path === `${PREFIX}/steer`) {
+      await handlePostBody(req, res, (body) => adapter.steerSession(body.sid, body.text, body.mode))
+      return
+    }
+    if (path === `${PREFIX}/cancel`) {
+      await handlePostBody(req, res, (body) => adapter.cancelSession(body.sid))
+      return
+    }
+    if (path === `${PREFIX}/resolve`) {
+      await handlePostBody(req, res, (body) => adapter.resolveInteraction(body.sid, body))
+      return
+    }
+    if (path === `${PREFIX}/theme-gen`) {
+      const controller = new AbortController()
+      const abort = () => controller.abort()
+      req.on?.('aborted', abort)
+      res.on?.('close', abort)
+      try {
+        await handlePostBody(req, res, (body) => generateThemePack(body.idea, controller.signal))
+      } finally {
+        req.removeListener?.('aborted', abort)
+        res.removeListener?.('close', abort)
+      }
+      return
+    }
+
+    const rel = path.startsWith(`${PREFIX}/`) ? path.slice(`${PREFIX}/`.length) : ''
+    if (rel && serveStatic(req, res, rel)) return
+    sendEmpty(res, 404)
+  }
+
+  function dispose() {
+    adapter.dispose()
+    fileCache.clear()
+    for (const res of [...activeSseResponses]) {
+      try { res.end() } catch {}
+    }
+    activeSseResponses.clear()
+  }
+
+  return {
+    adapter,
+    redirectRoot,
+    indexRoute,
+    prefixRoute,
+    dispose,
+  }
+}
+
+export function apply(ctx, config = Config({})) {
+  const handlers = createHandlers(ctx, config)
+
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['sessions'], () => handlers.adapter.hydrateFromHost())
+    ctx.inject(['agents'], () => handlers.adapter.hydrateFromHost())
+  }
+
+  ctx.effect(() => () => handlers.dispose(), 'dsh-pixel-world: runtime cleanup')
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: PREFIX, handler: handlers.redirectRoot }),
+    'dsh-pixel-world: /pixel-world redirect',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: `${PREFIX}/`, handler: handlers.indexRoute }),
+    'dsh-pixel-world: /pixel-world/ index',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler: handlers.prefixRoute }),
+    'dsh-pixel-world: /pixel-world prefix',
+  )
+}

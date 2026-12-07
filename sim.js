@@ -237,7 +237,7 @@ window.PixelSim = (() => {
       case 'agent/pre-step': case 'request/header': case 'compaction/start': case 'compaction/end': return 2;
       case 'agent/request': case 'llm/stream': case 'llm/retry': return 3;
       case 'assistant/message': return d.toolCalls > 0 ? 3 : 5;
-      case 'tool/call': case 'tool/result': case 'subagent/start': case 'subagent/end':
+      case 'tool/call': case 'tool/result': case 'todo/write': case 'subagent/start': case 'subagent/end':
       case 'approval/wait': case 'question/wait': return 4;
       case 'turn/end': case 'session/flush': return 6;
       case 'agent/status': return d.status === 'idle' ? 7 : null;
@@ -245,10 +245,57 @@ window.PixelSim = (() => {
     }
   }
 
+  let dshLive = false;
+
   function ingest(ev) {
-    const s = getSession(ev.sid, ev.parent), d = ev.data || {}, k = ev.kind;
+    if (!ev || !ev.kind) return;
+    const d = ev.data || {}, k = ev.kind;
+    if (k === 'dsh/hello') {
+      dshLive = true; simOn = false;
+      sessions.clear(); waitResolvers.clear(); meets.length = 0; pairCool.clear();
+      onLog(ev, null); notify(ev, null); onChange();
+      return;
+    }
+    if (k === 'session/disposed' || k === 'agent/disposed') {
+      const existing = sessions.get(ev.sid);
+      waitResolvers.delete(ev.sid);
+      if (existing) {
+        sessions.delete(ev.sid);
+        onLog(ev, existing); notify(ev, existing); onChange();
+      }
+      return;
+    }
+
+    const s = getSession(ev.sid, ev.parent);
+    if (k === 'session/snapshot') {
+      if (d.task) s.task = d.task;
+      if (d.status) s.status = d.status;
+      if (d.turn !== undefined) s.turn = d.turn;
+      if (d.step !== undefined) s.step = d.step;
+      if (Number.isFinite(d.tokens)) s.tokens = d.tokens;
+      if (Number.isFinite(d.ctxPct)) s.ctxPct = d.ctxPct;
+      if (d.tool !== undefined) s.tool = d.tool;
+      if (d.toolTarget !== undefined) s.toolTarget = d.toolTarget;
+      if (d.toolsUsed && typeof d.toolsUsed === 'object') s.toolsUsed = Object.assign({}, d.toolsUsed);
+      s.waitingFor = d.waitingFor || null;
+      s.questionOpts = d.questionOpts || null;
+      s.stalled = !!d.stalled;
+      s.stallSec = d.stallSec || 0;
+      if (d.activity) s.activity = d.activity;
+      const stIdx = Number.isInteger(d.stage) ? Math.max(0, Math.min(7, d.stage)) : (s.parent ? 4 : s.status === 'idle' ? 7 : 1);
+      s.logical = stIdx; s.stage = stIdx; s.wp = [];
+      s.x = targetXFor(s, stIdx); s.y = STAGES[stIdx].ay;
+      notify(ev, s); onChange();
+      return;
+    }
+
     if (k !== 'agent/stalled' && k !== 'ui/jump-session') { s.stalled = false; s.stallSec = 0; }
-    if (k === 'agent/inbox/spliced') {
+    if (k === 'session/created') {
+      if (d.task) s.task = d.task;
+      if (d.summary) s.activity = d.summary;
+    } else if (k === 'session/title') {
+      if (d.title) s.task = d.title;
+    } else if (k === 'agent/inbox/spliced') {
       if (d.task || d.summary) s.task = d.task || d.summary;
       s.status = 'running'; s.tool = ''; s.waitingFor = null; s.questionOpts = null; s.loopSteps = 0;
       s.activity = `💬 ${s.task}`;
@@ -265,10 +312,19 @@ window.PixelSim = (() => {
       stats.compactions++;
       s.activity = pick(tq().compact); sfx.play('compact');
       pushHist(s, d.summary || '上下文超限，启动压缩', 2);
+    } else if (k === 'compaction/summary') {
+      if (Number.isFinite(d.savedTokens) && d.savedTokens > 0) {
+        stats.savedTokens += d.savedTokens;
+        s._compactSummed = true;
+      }
+      pushHist(s, d.summary || '压缩摘要完成', 2);
     } else if (k === 'compaction/end') {
       STAGES[2].flag.compact = Math.max(0, (STAGES[2].flag.compact || 0) - 1);
-      const saved = Math.max(12000, Math.round((s.ctxPct - 22) * 800));
-      stats.savedTokens += saved;
+      if (!s._compactSummed) {
+        const saved = Math.max(12000, Math.round((s.ctxPct - 22) * 800));
+        stats.savedTokens += saved;
+      }
+      s._compactSummed = false;
       s.ctxPct = 22; s.activity = '✨ 浓缩完成！';
     } else if (k === 'agent/request') {
       s.step = d.step ?? s.step; s.tool = '';
@@ -284,6 +340,8 @@ window.PixelSim = (() => {
       s.activity = pick(tq().retry); sfx.play('alert');
       pushHist(s, d.summary || '限流 429，紧急抢修', 3);
     } else if (k === 'assistant/message') {
+      if (Number.isFinite(d.tokens) && d.tokens > 0) { s.tokens += d.tokens; stats.tokens += d.tokens; }
+      if (Number.isFinite(d.ctxPct)) s.ctxPct = d.ctxPct;
       s.activity = d.toolCalls > 0 ? `💡 调 ${d.toolCalls} 个工具` : '🖨 排版最终回复';
     } else if (k === 'approval/wait') {
       s.waitingFor = 'approval'; s.questionOpts = null; stats.approvals++;
@@ -292,7 +350,7 @@ window.PixelSim = (() => {
       pushHist(s, `✋ 等待人类批准：${d.target || ''}`, 4);
     } else if (k === 'approval/resolved') {
       s.waitingFor = null; s.hop = 0.6;
-      flashQuip(s, '🫡 收到批示，开干！', 1.6); sfx.play('poke');
+      flashQuip(s, d.outcome === 'rejected' ? '✋ 已拒绝' : '🫡 收到批示，开干！', 1.6); sfx.play('poke');
     } else if (k === 'question/wait') {
       s.waitingFor = 'question'; s.questionOpts = d.options || ['继续', '跳过']; stats.questions++;
       s.activity = `❓ ${d.question || '等你回答'}`;
@@ -318,6 +376,10 @@ window.PixelSim = (() => {
       pushHist(s, `${meta.icon} ${s.tool}: ${d.target || ''}`.trim(), 4);
     } else if (k === 'tool/result') {
       s.activity = `✓ ${d.target || d.name || '工具'} 完成`;
+    } else if (k === 'todo/write') {
+      s.tool = 'todo.write';
+      s.activity = `📋 ${d.summary || '更新待办'}`;
+      pushHist(s, s.activity, 4);
     } else if (k === 'subagent/start') {
       stats.subagents++; s.tool = 'subagent'; s.activity = '🤖 派子代理出动';
       sfx.play('portal');
@@ -633,6 +695,15 @@ window.PixelSim = (() => {
   }
   function closeSSE() { if (es) { es.close(); es = null; } }
 
+  function postControl(path, payload) {
+    if (!dshLive || typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-dsh-pixel-world': '1' },
+      body: JSON.stringify(payload),
+    }).then(r => r.json().catch(() => null)).catch(() => null);
+  }
+
   // 互动 & 介入 API
   function petCat() {
     const m = tm();
@@ -641,16 +712,62 @@ window.PixelSim = (() => {
     sfx.play(m.sound || 'meow');
     return `<b>${m.name}（常驻吉祥物，不占会话数）</b>${cat.msg} · 已互动 ${stats.catPets} 次`;
   }
-  function steerSession(sid, text) {
+  function steerSession(sid, text, mode) {
     const s = sessions.get(sid); if (!s || !text) return;
+    const effectiveMode = mode || (s.status === 'idle' ? 'followup' : 'steer');
     s.hop = 0.5; s.loopSteps = 0; sfx.play('poke');
-    flashQuip(s, `📢 收到纠偏：${text.slice(0, 14)}`, 2.6);
-    pushHist(s, `📢 插话纠偏(steer)：${text}`, s.stage);
-    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/steer-session', sid, text }, '*'); } catch (_) {}
-    onLog({ kind: 'agent/steer', sid, data: { summary: text }, t: Date.now() }, s);
+    flashQuip(s, `📢 ${effectiveMode === 'followup' ? '续问' : '收到纠偏'}：${text.slice(0, 14)}`, 2.6);
+    pushHist(s, `📢 ${effectiveMode === 'followup' ? '追加任务(followup)' : '插话纠偏(steer)'}：${text}`, s.stage);
+    if (dshLive) {
+      postControl('/pixel-world/steer', { sid, text, mode: effectiveMode }).then(res => {
+        if (res && res.ok === false) {
+          s.alert = 1.5;
+          onLog({ kind: 'steer/error', sid, data: { summary: res.error || '发送失败' }, t: Date.now() }, s, true);
+        }
+      });
+    }
+    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/steer-session', sid, text, mode: effectiveMode, viaHttp: dshLive }, '*'); } catch (_) {}
+    onLog({ kind: 'agent/' + effectiveMode, sid, data: { summary: text }, t: Date.now() }, s);
     onChange();
   }
+  function cancelSession(sid) {
+    const s = sessions.get(sid); if (!s) return false;
+    s.alert = 1.5; s.hop = 0.5; sfx.play('alert');
+    if (dshLive) {
+      postControl('/pixel-world/cancel', { sid }).then(res => {
+        if (res && res.ok === false) {
+          onLog({ kind: 'cancel/error', sid, data: { summary: res.error || '中断失败' }, t: Date.now() }, s, true);
+        }
+      });
+      pushHist(s, '🛑 请求中断本轮 (agent.cancel)', s.stage);
+      onLog({ kind: 'agent/cancel', sid, data: { summary: '请求中断本轮' }, t: Date.now() }, s);
+      onChange();
+      return true;
+    }
+    return !!trigger('abort', sid);
+  }
   function resolveWait(sid, arg) {
+    if (dshLive) {
+      const s = sessions.get(sid);
+      if (!s) return false;
+      const kind = s.waitingFor || (s.stalled ? 'stall' : null);
+      if (!kind) return false;
+      const decision = arg === 'abort' ? 'reject' : 'approve';
+      const choice = (typeof arg === 'string' && arg !== 'abort' && arg !== 'retry') ? arg : undefined;
+      postControl('/pixel-world/resolve', { sid, kind, decision, choice });
+      if (kind === 'approval') {
+        s.waitingFor = null; s.hop = 0.6;
+        if (decision === 'reject') s.alert = 1.5;
+        flashQuip(s, decision === 'reject' ? '✋ 已拒绝' : '🫡 收到批示，开干！', 1.6);
+      } else if (kind === 'question') {
+        s.waitingFor = null; s.questionOpts = null; s.hop = 0.6;
+        flashQuip(s, `👌 按「${choice || '好的'}」办！`, 1.8);
+      } else if (kind === 'stall') {
+        s.stalled = false; s.stallSec = 0;
+      }
+      onChange();
+      return true;
+    }
     const fn = waitResolvers.get(sid);
     if (fn) { fn(arg); return true; }
     const s = sessions.get(sid);
@@ -663,7 +780,7 @@ window.PixelSim = (() => {
   function jumpToSession(sid) {
     const s = sessions.get(sid); if (!s) return;
     s.hop = 0.5; sfx.play('poke');
-    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/focus-session', sid }, '*'); } catch (_) {}
+    try { window.parent !== window && window.parent.postMessage({ type: 'pixel-world/focus-session', sid, parent: s.parent || null }, '*'); } catch (_) {}
     onLog({ kind: 'ui/jump-session', sid, data: { summary: `跳转到会话 ${s.label} (${sid})` }, t: Date.now() }, s);
   }
   function pokeSprite(sid) {
@@ -673,6 +790,17 @@ window.PixelSim = (() => {
     if (s.stalled) { resolveWait(sid, 'retry'); return; }
     s.hop = 0.6; sfx.play('poke');
     flashQuip(s, pick(tq().poke), 2.0);
+  }
+  function trigger(type, sid) {
+    const target = sid && sessions.has(sid) ? sid : [...sessions.values()].find(s => !s.parent && s.status === 'running')?.id;
+    if (!target) return null;
+    flags[type]?.add(target);
+    const s = sessions.get(target);
+    if (type === 'abort') {
+      if (s) s.alert = 1.5;
+      if (waitResolvers.has(target)) waitResolvers.get(target)('abort');
+    }
+    return target;
   }
 
   return {
@@ -684,21 +812,13 @@ window.PixelSim = (() => {
     getSpeed: () => speed,
     setPaused(v) { paused = v; },
     isPaused: () => paused,
-    setSimMode(on) { simOn = on; if (on) closeSSE(); sessions.clear(); waitResolvers.clear(); meets.length = 0; pairCool.clear(); retryTimes.length = 0; seq = 0; topNum = 0; resetStats(); onChange(); },
-    startDemo() { simOn = true; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 1800); setTimeout(() => simOn && spawnSimSession(4), 4200); },
+    isLive: () => dshLive,
+    setLiveMode(on) { dshLive = !!on; },
+    setSimMode(on) { simOn = on; if (on) { dshLive = false; closeSSE(); } sessions.clear(); waitResolvers.clear(); meets.length = 0; pairCool.clear(); retryTimes.length = 0; seq = 0; topNum = 0; resetStats(); onChange(); },
+    startDemo() { simOn = true; dshLive = false; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 1800); setTimeout(() => simOn && spawnSimSession(4), 4200); },
     addSession: () => simOn && spawnSimSession(),
-    trigger(type, sid) {
-      const target = sid && sessions.has(sid) ? sid : [...sessions.values()].find(s => !s.parent && s.status === 'running')?.id;
-      if (!target) return null;
-      flags[type]?.add(target);
-      const s = sessions.get(target);
-      if (type === 'abort') {
-        if (s) s.alert = 1.5;
-        if (waitResolvers.has(target)) waitResolvers.get(target)('abort');
-      }
-      return target;
-    },
-    petCat, steerSession, resolveWait, jumpToSession, pokeSprite,
+    trigger,
+    petCat, steerSession, cancelSession, resolveWait, jumpToSession, pokeSprite,
     connectSSE, ingest, tick,
   };
 })();
