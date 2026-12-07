@@ -275,6 +275,8 @@
   body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,button[hidden]{display:none !important}
   #liveBadge{display:inline-flex;align-items:center;gap:4px}
   #liveBadge[hidden]{display:none !important}
+  #btnDelTheme{padding:5px 7px}
+  #btnDelTheme:hover:not(:disabled),#btnDelTheme.armed{background:var(--bad);color:#fff;font-weight:700}
 </style>
 </head>
 <body data-theme="workshop">
@@ -282,7 +284,7 @@
   <h1>像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
-    <button id="btnDelTheme" class="btn-bad" title="删除当前保存/安装的自定义主题" hidden>🗑</button>
+    <button id="btnDelTheme" title="移除当前世界主题">🗑</button>
     <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
     <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
@@ -393,16 +395,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.3.1"></script>
-<script src="themes.js?v=0.3.1"></script>
-<script src="theme-train.js?v=0.3.1"></script>
-<script src="theme-xianxia.js?v=0.3.1"></script>
-<script src="themekit.js?v=0.3.1"></script>
-<script src="packs-shows-a.js?v=0.3.1"></script>
-<script src="packs-shows-b.js?v=0.3.1"></script>
-<script src="sim.js?v=0.3.1"></script>
-<script src="fun.js?v=0.3.1"></script>
-<script src="studio.js?v=0.3.1"></script>
-<script src="app.js?v=0.3.1"></script>
+<script src="art.js?v=0.3.2"></script>
+<script src="themes.js?v=0.3.2"></script>
+<script src="theme-train.js?v=0.3.2"></script>
+<script src="theme-xianxia.js?v=0.3.2"></script>
+<script src="themekit.js?v=0.3.2"></script>
+<script src="packs-shows-a.js?v=0.3.2"></script>
+<script src="packs-shows-b.js?v=0.3.2"></script>
+<script src="sim.js?v=0.3.2"></script>
+<script src="fun.js?v=0.3.2"></script>
+<script src="studio.js?v=0.3.2"></script>
+<script src="app.js?v=0.3.2"></script>
 </body>
 </html>

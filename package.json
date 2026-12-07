@@ -1,6 +1,6 @@
 {
   "name": "dsh-pixel-world",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "像素世界 (Pixel World) — Live 16-bit pixel-art world visualization & controller for DeepSeek Harness sessions & subagents (1:1 mapping), with 21 ready-to-play worlds (13 built-in + 8 community themes), User-DS AI Theme Studio (zero extra keys, 12-char unique share IDs), external always-on-top window, live steer/cancel/approval controls, load weather, 8-bit BGM & GIF replay.",
   "license": "MIT",
   "author": "dsh-pixel-world contributors",

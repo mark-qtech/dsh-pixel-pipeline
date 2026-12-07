@@ -798,7 +798,9 @@ window.PixelThemeKit = (() => {
   // ==================================================================
   const UI_KEYS = ['bg', 'hdr', 'panel', 'panel2', 'sub', 'ink', 'mute', 'line', 'hi', 'ok', 'bad', 'cool'];
   const builtinPacks = {}, userPacks = {};
+  const hiddenBuiltins = new Set();
   const LS = 'dsh_pixel_world_user_packs';
+  const LS_HIDDEN = 'dsh_pixel_world_hidden_themes';
   function register(raw, opts = {}) {
     const r = normalize(raw, opts);
     if (!r.ok) return r;
@@ -808,7 +810,47 @@ window.PixelThemeKit = (() => {
     return { ok: true, errors: r.errors, pack: r.pack, id: r.pack.id };
   }
   function persist() { try { localStorage.setItem(LS, JSON.stringify(userPacks)); } catch (_) {} }
+  function persistHidden() {
+    try {
+      const list = [...hiddenBuiltins];
+      if (list.length) localStorage.setItem(LS_HIDDEN, JSON.stringify(list));
+      else localStorage.removeItem(LS_HIDDEN);
+    } catch (_) {}
+  }
+  function loadHidden() {
+    hiddenBuiltins.clear();
+    try {
+      const arr = JSON.parse(localStorage.getItem(LS_HIDDEN) || '[]');
+      if (Array.isArray(arr)) {
+        arr.forEach(id => {
+          if (typeof id === 'string' && id && !id.startsWith('u_') && id !== '__preview') hiddenBuiltins.add(id);
+        });
+      }
+    } catch (_) {}
+  }
+  function isHiddenBuiltin(id) { return Boolean(id && hiddenBuiltins.has(id)); }
+  function getHiddenBuiltins() {
+    return Object.values(Art.THEMES).filter(th => th && th.id && !th.id.startsWith('u_') && th.id !== '__preview' && hiddenBuiltins.has(th.id));
+  }
+  function hideBuiltin(id) {
+    if (!id || id.startsWith('u_') || id === '__preview' || !Art.THEMES[id]) return false;
+    hiddenBuiltins.add(id);
+    persistHidden();
+    return true;
+  }
+  function restoreBuiltin(id) {
+    if (!id || !hiddenBuiltins.has(id)) return false;
+    hiddenBuiltins.delete(id);
+    persistHidden();
+    return true;
+  }
+  function restoreAllBuiltins() {
+    if (!hiddenBuiltins.size) return;
+    hiddenBuiltins.clear();
+    persistHidden();
+  }
   function loadUser() {
+    loadHidden();
     let legacy = {}, cur = {};
     let hasLegacy = false;
     try {
@@ -1109,6 +1151,7 @@ ${PROP_DOCS}
     rooms: [{ wall: { style: 'wood' }, floor: { style: 'planks' }, useDefaults: true, props: [{ type: 'sign', x: 40, y: 24, w: 70, h: 14, text: '欢迎光临', fg: '#ff77a8' }] }],
   };
 
-  return { FORMAT, genId, isShortId, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser, applyUI, promptFor,
+  return { FORMAT, genId, isShortId, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser,
+    isHiddenBuiltin, getHiddenBuiltins, hideBuiltin, restoreBuiltin, restoreAllBuiltins, applyUI, promptFor,
     userPacks, builtinPacks, PROP_TYPES, WALL_STYLES: Object.keys(WALLS), FLOOR_STYLES: Object.keys(FLOORS), BGM_PRESETS, example };
 })();

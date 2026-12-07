@@ -72,19 +72,25 @@
 
 ## 作为 DSH 插件安装使用
 
-```sh
-dsh plugin add github:mark-qtech/dsh-pixel-world
-# 若已发布 npm，也可直接运行：
-dsh plugin add dsh-pixel-world
-```
-
-或从本地源码目录安装：
+DSH 的 `dsh plugin` 命令需要显式指定 `--profile`（放在 `add` / `remove` 之前）：
 
 ```sh
-dsh plugin add ./dsh-pixel-world
+# DSH Desktop 桌面端（先退出桌面端再执行，装完重新打开）：
+dsh plugin --profile desktop add github:mark-qtech/dsh-pixel-world
+
+# DSH Web 端（dsh web）：
+dsh plugin --profile web add github:mark-qtech/dsh-pixel-world
 ```
 
-安装并启动 `dsh desktop` 或 `dsh web` 后，左侧边栏会出现 **「像素世界」** 面板入口（自动隐藏原型演戏条并接入真实 DSH SSE 运行时）。
+也可以直接安装指定 Release 包或本地源码目录：
+
+```sh
+dsh plugin --profile desktop add https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.3.2/dsh-pixel-world-0.3.2.tgz
+# 或本地源码：
+dsh plugin --profile desktop add ./dsh-pixel-world
+```
+
+安装并启动 DSH Desktop 或 `dsh web` 后，左侧边栏会出现 **「像素世界」** 面板入口（自动隐藏原型演戏条并接入真实 DSH SSE 运行时）。
 
 - **安全与隐私**：所有 HTTP 与 SSE 路由均强制执行 `ctx.connection.admit(req)` owner 鉴权、`sec-fetch-site: same-origin` 检查与自定义头 CSRF 防护；SSE 摘要自动脱敏密钥与令牌，不广播文件全文或完整提示词；零外网 CDN 依赖，插件内默认离线运行。
 

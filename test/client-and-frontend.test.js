@@ -586,4 +586,16 @@ test('PixelThemeKit.loadUser migrates legacy packs and removeUser prevents resur
   sb2.PixelThemeKit.loadUser()
   assert.equal(sb2.PixelThemeKit.userPacks.u_cat_cafe, undefined)
   assert.equal(sb2.PixelArt.THEMES.u_cat_cafe, undefined)
+
+  // Hiding & restoring built-in themes persists across reloads
+  assert.equal(sb2.PixelThemeKit.hideBuiltin('workshop'), true)
+  assert.equal(sb2.PixelThemeKit.isHiddenBuiltin('workshop'), true)
+  assert.equal(sb2.PixelThemeKit.getHiddenBuiltins().length, 1)
+
+  const sb3 = makeSandbox()
+  sb3.PixelThemeKit.loadUser()
+  assert.equal(sb3.PixelThemeKit.isHiddenBuiltin('workshop'), true)
+  assert.equal(sb3.PixelThemeKit.restoreBuiltin('workshop'), true)
+  assert.equal(sb3.PixelThemeKit.isHiddenBuiltin('workshop'), false)
+  assert.equal(ls.has('dsh_pixel_world_hidden_themes'), false)
 })

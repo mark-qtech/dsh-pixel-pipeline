@@ -217,9 +217,21 @@ window.PixelStudio = (() => {
     syncFootButtons();
   }
 
+  function fallbackThemeId(excludeId) {
+    const list = Object.values(Art.THEMES).filter(th => {
+      if (!th || !th.id || th.id === 'u___preview' || th.id === '__preview' || th.id === excludeId) return false;
+      if (!th.id.startsWith('u_') && Kit?.isHiddenBuiltin?.(th.id)) return false;
+      return true;
+    });
+    const pref = list.find(t => t.id === 'workshop') || list[0];
+    if (pref) return pref.id;
+    if (Kit?.restoreBuiltin) Kit.restoreBuiltin('workshop');
+    return 'workshop';
+  }
+
   function onThemeDeleted(uid) {
     if (!uid) return;
-    if (prevId === uid) prevId = 'workshop';
+    if (prevId === uid) prevId = fallbackThemeId(uid);
     if (cur && ('u_' + cur.id.replace(/^u_/, '')) === uid) saved = false;
     resetStudioDelArm();
     if (opened) { syncFootButtons(); renderBody(); }
@@ -235,15 +247,16 @@ window.PixelStudio = (() => {
     const wasActive = Art.getTheme()?.id === uid;
     resetStudioDelArm();
     Kit.removeUser(uid);
-    if (prevId === uid) prevId = 'workshop';
+    const nextId = fallbackThemeId(uid);
+    if (prevId === uid) prevId = nextId;
     if (cur && ('u_' + cur.id.replace(/^u_/, '')) === uid) saved = false;
     try {
       if (localStorage.getItem('dsh_pixel_world_theme') === uid) {
-        localStorage.setItem('dsh_pixel_world_theme', 'workshop');
+        localStorage.setItem('dsh_pixel_world_theme', nextId);
       }
     } catch (_) {}
     onRefresh();
-    if (wasActive) onApply('workshop');
+    if (wasActive) onApply(nextId);
     syncFootButtons();
     if (opened) renderBody();
     setStatus(`🗑 已${verb}「${label}」`);
@@ -285,7 +298,7 @@ window.PixelStudio = (() => {
       if (tab === 'gallery' && !galleryState.themes.length && !galleryState.loading) void fetchGallery('local');
       return;
     }
-    prevId = baseId || Art.getTheme()?.id || 'workshop';
+    prevId = baseId || Art.getTheme()?.id || fallbackThemeId();
     saved = false;
     tab = initTab === 'gallery' ? 'gallery' : 'ai';
     if (!keepCur && (!cur || !opened)) { loadBasePack(prevId); undoStack = []; }
@@ -304,8 +317,8 @@ window.PixelStudio = (() => {
     resetStudioDelArm();
     opened = false;
     syncDockVisuals();
-    if (!saved && prevId && Art.THEMES[prevId]) onApply(prevId);
-    else if (!saved && (!prevId || !Art.THEMES[prevId])) onApply('workshop');
+    const validPrev = prevId && Art.THEMES[prevId] && !(Kit?.isHiddenBuiltin?.(prevId));
+    if (!saved) onApply(validPrev ? prevId : fallbackThemeId());
   }
 
   function cancelActiveWork() {
@@ -790,6 +803,7 @@ window.PixelStudio = (() => {
       const live = isLiveHost();
       const busy = isBusy();
       const own = Object.values(Kit.userPacks);
+      const hiddenBuiltins = Kit.getHiddenBuiltins ? Kit.getHiddenBuiltins() : [];
       const mascotHint = cur.mascot?.name ? `当前吉祥物：${cur.mascot.name}` : '左侧实时预览';
 
       el.innerHTML = `
@@ -868,6 +882,12 @@ window.PixelStudio = (() => {
             const armed = armedDelUid === `list:${p.id}`;
             return `<span><button type="button" data-ed="${esc(p.id)}" style="padding:2px 5px">${esc(p.label)}</button><button type="button" class="btn-bad" data-del="${esc(p.id)}" title="${armed ? '再点一次确认删除' : '删除该自定义主题'}" style="padding:2px 5px">${armed ? '确认?' : '🗑'}</button></span>`;
           }).join('')}</div>
+        </div>` : ''}
+
+        ${hiddenBuiltins.length ? `<div class="st-saved">
+          <div class="st-saved-head"><span>已移除的内置主题（${hiddenBuiltins.length}）</span><button type="button" id="stRestoreAll" class="st-chip">↩ 全部恢复</button></div>
+          <div class="st-list">${hiddenBuiltins.map(th =>
+            `<span><span style="padding:2px 4px">${esc(th.label)}</span><button type="button" class="btn-ok" data-restore="${esc(th.id)}" style="padding:2px 5px">↩ 恢复</button></span>`).join('')}</div>
         </div>` : ''}`;
 
       const labelEl = el.querySelector('#fLabel');
@@ -976,6 +996,20 @@ window.PixelStudio = (() => {
         }
         deleteUserTheme(uid, { verb: '删除' });
       });
+      el.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => {
+        const id = b.dataset.restore;
+        if (Kit.restoreBuiltin) Kit.restoreBuiltin(id);
+        onRefresh();
+        renderBody();
+        setStatus(`↩ 已恢复内置主题「${Art.THEMES[id]?.label || id}」`);
+      });
+      const restoreAllBtn = el.querySelector('#stRestoreAll');
+      if (restoreAllBtn) restoreAllBtn.onclick = () => {
+        if (Kit.restoreAllBuiltins) Kit.restoreAllBuiltins();
+        onRefresh();
+        renderBody();
+        setStatus('↩ 已恢复全部内置主题');
+      };
     } else if (tab === 'gallery') {
       const live = isLiveHost();
       const allTags = [...new Set(galleryState.themes.flatMap(t => Array.isArray(t.tags) ? t.tags : []))];

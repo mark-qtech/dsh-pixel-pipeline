@@ -47,31 +47,56 @@
   const Kit = window.PixelThemeKit, Studio = window.PixelStudio;
   let armedDelId = '', armedDelTimer = 0;
 
-  function canDeleteTheme(th) {
-    if (!th || !th.id || !th.id.startsWith('u_') || th.id === 'u___preview') return false;
-    return Boolean(Kit && (Kit.userPacks?.[th.id] || Art.THEMES[th.id]));
+  function visibleThemes() {
+    return Object.values(Art.THEMES).filter(th => {
+      if (!th || !th.id || th.id === 'u___preview' || th.id === '__preview') return false;
+      if (!th.id.startsWith('u_') && Kit?.isHiddenBuiltin?.(th.id)) return false;
+      return true;
+    });
+  }
+  function firstVisibleThemeId(excludeId) {
+    const list = visibleThemes().filter(t => t.id !== excludeId);
+    const pref = list.find(t => t.id === 'workshop') || list[0];
+    if (pref) return pref.id;
+    if (Kit?.restoreBuiltin) Kit.restoreBuiltin('workshop');
+    return 'workshop';
+  }
+  function isPreviewTheme(th) {
+    return !th || !th.id || th.id === 'u___preview' || th.id === '__preview';
   }
   function resetDelArm() {
     clearTimeout(armedDelTimer);
     armedDelTimer = 0;
     armedDelId = '';
     if (btnDelTheme) {
+      btnDelTheme.classList.remove('armed');
       btnDelTheme.textContent = '🗑';
-      btnDelTheme.title = '删除当前保存/安装的自定义主题';
     }
   }
   function syncDelBtn() {
     if (!btnDelTheme) return;
     const th = Art.getTheme();
-    const ok = canDeleteTheme(th);
-    btnDelTheme.hidden = !ok;
-    if (!ok || armedDelId !== th.id) resetDelArm();
+    if (isPreviewTheme(th)) {
+      btnDelTheme.hidden = true;
+      btnDelTheme.disabled = false;
+      resetDelArm();
+      return;
+    }
+    const isCustom = th.id.startsWith('u_');
+    const lastBuiltin = !isCustom && visibleThemes().length <= 1;
+    btnDelTheme.hidden = false;
+    btnDelTheme.disabled = lastBuiltin;
+    if (armedDelId !== th.id || lastBuiltin) resetDelArm();
+    if (lastBuiltin) {
+      btnDelTheme.title = '至少保留 1 个世界主题（可在主题工坊恢复已移除的内置主题）';
+    } else if (armedDelId !== th.id) {
+      btnDelTheme.title = isCustom ? '删除当前保存/安装的自定义主题' : '从列表移除当前内置主题（可在主题工坊一键恢复）';
+    }
   }
   function refreshThemeList() {
     const cur = Art.getTheme()?.id;
     const jsBuiltins = [], showPacks = [], userOwn = [];
-    Object.values(Art.THEMES).forEach(th => {
-      if (th.id === 'u___preview' || th.id === '__preview') return;
+    visibleThemes().forEach(th => {
       if (th.id.startsWith('u_')) userOwn.push(th);
       else if (th.isPack) showPacks.push(th);
       else jsBuiltins.push(th);
@@ -99,23 +124,47 @@
   if (btnDelTheme) {
     btnDelTheme.onclick = () => {
       const th = Art.getTheme();
-      if (!canDeleteTheme(th)) return;
+      if (isPreviewTheme(th)) return;
+      const isCustom = th.id.startsWith('u_');
+      if (!isCustom && visibleThemes().length <= 1) return;
       if (armedDelId !== th.id) {
         clearTimeout(armedDelTimer);
         armedDelId = th.id;
-        btnDelTheme.textContent = '确认删除?';
-        btnDelTheme.title = '再点一次将永久删除该自定义主题';
-        hintEl.innerHTML = `<b>🗑 再点一次「确认删除?」</b>将从本地删除自定义主题「${esc(th.label)}」（4 秒内有效）`;
-        armedDelTimer = setTimeout(resetDelArm, 4000);
+        btnDelTheme.classList.add('armed');
+        btnDelTheme.textContent = isCustom ? '确认删除?' : '确认移除?';
+        btnDelTheme.title = isCustom ? '再点一次将永久删除该自定义主题' : '再点一次将该内置主题移出下拉列表（可随时恢复）';
+        hintEl.innerHTML = isCustom
+          ? `<b>🗑 再点一次「确认删除?」</b>将从本地永久删除自定义主题「${esc(th.label)}」（4 秒内有效）`
+          : `<b>🗑 再点一次「确认移除?」</b>将把内置主题「${esc(th.label)}」移出列表（随时可在「🎨 主题工坊」底部恢复）`;
+        armedDelTimer = setTimeout(() => { resetDelArm(); syncDelBtn(); }, 4000);
         return;
       }
       const deletedId = th.id, deletedLabel = th.label;
       resetDelArm();
-      if (Kit) Kit.removeUser(deletedId);
-      refreshThemeList();
-      applyTheme('workshop');
-      if (Studio && typeof Studio.onThemeDeleted === 'function') Studio.onThemeDeleted(deletedId);
-      hintEl.innerHTML = `<b>🗑 已删除主题</b>「${esc(deletedLabel)}」已从本地移除，已切回「🌙 深夜工坊」。`;
+      if (isCustom) {
+        if (Kit) Kit.removeUser(deletedId);
+        const nextId = firstVisibleThemeId(deletedId);
+        refreshThemeList();
+        applyTheme(nextId);
+        if (Studio && typeof Studio.onThemeDeleted === 'function') Studio.onThemeDeleted(deletedId);
+        hintEl.innerHTML = `<b>🗑 已删除自定义主题</b>「${esc(deletedLabel)}」已从本地移除。`;
+      } else {
+        if (Kit && typeof Kit.hideBuiltin === 'function') Kit.hideBuiltin(deletedId);
+        const nextId = firstVisibleThemeId(deletedId);
+        refreshThemeList();
+        applyTheme(nextId);
+        if (Studio && typeof Studio.refresh === 'function') Studio.refresh();
+        hintEl.innerHTML = `<b>🗑 已从列表移除「${esc(deletedLabel)}」</b><button type="button" id="undoHideTheme" style="padding:1px 6px;margin-left:6px">↩ 撤销</button> <span class="mute">（也可随时在「🎨 主题工坊」底部恢复）</span>`;
+        const undoBtn = document.getElementById('undoHideTheme');
+        if (undoBtn) {
+          undoBtn.onclick = () => {
+            if (Kit && typeof Kit.restoreBuiltin === 'function') Kit.restoreBuiltin(deletedId);
+            refreshThemeList();
+            applyTheme(deletedId);
+            if (Studio && typeof Studio.refresh === 'function') Studio.refresh();
+          };
+        }
+      }
     };
   }
 
@@ -732,7 +781,8 @@
   const queryRemix = urlParams.get('remix');
   let initTheme = queryTheme;
   if (!initTheme) { try { initTheme = localStorage.getItem('dsh_pixel_world_theme') || localStorage.getItem('dsh_pixel_theme'); } catch (_) {} }
-  applyTheme(Art.THEMES[initTheme] ? initTheme : 'workshop');
+  const canUseInit = Boolean(initTheme && Art.THEMES[initTheme] && !(Kit?.isHiddenBuiltin?.(initTheme)));
+  applyTheme(canUseInit ? initTheme : firstVisibleThemeId());
   if (Studio && queryRemix && /^[a-z0-9_-]{1,64}$/i.test(queryRemix)) {
     Studio.loadCommunityPack(queryRemix, { remix: true }).catch(() => {});
   } else if (Studio && queryTheme && !Art.THEMES[queryTheme] && /^[a-z0-9_-]{1,64}$/i.test(queryTheme)) {
