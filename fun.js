@@ -260,45 +260,69 @@ window.PixelFun = (() => {
     g.fillStyle = '#ffcc4d'; g.fillText(wm, W - ww + 2, H - 12);
   }
 
+  // 零 GC 开放寻址哈希表 + FNV-1a 脏帧去重：静止/重复画面 O(1) 共享上一帧缓冲，动态画面量化提速 ~5×
+  const HT_BITS = 16, HT_SIZE = 1 << HT_BITS, HT_MASK = HT_SIZE - 1, HT_CAP = (HT_SIZE * 3) >> 2;
+  const htKeys = new Int32Array(HT_SIZE), htVals = new Int32Array(HT_SIZE), rleScratch = new Uint8Array(W * H * 2);
+  let lastFrameSig = 0;
+
+  function frameSignature(u32) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0, n = u32.length; i < n; i += 5) h = Math.imul(h ^ (u32[i] & 0xffffff), 16777619) >>> 0;
+    return h || 1;
+  }
+
   function quantize(data) {
     const u32 = new Uint32Array(data.buffer), n = u32.length;
-    const counts = new Map();
+    htKeys.fill(-1);
+    const usedSlots = [];
+    const mask = u32.length > HT_CAP ? 0xfefefe : 0xffffff;
+    const addCount = (color, cnt) => {
+      let s = ((color * 2654435761) >>> (32 - HT_BITS)) & HT_MASK;
+      while (htKeys[s] !== -1 && htKeys[s] !== color) s = (s + 1) & HT_MASK;
+      if (htKeys[s] === -1) {
+        if (usedSlots.length >= HT_CAP) return;
+        htKeys[s] = color; htVals[s] = cnt; usedSlots.push(s);
+      } else htVals[s] += cnt;
+    };
     let last = -1, run = 0;
     for (let i = 0; i < n; i++) {
-      const v = u32[i] & 0xffffff;
+      const v = u32[i] & mask;
       if (v === last) { run++; continue; }
-      if (last >= 0) counts.set(last, (counts.get(last) || 0) + run);
+      if (last >= 0) addCount(last, run);
       last = v; run = 1;
     }
-    counts.set(last, (counts.get(last) || 0) + run);
-    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    const palN = Math.min(256, sorted.length), pal = new Uint8Array(768), lut = new Map();
+    if (last >= 0) addCount(last, run);
+    usedSlots.sort((a, b) => htVals[b] - htVals[a]);
+    const palN = Math.min(256, usedSlots.length), pal = new Uint8Array(768);
     for (let i = 0; i < palN; i++) {
-      const v = sorted[i][0];
+      const s = usedSlots[i], v = htKeys[s];
       pal[i * 3] = v & 255; pal[i * 3 + 1] = (v >> 8) & 255; pal[i * 3 + 2] = (v >> 16) & 255;
-      lut.set(v, i);
+      htVals[s] = i;
     }
-    for (let j = palN; j < sorted.length; j++) {
-      const v = sorted[j][0], r = v & 255, gg = (v >> 8) & 255, b = (v >> 16) & 255;
+    for (let j = palN; j < usedSlots.length; j++) {
+      const s = usedSlots[j], v = htKeys[s], r = v & 255, gg = (v >> 8) & 255, b = (v >> 16) & 255;
       let best = 0, bd = 1e9;
       for (let i = 0; i < palN; i++) {
         const dr = pal[i * 3] - r, dg = pal[i * 3 + 1] - gg, db = pal[i * 3 + 2] - b, dd = dr * dr * 2 + dg * dg * 4 + db * db * 3;
         if (dd < bd) { bd = dd; best = i; }
       }
-      lut.set(v, best);
+      htVals[s] = best;
     }
-    // 转索引 + RLE（[run, idx] 字节对）
-    const out = new Uint8Array(n * 2);
     let o = 0; last = -1; let li = 0; run = 0;
     for (let i = 0; i < n; i++) {
-      const v = u32[i] & 0xffffff;
-      const idx = v === last ? li : (last = v, li = lut.get(v));
-      if (run && idx === out[o + 1] && run < 255) { run++; continue; }
-      if (run) { out[o] = run; o += 2; }
-      out[o + 1] = idx; run = 1;
+      const v = u32[i] & mask;
+      if (v !== last) {
+        last = v;
+        let s = ((v * 2654435761) >>> (32 - HT_BITS)) & HT_MASK;
+        while (htKeys[s] !== -1 && htKeys[s] !== v) s = (s + 1) & HT_MASK;
+        li = htKeys[s] === v ? htVals[s] : 0;
+      }
+      if (run && li === rleScratch[o + 1] && run < 255) { run++; continue; }
+      if (run) { rleScratch[o] = run; o += 2; }
+      rleScratch[o + 1] = li; run = 1;
     }
-    out[o] = run; o += 2;
-    return { pal, rle: out.slice(0, o) };
+    rleScratch[o] = run; o += 2;
+    return { pal, rle: rleScratch.slice(0, o) };
   }
   function decodeRLE(rle, idx) {
     for (let i = 0, p = 0; i < rle.length; i += 2) { const r = rle[i], v = rle[i + 1]; idx.fill(v, p, p + r); p += r; }
@@ -309,8 +333,12 @@ window.PixelFun = (() => {
     if (!srcCanvas || Sim.isPaused() || document.hidden) return;
     cx2.drawImage(srcCanvas, 0, 0);
     drawCaptureLabels(cx2);
-    const q = quantize(cx2.getImageData(0, 0, W, H).data);
-    rec.frames.push({ ...q, t: Date.now() });
+    const imgData = cx2.getImageData(0, 0, W, H).data;
+    const sig = frameSignature(new Uint32Array(imgData.buffer));
+    const prev = rec.frames.length ? rec.frames[rec.frames.length - 1] : null;
+    const q = (prev && sig === lastFrameSig) ? { pal: prev.pal, rle: prev.rle } : quantize(imgData);
+    lastFrameSig = sig;
+    rec.frames.push({ pal: q.pal, rle: q.rle, t: Date.now() });
     if (rec.frames.length > MAX_FRAMES) { rec.frames.shift(); rec.base++; }
     const recEl = $('recDot'); if (recEl) recEl.title = `录制缓冲：最近 ${(rec.frames.length / REC_FPS).toFixed(0)} 秒`;
   }
@@ -319,8 +347,7 @@ window.PixelFun = (() => {
     if (!s || s.parent) return;
     if (ev.kind === 'turn/start') rec.markers.push({ sid: s.id, label: s.label, task: s.task, turn: s.turn, start: absIdx(), end: null });
     else if (ev.kind === 'agent/status' && ev.data?.status === 'idle') {
-      const m = [...rec.markers].reverse().find(x => x.sid === s.id && x.end === null);
-      if (m) m.end = absIdx();
+      for (let i = rec.markers.length - 1; i >= 0; i--) { if (rec.markers[i].sid === s.id && rec.markers[i].end === null) { rec.markers[i].end = absIdx(); break; } }
     }
     if (rec.markers.length > 40) rec.markers.shift();
   });
@@ -378,7 +405,8 @@ window.PixelFun = (() => {
   }
   function closeReplay() { setPlaying(false); $('replayModal').hidden = true; }
 
-  // ---------------- 零依赖 GIF89a 编码器（LZW + 每帧局部 256 色表） ----------------
+  // ---------------- 零依赖 GIF89a 编码器（扁平 Int32Array LZW 表 + 每帧局部 256 色表） ----------------
+  const lzwTable = new Int32Array(4096 * 256);
   function ByteBuf() {
     let a = new Uint8Array(1 << 20), n = 0;
     const grow = k => { if (n + k > a.length) { const b = new Uint8Array(Math.max(a.length * 2, n + k)); b.set(a); a = b; } };
@@ -397,15 +425,15 @@ window.PixelFun = (() => {
     const sub = new Uint8Array(255); let sn = 0;
     const put = byte => { sub[sn++] = byte; if (sn === 255) { bb.u8(255); bb.bytes(sub); sn = 0; } };
     const emit = code => { cur |= code << bits; bits += size; while (bits >= 8) { put(cur & 255); cur >>>= 8; bits -= 8; } };
-    let dict = new Map();
+    lzwTable.fill(-1);
     emit(clear);
     let prefix = idx[0];
     for (let i = 1; i < idx.length; i++) {
-      const k = idx[i], key = (prefix << 8) | k, c = dict.get(key);
-      if (c !== undefined) { prefix = c; continue; }
+      const k = idx[i], slot = (prefix << 8) | k, c = lzwTable[slot];
+      if (c !== -1) { prefix = c; continue; }
       emit(prefix);
-      if (next === 4096) { emit(clear); dict = new Map(); next = eoi + 1; size = minCode + 1; }
-      else { if (next >= (1 << size)) size++; dict.set(key, next++); }
+      if (next === 4096) { emit(clear); lzwTable.fill(-1); next = eoi + 1; size = minCode + 1; }
+      else { if (next >= (1 << size)) size++; lzwTable[slot] = next++; }
       prefix = k;
     }
     emit(prefix); emit(eoi);

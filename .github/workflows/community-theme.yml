@@ -6,6 +6,7 @@ on:
       - 'community/**'
       - 'scripts/build-community-index.mjs'
       - 'server/theme-schema.js'
+      - 'themekit.js'
 
 permissions:
   contents: read

@@ -197,14 +197,20 @@ window.PixelStudio = (() => {
     if (!delBtn) return;
     const uid = opened && tab === 'ai' ? currentSavedUid() : '';
     delBtn.hidden = !uid;
-    if (!uid) {
-      if (armedDelUid && armedDelUid.startsWith('foot:')) resetStudioDelArm();
-      delBtn.textContent = '🗑 删除';
-    } else if (armedDelUid === `foot:${uid}`) {
-      delBtn.textContent = '确认删除?';
-    } else {
-      delBtn.textContent = '🗑 删除';
+    if (!uid && armedDelUid.startsWith('foot:')) resetStudioDelArm();
+    delBtn.textContent = (uid && armedDelUid === `foot:${uid}`) ? '确认删除?' : '🗑 删除';
+  }
+
+  function armConfirm(key, warnText, onChange, action) {
+    if (armedDelUid !== key) {
+      clearTimeout(armedDelTimer);
+      armedDelUid = key;
+      setStatus(warnText);
+      onChange();
+      armedDelTimer = setTimeout(() => { resetStudioDelArm(); onChange(); }, 4000);
+      return;
     }
+    action();
   }
 
   function syncDockVisuals() {
@@ -986,18 +992,10 @@ window.PixelStudio = (() => {
         preview(true); renderBody();
       });
       el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-        const uid = b.dataset.del;
-        const key = `list:${uid}`;
-        if (armedDelUid !== key) {
-          clearTimeout(armedDelTimer);
-          armedDelUid = key;
-          const lbl = Kit.userPacks[uid]?.label || uid.replace(/^u_/, '');
-          setStatus(`⚠ 再点一次「确认?」将把「${lbl}」移入回收站（4 秒内有效）`);
-          armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'ai') renderBody(); }, 4000);
-          renderBody();
-          return;
-        }
-        deleteUserTheme(uid, { verb: '删除' });
+        const uid = b.dataset.del, lbl = Kit.userPacks[uid]?.label || uid.replace(/^u_/, '');
+        armConfirm(`list:${uid}`, `⚠ 再点一次「确认?」将把「${lbl}」移入回收站（4 秒内有效）`,
+          () => { if (opened && tab === 'ai') renderBody(); },
+          () => deleteUserTheme(uid, { verb: '删除' }));
       });
       const openTrashBtn = el.querySelector('#stOpenTrash');
       if (openTrashBtn) openTrashBtn.onclick = () => {
@@ -1126,46 +1124,21 @@ window.PixelStudio = (() => {
         setStatus(`↩ 已恢复全部 ${restored.length} 个主题`);
       };
       const emptyBtn = el.querySelector('#trEmpty');
-      if (emptyBtn) emptyBtn.onclick = () => {
-        if (armedDelUid !== 'trash:empty') {
-          clearTimeout(armedDelTimer);
-          armedDelUid = 'trash:empty';
-          setStatus('⚠ 再点一次「确认清空?」将永久清空回收站（无法恢复，4 秒内有效）');
-          armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'trash') renderBody(); }, 4000);
-          renderBody();
-          return;
-        }
-        resetStudioDelArm();
-        const n = Kit.emptyTrash ? Kit.emptyTrash() : 0;
-        renderTabs(); renderBody();
-        setStatus(`🔥 已彻底清空回收站（共 ${n} 个主题）`);
-      };
+      if (emptyBtn) emptyBtn.onclick = () => armConfirm(
+        'trash:empty', '⚠ 再点一次「确认清空?」将永久清空回收站（无法恢复，4 秒内有效）',
+        () => { if (opened && tab === 'trash') renderBody(); },
+        () => { resetStudioDelArm(); const n = Kit.emptyTrash ? Kit.emptyTrash() : 0; renderTabs(); renderBody(); setStatus(`🔥 已彻底清空回收站（共 ${n} 个主题）`); },
+      );
       el.querySelectorAll('[data-tr-restore]').forEach(b => b.onclick = () => {
-        const uid = b.dataset.trRestore;
         resetStudioDelArm();
-        const r = Kit.restoreTrash ? Kit.restoreTrash(uid) : null;
-        if (r && r.ok) {
-          saved = true; prevId = r.id;
-          onRefresh(); onApply(r.id);
-          renderTabs(); renderBody();
-          setStatus(`↩ 已从回收站恢复「${r.pack.label}」`);
-        }
+        const r = Kit.restoreTrash ? Kit.restoreTrash(b.dataset.trRestore) : null;
+        if (r && r.ok) { saved = true; prevId = r.id; onRefresh(); onApply(r.id); renderTabs(); renderBody(); setStatus(`↩ 已从回收站恢复「${r.pack.label}」`); }
       });
       el.querySelectorAll('[data-tr-purge]').forEach(b => b.onclick = () => {
         const uid = b.dataset.trPurge;
-        const key = `purge:${uid}`;
-        if (armedDelUid !== key) {
-          clearTimeout(armedDelTimer);
-          armedDelUid = key;
-          setStatus('⚠ 再点一次「确认彻底删除?」将永久移除该主题（无法恢复，4 秒内有效）');
-          armedDelTimer = setTimeout(() => { resetStudioDelArm(); if (opened && tab === 'trash') renderBody(); }, 4000);
-          renderBody();
-          return;
-        }
-        resetStudioDelArm();
-        if (Kit.purgeTrash) Kit.purgeTrash(uid);
-        renderTabs(); renderBody();
-        setStatus('🔥 已彻底删除该主题');
+        armConfirm(`purge:${uid}`, '⚠ 再点一次「确认彻底删除?」将永久移除该主题（无法恢复，4 秒内有效）',
+          () => { if (opened && tab === 'trash') renderBody(); },
+          () => { resetStudioDelArm(); if (Kit.purgeTrash) Kit.purgeTrash(uid); renderTabs(); renderBody(); setStatus('🔥 已彻底删除该主题'); });
       });
     }
   }
@@ -1204,20 +1177,11 @@ window.PixelStudio = (() => {
           <div class="rp-row"><button id="shSave" class="btn-ok">保存</button><button id="shEdit">🧬 AI 二创</button><button id="shClose">关闭</button></div>`;
         $('shSave').onclick = () => {
           const s = Kit.register(pk, { persist: true });
-          if (s.ok) {
-            saved = true; prevId = s.id;
-            onRefresh(); onApply(s.id); $('shareBar').hidden = true;
-            if (opened) { syncFootButtons(); renderTabs(); renderBody(); }
-          }
+          if (s.ok) { saved = true; prevId = s.id; onRefresh(); onApply(s.id); $('shareBar').hidden = true; if (opened) { syncFootButtons(); renderTabs(); renderBody(); } }
         };
         $('shEdit').onclick = () => {
-          $('shareBar').hidden = true;
-          pushUndo();
-          cur = clone(r.pack);
-          cur.basedOn = cur.id.replace(/^u_/, '');
-          cur.id = Kit.genId();
-          cur.author = '';
-          delete cur.authorUrl;
+          $('shareBar').hidden = true; pushUndo();
+          cur = clone(r.pack); cur.basedOn = cur.id.replace(/^u_/, ''); cur.id = Kit.genId(); cur.author = ''; delete cur.authorUrl;
           aiStatus = { state: 'ok', text: `🧬 已载入「${r.pack.label}」，直接输入想法让 DS 改造！` };
           open(r.id, 'ai', { keepCur: true });
         };
@@ -1231,16 +1195,12 @@ window.PixelStudio = (() => {
   function init(refreshFn, applyFn) {
     onRefresh = refreshFn; onApply = applyFn;
 
-    // 接收宿主机 client.js 对 pixel-world/ds-theme-prompt 的回执
     window.addEventListener('message', ev => {
       if (location.origin && location.origin !== 'null' && ev.origin !== location.origin) return;
       const d = ev.data;
       if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
       if (d.type === 'pixel-world/ds-theme-sid' && typeof d.sid === 'string' && d.sid) {
-        if (pendingHostReqs.has(d.reqId)) {
-          dsSessionId = d.sid;
-          dsPendingSid = d.sid;
-        }
+        if (pendingHostReqs.has(d.reqId)) { dsSessionId = d.sid; dsPendingSid = d.sid; }
       } else if (d.type === 'pixel-world/ds-theme-started') {
         const pending = pendingHostReqs.get(d.reqId);
         if (pending) { pendingHostReqs.delete(d.reqId); pending.resolve(d.sid); }
@@ -1250,43 +1210,24 @@ window.PixelStudio = (() => {
       }
     });
 
-    // 监听 SSE：DS 回复包含主题包或补丁时自动应用；DS 结束本轮但未产出 JSON 时收起等待态
     if (Sim && typeof Sim.onEvent === 'function') {
       Sim.onEvent(ev => {
-        if (ev.kind === 'dsh/theme-ready') {
-          handleDsThemeReadyEvent(ev);
-        } else if (ev.kind === 'turn/end' && dsPendingSid && ev.sid === dsPendingSid) {
-          if (!dsGotThemeForTurn) {
-            dsPendingSid = '';
-            aiStatus = { state: 'err', text: '⚠ 你的 DS 本轮回复未输出合法主题 JSON，点「↗ 看 DS 对话」查看或点「🔧 让 DS 接着改」让它补全' };
-            if (opened && tab === 'ai') renderBody();
-          }
+        if (ev.kind === 'dsh/theme-ready') handleDsThemeReadyEvent(ev);
+        else if (ev.kind === 'turn/end' && dsPendingSid && ev.sid === dsPendingSid && !dsGotThemeForTurn) {
+          dsPendingSid = '';
+          aiStatus = { state: 'err', text: '⚠ 你的 DS 本轮回复未输出合法主题 JSON，点「↗ 看 DS 对话」查看或点「🔧 让 DS 接着改」让它补全' };
+          if (opened && tab === 'ai') renderBody();
         }
       });
     }
 
-    if ($('btnStudio')) $('btnStudio').onclick = () => {
-      if (opened && tab !== 'gallery') close();
-      else open(Art.getTheme().id, 'ai');
-    };
-    if ($('btnGallery')) $('btnGallery').onclick = () => {
-      if (opened && tab === 'gallery') close();
-      else open(Art.getTheme().id, 'gallery');
-    };
+    if ($('btnStudio')) $('btnStudio').onclick = () => (opened && tab !== 'gallery') ? close() : open(Art.getTheme().id, 'ai');
+    if ($('btnGallery')) $('btnGallery').onclick = () => (opened && tab === 'gallery') ? close() : open(Art.getTheme().id, 'gallery');
     if ($('closeStudio')) $('closeStudio').onclick = close;
     if ($('stDelete')) $('stDelete').onclick = () => {
       const uid = currentSavedUid();
-      if (!uid) return;
-      const key = `foot:${uid}`;
-      if (armedDelUid !== key) {
-        clearTimeout(armedDelTimer);
-        armedDelUid = key;
-        syncFootButtons();
-        setStatus(`⚠ 再点一次「确认删除?」将把「${cur?.label || uid}」移入回收站（4 秒内有效）`);
-        armedDelTimer = setTimeout(() => { resetStudioDelArm(); syncFootButtons(); }, 4000);
-        return;
-      }
-      deleteUserTheme(uid, { verb: '删除' });
+      if (uid) armConfirm(`foot:${uid}`, `⚠ 再点一次「确认删除?」将把「${cur?.label || uid}」移入回收站（4 秒内有效）`,
+        syncFootButtons, () => deleteUserTheme(uid, { verb: '删除' }));
     };
     if ($('stSubmit')) $('stSubmit').onclick = () => void openSubmitToCommunity();
     if ($('stSave')) $('stSave').onclick = saveCurrent;

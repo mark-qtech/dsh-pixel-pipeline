@@ -80,17 +80,49 @@ window.PixelArt = (() => {
     if (Math.random() < 0.004) addMeteor();
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= dt;
-      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      if (p.life <= 0) { particles[i] = particles[particles.length - 1]; particles.pop(); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt;
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i]; m.life -= dt; m.x += m.vx * dt; m.y += m.vy * dt;
-      if (m.life <= 0) meteors.splice(i, 1);
+      if (m.life <= 0) { meteors[i] = meteors[meteors.length - 1]; meteors.pop(); }
+    }
+  }
+
+  // 离屏瓦片缓存：将手绘主题每帧 ~650 次重复砖墙/地板 fillRect 合并为单次 drawImage blit
+  const tileCache = new Map();
+  function getTile(key, w, h, drawFn) {
+    if (!g || typeof g.drawImage !== 'function') return null;
+    let cv = tileCache.get(key);
+    if (cv !== undefined) return cv;
+    try {
+      cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h)
+        : (typeof document !== 'undefined' && document.createElement ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null);
+      const oc = cv && cv.getContext && cv.getContext('2d');
+      if (!oc) { tileCache.set(key, null); return null; }
+      if (tileCache.size >= 64) tileCache.clear();
+      const prev = g; g = oc;
+      try { drawFn(); } finally { g = prev; }
+      tileCache.set(key, cv);
+      return cv;
+    } catch (_) {
+      tileCache.set(key, null);
+      return null;
     }
   }
 
   // 共用绘制原语（提供给所有主题调用）
   function drawBrickWall(x, y, w, h, base, seam, shade) {
+    const offY = ((y / 10) | 0) % 2;
+    const tile = getTile(`bw:${w}:${h}:${offY}:${base}:${seam}:${shade}`, w, h, () => {
+      R(0, 0, w, h, base); R(0, 0, w, 10, shade);
+      for (let ry = 14; ry < h - 22; ry += 10) {
+        R(0, ry, w, 1, seam);
+        const off = (((y + ry) / 10) | 0) % 2 ? 9 : 0;
+        for (let rx = off; rx < w; rx += 18) R(rx, ry, 1, 10, seam);
+      }
+    });
+    if (tile) { g.drawImage(tile, x | 0, y | 0); return; }
     R(x, y, w, h, base); R(x, y, w, 10, shade);
     for (let ry = y + 14; ry < y + h - 22; ry += 10) {
       R(x, ry, w, 1, seam);
@@ -100,6 +132,12 @@ window.PixelArt = (() => {
   }
   function drawFloor(s, a, b, trim) {
     const fy = s.y + 132;
+    const tile = getTile(`fl:${s.w}:${a}:${b}:${trim}`, s.w, 28, () => {
+      R(0, 0, s.w, 28, a); R(0, 0, s.w, 3, trim);
+      for (let px = 8; px < s.w; px += 20) R(px, 4, 1, 24, b);
+      R(0, 14, s.w, 1, b); R(0, 9, s.w, 11, '#ffffff0e');
+    });
+    if (tile) { g.drawImage(tile, s.x | 0, fy | 0); return; }
     R(s.x, fy, s.w, 28, a); R(s.x, fy, s.w, 3, trim);
     for (let px = s.x + 8; px < s.x + s.w; px += 20) R(px, fy + 4, 1, 24, b);
     R(s.x, fy + 14, s.w, 1, b); R(s.x, fy + 9, s.w, 11, '#ffffff0e');
@@ -526,15 +564,18 @@ window.PixelArt = (() => {
   }
 
   const CALM_WEATHER = { level: 'calm', k: { busy: 0, storm: 0 }, rainbow: 0 };
+  const spriteBuf = [];
   function render(ctx, t, dt, sessions, mascot, selectedId, hoveredId, paused, world) {
     g = ctx;
     const weather = (world && world.weather) || CALM_WEATHER;
     if (!paused) { updateFX(dt); updateLightning(dt, weather.k.storm); }
     R(0, 0, W, H, P.k);
 
-    STAGES.forEach(st => { st.act = 0; st.flag.portal = 0; st.flag.radar = 0; });
+    for (let i = 0; i < 8; i++) { const st = STAGES[i]; st.act = 0; st.flag.portal = 0; st.flag.radar = 0; }
     let loopActive = false, loopWarn = false, maxCtx = 20;
+    spriteBuf.length = 0;
     sessions.forEach(s => {
+      spriteBuf.push(s);
       if (!s.walking && s.status === 'running') STAGES[s.stage].act++;
       if (s.mode === 'tube') loopActive = true;
       if (s.loopSteps >= 3 && s.status === 'running') loopWarn = true;
@@ -544,26 +585,28 @@ window.PixelArt = (() => {
     });
     ctxGauge = Math.max(5, Math.min(100, maxCtx));
 
-    STAGES.forEach((st, i) => curTheme.scenes[st.key](st, t, st.act > 0 || (i === 2 && st.flag.compact > 0)));
+    for (let i = 0; i < 8; i++) { const st = STAGES[i]; curTheme.scenes[st.key](st, t, st.act > 0 || (i === 2 && st.flag.compact > 0)); }
     curTheme.connectors(t, loopActive, loopWarn);
 
     const sel = selectedId && sessions.get(selectedId);
     if (sel) drawTrail(sel);
-    sessions.forEach(s => { if (s.parent) { const p = sessions.get(s.parent); if (p) drawTether(p, s, t); } });
+    for (let i = 0; i < spriteBuf.length; i++) { const s = spriteBuf[i]; if (s.parent) { const p = sessions.get(s.parent); if (p) drawTether(p, s, t); } }
 
-    const list = [...sessions.values()].sort((a, b) => (a.id === selectedId) - (b.id === selectedId) || a.y - b.y);
-    list.forEach(s => {
+    spriteBuf.sort((a, b) => (a.id === selectedId) - (b.id === selectedId) || a.y - b.y);
+    for (let i = 0; i < spriteBuf.length; i++) {
+      const s = spriteBuf[i];
       g.globalAlpha = (s.fade ?? 1) * (selectedId && s.id !== selectedId && s.parent !== selectedId ? 0.72 : 1);
       drawSprite(s, t, s.id === selectedId, s.id === hoveredId);
       g.globalAlpha = 1;
-    });
+    }
 
     if (mascot && curTheme.drawMascot) curTheme.drawMascot(mascot, t);
 
-    (world && world.meets || []).forEach(m => (curTheme.drawMeet || drawMeetDefault)(m, t));
+    const meets = world && world.meets;
+    if (meets) for (let i = 0; i < meets.length; i++) (curTheme.drawMeet || drawMeetDefault)(meets[i], t);
     (curTheme.drawWeather || drawWeatherDefault)(weather, t);
 
-    particles.forEach(p => { g.globalAlpha = Math.max(0, p.life / p.max); R(p.x, p.y, p.size, p.size, p.col); });
+    for (let i = 0; i < particles.length; i++) { const p = particles[i]; g.globalAlpha = Math.max(0, p.life / p.max); R(p.x, p.y, p.size, p.size, p.col); }
     g.globalAlpha = 1;
     if (paused) { g.globalAlpha = 0.28; R(0, 0, W, H, '#000'); g.globalAlpha = 1; }
   }

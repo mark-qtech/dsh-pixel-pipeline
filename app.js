@@ -207,16 +207,29 @@
     if (hit) { selectedId = hit.id; Sim.pokeSprite(hit.id); renderPanels(); }
   });
 
-  // 头顶气泡层（含橘猫、等审批/等提问/卡死醒目高亮）
-  const bubbleEls = new Map();
-  let catBub = null;
+  // 头顶气泡层（零强制回流：ResizeObserver 缓存画布宽度 + 批量读写分离 + 坐标差值阈值更新）
+  const bubbleEls = new Map(), bubListBuf = [], dirtyBubEls = [];
+  let catBub = null, cachedStageW = cv.clientWidth || Art.W, lastInteractAt = 0;
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { cachedStageW = cv.clientWidth || Art.W; bubbleEls.forEach(el => { el._pxW = 0; }); }).observe(cv);
+  }
+  cv.addEventListener('pointermove', () => { lastInteractAt = performance.now(); }, { passive: true });
+  cv.addEventListener('pointerdown', () => { lastInteractAt = performance.now(); }, { passive: true });
+
   function syncBubbles() {
-    const alive = new Set(), placed = [], stageW = cv.clientWidth || Art.W;
-    const list = [...Sim.sessions.values()].sort((a, b) => (b.id === selectedId) - (a.id === selectedId));
-    list.forEach(s => {
+    const stageW = cachedStageW || cv.clientWidth || Art.W;
+    bubListBuf.length = 0;
+    dirtyBubEls.length = 0;
+    Sim.sessions.forEach(s => {
       const urgent = !!(s.waitingFor || s.stalled);
-      const show = showAllBubbles || urgent || s.quip || s.id === selectedId || s.id === hoveredId || s.parent === selectedId;
-      if (!show) return;
+      if (showAllBubbles || urgent || s.quip || s.id === selectedId || s.id === hoveredId || s.parent === selectedId) bubListBuf.push(s);
+    });
+    bubListBuf.sort((a, b) => (b.id === selectedId) - (a.id === selectedId));
+
+    // Phase 1: DOM 写（仅在文本/状态类名变化时更新节点）
+    const alive = new Set();
+    for (let i = 0; i < bubListBuf.length; i++) {
+      const s = bubListBuf[i];
       alive.add(s.id);
       let el = bubbleEls.get(s.id);
       if (!el) {
@@ -226,36 +239,49 @@
         el.ondblclick = ev => { ev.stopPropagation(); Sim.pokeSprite(s.id); renderPanels(); };
         bubLayer.appendChild(el); bubbleEls.set(s.id, el);
       }
-      const isFocus = s.id === selectedId || s.id === hoveredId;
-      el.className = 'bub' + (isFocus ? ' focus' : '')
+      const cls = 'bub' + ((s.id === selectedId || s.id === hoveredId) ? ' focus' : '')
         + (s.waitingFor === 'approval' ? ' wait' : '')
         + (s.waitingFor === 'question' ? ' ask' : '')
         + ((s.stalled || s.alert > 0) ? ' err' : '')
         + (s.parent ? ' sub' : '');
-      const shown = s.quip || s.activity;
-      const key = s.label + '|' + shown;
+      if (el._cls !== cls) { el._cls = cls; el.className = cls; }
+      const shown = s.quip || s.activity, key = s.label + '|' + shown + '|' + s.color;
       if (el._key !== key) {
         el._key = key;
         el.innerHTML = `<i style="background:${s.color}"></i><b>${esc(s.label)}</b><span>${esc(shown)}</span>`;
+        dirtyBubEls.push(el);
+      } else if (!el._pxW) {
+        dirtyBubEls.push(el);
       }
-      const halfW = (el.offsetWidth / stageW * Art.W) / 2 + 6;
+    }
+    bubbleEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); bubbleEls.delete(id); } });
+
+    // Phase 2: 批量测量（仅文本变化的节点才读一次 offsetWidth，常态运动帧 0 次布局读取）
+    for (let i = 0; i < dirtyBubEls.length; i++) dirtyBubEls[i]._pxW = dirtyBubEls[i].offsetWidth || 84;
+
+    // Phase 3: 批量坐标写入（仅位移 ≥0.25px 时更新 style）
+    const placed = [];
+    for (let i = 0; i < bubListBuf.length; i++) {
+      const s = bubListBuf[i], el = bubbleEls.get(s.id);
+      const halfW = ((el._pxW || 84) / stageW * Art.W) / 2 + 6;
       let bx = Math.max(halfW, Math.min(Art.W - halfW, s.x));
       let by = s.y - (s.parent ? 28 : 34);
-      for (const o of placed) {
+      for (let j = 0; j < placed.length; j++) {
+        const o = placed[j];
         if (Math.abs(o.x - bx) < (o.hw + halfW - 6) && Math.abs(o.y - by) < 18) by = o.y - 19;
       }
       by = Math.max(22, by);
       placed.push({ x: bx, y: by, hw: halfW });
-      el.style.left = (bx / Art.W * 100) + '%';
-      el.style.top = (by / Art.H * 100) + '%';
-    });
-    bubbleEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); bubbleEls.delete(id); } });
+      if (el._bx === undefined || Math.abs(el._bx - bx) >= 0.25) { el._bx = bx; el.style.left = (bx / Art.W * 100) + '%'; }
+      if (el._by === undefined || Math.abs(el._by - by) >= 0.25) { el._by = by; el.style.top = (by / Art.H * 100) + '%'; }
+    }
 
     if (Sim.cat.msg) {
       if (!catBub) { catBub = document.createElement('div'); catBub.className = 'bub cat'; bubLayer.appendChild(catBub); }
       if (catBub._txt !== Sim.cat.msg) { catBub._txt = Sim.cat.msg; catBub.textContent = Sim.cat.msg; }
-      catBub.style.left = (Math.max(55, Math.min(Art.W - 55, Sim.cat.x)) / Art.W * 100) + '%';
-      catBub.style.top = ((Sim.cat.y - 18) / Art.H * 100) + '%';
+      const cx = Math.max(55, Math.min(Art.W - 55, Sim.cat.x)), cy = Sim.cat.y - 18;
+      if (catBub._bx !== cx) { catBub._bx = cx; catBub.style.left = (cx / Art.W * 100) + '%'; }
+      if (catBub._by !== cy) { catBub._by = cy; catBub.style.top = (cy / Art.H * 100) + '%'; }
     } else if (catBub) { catBub.remove(); catBub = null; }
   }
 
@@ -776,14 +802,22 @@
   }
   if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 
-  let lastT = performance.now(), uiTick = 0;
+  let lastT = performance.now(), uiTick = 0, lastDrawAt = 0;
   const world = { meets: Sim.meets, weather: Sim.weather };
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (document.hidden) { requestAnimationFrame(frame); return; }
+    const paused = Sim.isPaused();
     Sim.tick(dt, now);
-    Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, Sim.isPaused(), world);
-    roomTags.forEach((el, i) => el.classList.toggle('live', Art.STAGES[i].act > 0));
-    syncBubbles();
+    if (!paused || now - lastInteractAt < 400 || now - lastDrawAt >= 90) {
+      lastDrawAt = now;
+      Art.render(ctx, now / 1000, dt, Sim.sessions, Sim.cat, selectedId, hoveredId, paused, world);
+      for (let i = 0; i < 8; i++) {
+        const live = Art.STAGES[i].act > 0, el = roomTags[i];
+        if (el._live !== live) { el._live = live; el.classList.toggle('live', live); }
+      }
+      syncBubbles();
+    }
     uiTick += dt; if (uiTick > 0.75) { uiTick = 0; renderInspector(); renderMiniAlert(); }
     requestAnimationFrame(frame);
   }
