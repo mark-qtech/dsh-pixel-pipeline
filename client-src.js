@@ -51,13 +51,14 @@ export function pixelWorld(require) {
   }
 
   function apply(ctx) {
+    const runEffect = typeof ctx?.effect === 'function' ? ctx.effect.bind(ctx) : (fn) => { try { fn() } catch {} }
     const hasLocale = Boolean(
       ctx?.locale &&
       typeof ctx.locale.register === 'function' &&
       typeof ctx.locale.bind === 'function',
     )
     if (hasLocale) {
-      ctx.effect(() => ctx.locale.register(NS, LOCALES), 'pixel-world: locale')
+      runEffect(() => ctx.locale.register(NS, LOCALES), 'pixel-world: locale')
     }
     const t = hasLocale
       ? ctx.locale.bind(NS)
@@ -239,7 +240,7 @@ export function pixelWorld(require) {
                 if (!cd || typeof cd !== 'object') return
                 if (cd.type === 'pixel-world/mini-changed') {
                   const w = Number(cd.width) || (cd.mini ? 520 : 980)
-                  const hVal = Number(cd.height) || (cd.mini ? 350 : 640)
+                  const hVal = Number(cd.height) || (cd.mini ? 380 : 640)
                   try { win.resizeTo?.(w, hVal) } catch {}
                 } else if (cd.type === 'pixel-world/focus-session') {
                   const sid = typeof cd.sid === 'string' ? cd.sid.trim() : ''
@@ -269,7 +270,7 @@ export function pixelWorld(require) {
     }
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      ctx.effect(() => {
+      runEffect(() => {
         window.addEventListener('message', onWindowMessage)
         return () => {
           if (typeof window.removeEventListener === 'function') {
@@ -280,7 +281,7 @@ export function pixelWorld(require) {
     }
 
     if (typeof EventSource === 'function') {
-      ctx.effect(() => {
+      runEffect(() => {
         let es = null
         try {
           es = new EventSource('/pixel-world/events?bridge=1')
@@ -411,18 +412,20 @@ export function pixelWorld(require) {
       })
     }
 
-    ctx.slots.inject('main', () =>
-      ctx.slots.register(
-        { name: 'main', key: PANEL_ID, locale: NS },
-        PixelWorldPanel,
-      ),
-    )
-    ctx.slots.inject('sidebar.panellist', () =>
-      ctx.slots.register(
-        { name: 'sidebar.panellist', id: PANEL_ID, order: 22, locale: NS, label: () => t('title') },
-        PixelWorldIcon,
-      ),
-    )
+    if (typeof ctx?.slots?.inject === 'function' && typeof ctx?.slots?.register === 'function') {
+      ctx.slots.inject('main', () =>
+        ctx.slots.register(
+          { name: 'main', key: PANEL_ID, locale: NS },
+          PixelWorldPanel,
+        ),
+      )
+      ctx.slots.inject('sidebar.panellist', () =>
+        ctx.slots.register(
+          { name: 'sidebar.panellist', id: PANEL_ID, order: 22, locale: NS, label: () => t('title') },
+          PixelWorldIcon,
+        ),
+      )
+    }
   }
 
   return {

@@ -413,3 +413,32 @@ test('adapter auto-detects sanitized Pixel World themes & patches from user DS a
     handlers.dispose()
   }
 })
+
+test('workspace summarization strips user directory prefixes and secrets and subagents inherit workspace', async () => {
+  const { summarizeWorkspace } = await import('../server/sanitize.js')
+  assert.equal(summarizeWorkspace('/Users/alice/secret-dir/dsh-pixel-world/'), 'dsh-pixel-world')
+  assert.equal(summarizeWorkspace('C:\\Users\\Bob\\Repos\\payment-api'), 'payment-api')
+  assert.equal(summarizeWorkspace('C:\\'), '')
+  assert.equal(summarizeWorkspace('/home/dev/sk_live_1234567890abcdef'), '')
+
+  const { ctx, sessions } = createMockHost()
+  sessions.set('ses_ws', { id: 'ses_ws', header: { cwd: '/Users/alice/work/core-engine' }, seq: 0, snapshotEvents: () => [] })
+  const handlers = createHandlers(ctx, Config({}))
+  const sseReq = makeReq({ url: '/pixel-world/events' })
+  const sseRes = makeSseRes()
+  await handlers.prefixRoute(sseReq, sseRes)
+  try {
+    const snap = sseRes.events.find(e => e.kind === 'session/snapshot' && e.sid === 'ses_ws')
+    assert.ok(snap)
+    assert.equal(snap.data.workspace, 'core-engine')
+    assert.equal(JSON.stringify(snap).includes('alice'), false)
+
+    ctx.emit('subagent/start', { id: 'sub_ws', parentSessionId: 'ses_ws', provider: 'researcher' })
+    ctx.emit('session/created', { id: 'sub_ws', header: { origin: 'subagent', parentSession: 'ses_ws' } })
+    const subCreated = sseRes.events.find(e => e.kind === 'session/created' && e.sid === 'sub_ws')
+    assert.equal(subCreated?.data?.workspace, 'core-engine')
+  } finally {
+    sseReq.emit('close')
+    handlers.dispose()
+  }
+})

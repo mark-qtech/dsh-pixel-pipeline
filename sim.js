@@ -44,29 +44,29 @@ window.PixelSim = (() => {
   const tm = () => window.PixelArt.getTheme().mascot;
 
   const SCENARIOS = [
-    { task: '修 OAuth 登录 500', steps: [
+    { workspace: 'auth-svc', task: '修 OAuth 登录 500', steps: [
       ['fs.read', 'src/auth.ts'], ['fs.read', 'src/callback.ts'],
       ['fs.edit', 'src/callback.ts'], ['bash', 'npm test auth'] ] },
-    { task: '给解析器补单测', steps: [
+    { workspace: 'parser-core', task: '给解析器补单测', steps: [
       ['fs.glob', 'src/parser/*.ts'], ['fs.read', 'src/parser/ast.ts'],
       ['fs.edit', 'test/ast.test.ts'], ['bash', 'vitest run'] ] },
-    { task: '排查 CI 构建超时', steps: [
+    { workspace: 'ci-runner', task: '排查 CI 构建超时', steps: [
       ['web.fetch', 'CI job #842 日志'], ['subagent', '对比依赖锁文件'],
       ['fs.edit', '.github/ci.yml'], ['bash', 'pnpm build'] ] },
-    { task: '调研 WebGPU 方案', steps: [
+    { workspace: 'webgpu-lab', task: '调研 WebGPU 方案', steps: [
       ['web.search', 'WebGPU adapter 兼容'], ['web.fetch', 'MDN WebGPU 指南'],
       ['todo.write', '整理 4 条迁移清单'] ] },
-    { task: '优化 SQLite 慢查询', steps: [
+    { workspace: 'sqlite-db', task: '优化 SQLite 慢查询', steps: [
       ['fs.read', 'db/queries.sql'], ['bash', 'EXPLAIN QUERY PLAN'],
       ['fs.edit', 'db/schema.sql'], ['bash', 'npm run bench'] ] },
-    { task: '重构插件设置页', steps: [
+    { workspace: 'dsh-ui', task: '重构插件设置页', steps: [
       ['fs.read', 'config-ui.js'], ['subagent', '检查多语言键'],
       ['fs.edit', 'config-ui.js'], ['bash', 'node --test'] ] },
-    { task: '总结 arXiv 论文', steps: [
+    { workspace: 'arxiv-bot', task: '总结 arXiv 论文', steps: [
       ['web.fetch', 'arxiv/2611.0412'], ['todo.write', '提炼 3 个核心公式'] ] },
-    { task: '清理过期接口代码', steps: [
+    { workspace: 'api-gw', task: '清理过期接口代码', steps: [
       ['fs.glob', 'api/v1/**/*.ts'], ['fs.edit', 'api/router.ts'], ['bash', 'tsc --noEmit'] ] },
-    { task: '大规模重命名 userId', steps: [
+    { workspace: 'user-core', task: '大规模重命名 userId', steps: [
       ['fs.glob', 'src/**/*.ts'], ['fs.read', 'src/models/user.ts'], ['fs.edit', 'src/models/user.ts'],
       ['fs.edit', 'src/api/session.ts'], ['fs.edit', 'src/api/profile.ts'], ['fs.edit', 'src/db/migrate.ts'],
       ['bash', 'tsc --noEmit'], ['fs.edit', 'src/api/legacy.ts'], ['todo.write', '记录 2 处遗留 TODO'], ['bash', 'npm test'] ] },
@@ -152,13 +152,14 @@ window.PixelSim = (() => {
       else { label = `#${++topNum}`; }
       s = {
         id, parent: parent || null, label,
+        workspace: par ? (par.workspace || '') : '',
         colorIdx: ci, color: par ? par.color : COLORS[ci % COLORS.length],
         style: ci % 6,
         stage: startStage, logical: startStage,
         x: par ? STAGES[4].x + 50 : st.ax, y: st.ay,
         dir: 1, mode: 'walk', walking: false, wp: [],
         status: par ? 'running' : 'idle',
-        turn: 0, step: 0, loopSteps: 0, tokens: 0,
+        turn: 0, step: 0, loopSteps: 0, retriesInTurn: 0, tokens: 0,
         ctxPct: par ? 16 : 22 + Math.floor(Math.random() * 18),
         timeBy: { infer: 0, tools: 0, compact: 0, wait: 0, other: 0 },
         waitingFor: null, questionOpts: null, stalled: false, stallSec: 0, returning: false,
@@ -273,6 +274,7 @@ window.PixelSim = (() => {
     const s = getSession(ev.sid, ev.parent);
     if (k === 'session/snapshot') {
       if (d.task) s.task = d.task;
+      if (d.workspace) s.workspace = d.workspace;
       if (d.status) s.status = d.status;
       if (d.turn !== undefined) s.turn = d.turn;
       if (d.step !== undefined) s.step = d.step;
@@ -296,16 +298,18 @@ window.PixelSim = (() => {
     if (k !== 'agent/stalled' && k !== 'ui/jump-session') { s.stalled = false; s.stallSec = 0; }
     if (k === 'session/created') {
       if (d.task) s.task = d.task;
+      if (d.workspace) s.workspace = d.workspace;
       if (d.summary) s.activity = d.summary;
     } else if (k === 'session/title') {
       if (d.title) s.task = d.title;
     } else if (k === 'agent/inbox/spliced') {
       if (d.task || d.summary) s.task = d.task || d.summary;
+      if (d.workspace) s.workspace = d.workspace;
       s.status = 'running'; s.tool = ''; s.waitingFor = null; s.questionOpts = null; s.loopSteps = 0;
       s.activity = `💬 ${s.task}`;
       pushHist(s, `收到：${s.task}`, 0);
     } else if (k === 'turn/start' || k === 'agent/inbox/claimed') {
-      s.turn = d.turn ?? s.turn; s.step = 0; s.status = 'running';
+      s.turn = d.turn ?? s.turn; s.step = 0; s.retriesInTurn = 0; s.status = 'running';
       s.activity = `🛂 预处理 · 第${s.turn}轮`;
       if (k === 'turn/start') pushHist(s, `开启第 ${s.turn} 轮`, 1);
     } else if (k === 'agent/pre-step') {
@@ -340,7 +344,8 @@ window.PixelSim = (() => {
       s.activity = `🧠 生成中 +${add}tok`;
     } else if (k === 'llm/retry') {
       STAGES[3].flag.retry = performance.now() + 2000;
-      stats.retries++; s.alert = 1.8; s.lastRetryAt = performance.now(); retryTimes.push(s.lastRetryAt);
+      stats.retries++; s.retriesInTurn = (s.retriesInTurn || 0) + 1;
+      s.alert = 1.8; s.lastRetryAt = performance.now(); retryTimes.push(s.lastRetryAt);
       s.activity = pick(tq().retry); sfx.play('alert');
       pushHist(s, d.summary || '限流 429，紧急抢修', 3);
     } else if (k === 'assistant/message') {
@@ -595,7 +600,7 @@ window.PixelSim = (() => {
 
   async function simTurn(sid, turn, parent, customScen) {
     const scen = customScen || pick(SCENARIOS);
-    emit(sid, 'agent/inbox/spliced', { task: scen.task, summary: scen.task }, parent); await sleep(1500);
+    emit(sid, 'agent/inbox/spliced', { task: scen.task, workspace: scen.workspace || '', summary: scen.task }, parent); await sleep(1500);
     emit(sid, 'agent/inbox/claimed', { turn }, parent);
     emit(sid, 'turn/start', { turn }, parent); await sleep(1200);
 

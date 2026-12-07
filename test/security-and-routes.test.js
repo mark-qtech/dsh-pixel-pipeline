@@ -256,3 +256,82 @@ test('static routing enforces strict file allowlist and subpath redirect', async
     h.dispose()
   }
 })
+
+test('POST /pixel-world/community-sync enforces owner/CSRF guards, falls back across upstreams, and sanitizes packs', async () => {
+  const validPack = JSON.parse(
+    (await import('node:fs')).readFileSync(new URL('../community/themes/midnight-office.json', import.meta.url), 'utf8'),
+  )
+  let calls = 0
+  const fakeFetch = async (url) => {
+    calls++
+    if (String(url).includes('github.io')) return { ok: false, status: 503 }
+    if (String(url).endsWith('/index.json')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          themes: [
+            {
+              slug: 'cloud-new-world',
+              label: '☁️ 云端新世界',
+              summary: '测试增量同步',
+              author: 'alice',
+              authorUrl: 'javascript:alert(1)',
+              accent: '#38e8ff',
+              tags: ['赛博', '云端'],
+            },
+          ],
+        }),
+      }
+    }
+    if (String(url).endsWith('/themes/cloud-new-world.json')) {
+      return { ok: true, status: 200, json: async () => ({ ...validPack, id: 'cloud-new-world', evilFn: 'alert(1)' }) }
+    }
+    if (String(url).endsWith('/themes/broken-pack.json')) {
+      return { ok: true, status: 200, json: async () => ({ notATheme: true }) }
+    }
+    return { ok: false, status: 404 }
+  }
+
+  const h = createHandlers({ connection: { admit: () => ownerAdmission }, on: () => () => {} }, Config({}), { fetchImpl: fakeFetch })
+  try {
+    const missingHeader = await callPrefix(h, {
+      url: '/pixel-world/community-sync',
+      method: 'POST',
+      body: JSON.stringify({ action: 'index' }),
+    })
+    assert.equal(missingHeader.statusCode, 403)
+
+    const idxRes = await callPrefix(h, {
+      url: '/pixel-world/community-sync',
+      method: 'POST',
+      headers: { 'x-dsh-pixel-world': '1', 'sec-fetch-site': 'same-origin' },
+      body: JSON.stringify({ action: 'index' }),
+    })
+    assert.equal(idxRes.statusCode, 200)
+    assert.ok(calls >= 2, 'must fall back to raw.githubusercontent upstream when Pages fails')
+    assert.equal(idxRes.jsonBody.themes.length, 1)
+    assert.equal(idxRes.jsonBody.themes[0].slug, 'cloud-new-world')
+    assert.equal(idxRes.jsonBody.themes[0].authorUrl, undefined, 'javascript: URLs must be stripped')
+
+    const packRes = await callPrefix(h, {
+      url: '/pixel-world/community-sync',
+      method: 'POST',
+      headers: { 'x-dsh-pixel-world': '1', 'sec-fetch-site': 'same-origin' },
+      body: JSON.stringify({ action: 'pack', slug: 'cloud-new-world' }),
+    })
+    assert.equal(packRes.statusCode, 200)
+    assert.equal(packRes.jsonBody.pack.id, 'cloud-new-world')
+    assert.equal(packRes.jsonBody.pack.evilFn, undefined)
+
+    const badSlug = await callPrefix(h, {
+      url: '/pixel-world/community-sync',
+      method: 'POST',
+      headers: { 'x-dsh-pixel-world': '1' },
+      body: JSON.stringify({ action: 'pack', slug: '../etc/passwd' }),
+    })
+    assert.equal(badSlug.statusCode, 400)
+  } finally {
+    h.dispose()
+  }
+})

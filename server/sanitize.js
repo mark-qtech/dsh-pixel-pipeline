@@ -1,7 +1,7 @@
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Bidi_Control}\p{Cs}\u00ad\u200b\u2060-\u206f\ufffc]/gu
 const SENSITIVE_QUERY_RE = /([?&](?:token|key|api_?key|secret|password|passwd|auth|access_token|refresh_token|sig|signature|code|session)=)[^&#\s]+/gi
 const AUTH_HEADER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi
-const KEY_PREFIX_RE = /\b(?:sk|pk|rk|ak|ghp|gho|ghu|ghs|ghr|github_pat|xoxb|xoxp|xoxa|xoxr|glpat|hf|npm|dsh)[_-][A-Za-z0-9._-]{8,}\b/g
+const KEY_PREFIX_RE = /\b(?:(?:sk|pk|rk|ak|xoxb|xoxp|xoxa|xoxr|glpat)[_-]|(?:ghp|gho|ghu|ghs|ghr|github_pat|hf|npm|dsh)_)[A-Za-z0-9._-]{8,}\b/g
 const GOOGLE_KEY_RE = /\bAIza[A-Za-z0-9_-]{12,}\b/g
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*)?/g
 const ENV_ASSIGN_RE = /([A-Za-z0-9_.-]*(?:API[_-]?KEY|SECRET|TOKEN|PASSWORD|PASSWD|AUTH(?:ORIZATION)?|COOKIE|CREDENTIAL|PRIVATE[_-]?KEY)[A-Za-z0-9_.-]*)\s*([=:]|\s+)\s*["']?([^\s"',;}{]{4,})["']?/gi
@@ -39,6 +39,15 @@ export function compactPath(rawPath) {
   const parts = cleaned.split('/').filter(Boolean)
   const tail = parts.length > 2 ? parts.slice(-2).join('/') : parts.join('/')
   return truncateClean(tail, 40)
+}
+
+export function summarizeWorkspace(rawPath) {
+  if (typeof rawPath !== 'string' || !rawPath.trim()) return ''
+  const parts = rawPath.replace(/\\/g, '/').replace(/\/+$/, '').trim().split('/').filter(Boolean)
+  const rawBase = parts.length ? parts[parts.length - 1] : ''
+  const base = redactSecrets(rawBase).trim()
+  if (!base || base === '.' || base === '..' || /^[A-Za-z]:$/.test(base) || base.includes('[REDACTED]')) return ''
+  return truncateClean(base, 20)
 }
 
 export function compactUrl(rawUrl) {

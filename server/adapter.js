@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mapToolName, safeSummary, summarizeToolTarget, summarizeUserMessage } from './sanitize.js'
+import { mapToolName, safeSummary, summarizeToolTarget, summarizeUserMessage, summarizeWorkspace } from './sanitize.js'
 import { extractJsonObject, sanitizeThemePack, sanitizeThemePatch } from './theme-schema.js'
 
 const STREAM_THROTTLE_MS = 350
@@ -16,14 +16,18 @@ function getService(ctx, name) {
 }
 
 const safe = (fn, fallback = undefined) => { try { return fn() } catch { return fallback } }
+const rawWorkspaceOf = (session) => (
+  session?.header?.cwd || session?.header?.workspace || session?.header?.project || session?.cwd || session?.workspace || ''
+)
 const sessionMeta = (session) => ({
   sid: String(session?.id || ''),
   isSub: session?.header?.origin === 'subagent',
   parent: session?.header?.parentSession ? String(session.header.parentSession) : null,
+  workspace: summarizeWorkspace(rawWorkspaceOf(session)),
 })
 const agentMeta = (agent) => {
   const m = sessionMeta(agent?.session)
-  return { sid: m.sid || String(agent?.id || ''), isSub: m.isSub, parent: m.parent, session: agent?.session }
+  return { sid: m.sid || String(agent?.id || ''), isSub: m.isSub, parent: m.parent, workspace: m.workspace, session: agent?.session }
 }
 
 export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
@@ -50,27 +54,30 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
   const emitRec = (s, kind, data = {}, t = Date.now()) => broadcast({ sid: s.sid, parent: s.parent, kind, data, t })
 
   function ensureRecord(sid, parent = null) {
+    const resolvedParent = parent || activeSubagentRuns.get(sid) || null
     let s = trackedSessions.get(sid)
     if (!s) {
       s = {
         sid,
-        parent: parent || activeSubagentRuns.get(sid) || null,
-        task: parent ? '执行子任务' : '等待任务',
-        status: parent ? 'running' : 'idle',
-        stage: parent ? 4 : 7,
+        parent: resolvedParent,
+        workspace: (resolvedParent && trackedSessions.get(resolvedParent)?.workspace) || '',
+        task: resolvedParent ? '执行子任务' : '等待任务',
+        status: resolvedParent ? 'running' : 'idle',
+        stage: resolvedParent ? 4 : 7,
         turn: 0, step: 0, tokens: 0,
-        ctxPct: parent ? 16 : 22,
+        ctxPct: resolvedParent ? 16 : 22,
         contextWindow: DEFAULT_CONTEXT_WINDOW,
         tool: '', toolTarget: '', toolsUsed: {},
         waitingFor: null, questionOpts: null,
         stalled: false, stallSec: 0,
-        activity: parent ? '🤖 启动中' : '☕ 待机',
+        activity: resolvedParent ? '🤖 启动中' : '☕ 待机',
         activeToolCallId: null, activeToolStartAt: 0, activeToolName: '', activeToolTarget: '',
         stalledEmitted: false, lastStreamEmitAt: 0, pendingStreamTokens: 0, compacting: false,
       }
       trackedSessions.set(sid, s)
     } else if (parent && !s.parent) {
       s.parent = parent
+      if (!s.workspace) s.workspace = trackedSessions.get(parent)?.workspace || ''
     }
     return s
   }
@@ -175,6 +182,8 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
       case 'request/context': {
         if (Number.isFinite(d.contextWindow) && d.contextWindow > 0) s.contextWindow = d.contextWindow
         if (d.provider && d.model) lastModelRoute = { provider: String(d.provider), model: String(d.model) }
+        const ws = summarizeWorkspace(d.cwd || d.workspace || d.project || '')
+        if (ws) s.workspace = ws
         return
       }
       case 'compaction/start': {
@@ -273,7 +282,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
 
   function hydrateSession(session) {
     if (!session || typeof session !== 'object') return
-    const { sid, isSub, parent } = sessionMeta(session)
+    const { sid, isSub, parent, workspace } = sessionMeta(session)
     if (!sid || disposedSids.has(sid)) return
     const agent = resolveAgent(sid)
     const isRunning = agent?.status === 'running' || activeSubagentRuns.has(sid)
@@ -281,13 +290,16 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
 
     const alreadyTracked = trackedSessions.has(sid)
     const s = ensureRecord(sid, isSub ? parent : null)
+    if (workspace) s.workspace = workspace
     s.status = isRunning ? 'running' : s.status
 
     const projections = getService(ctx, 'sessionProjections')
     if (projections && typeof projections.snapshot === 'function') {
-      const vals = safe(() => projections.snapshot(session, ['title', 'sessionStats', 'modelSelection'])?.values, null)
+      const vals = safe(() => projections.snapshot(session, ['title', 'sessionStats', 'modelSelection', 'cwd', 'workspace'])?.values, null)
       if (vals) {
         if (typeof vals.title === 'string' && vals.title.trim()) s.task = safeSummary(vals.title, 40)
+        const pWs = summarizeWorkspace(vals.cwd || vals.workspace || '')
+        if (pWs) s.workspace = pWs
         const st = vals.sessionStats
         if (st && typeof st === 'object') {
           if (Number.isFinite(st.turns) && st.turns > s.turn) s.turn = st.turns
@@ -352,7 +364,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
       events.push({
         sid: s.sid, parent: s.parent, kind: 'session/snapshot', t: now,
         data: {
-          task: s.task, status: s.status, stage: s.stage, turn: s.turn, step: s.step, tokens: s.tokens, ctxPct: s.ctxPct,
+          task: s.task, workspace: s.workspace, status: s.status, stage: s.stage, turn: s.turn, step: s.step, tokens: s.tokens, ctxPct: s.ctxPct,
           tool: s.tool, toolTarget: s.toolTarget, toolsUsed: { ...s.toolsUsed },
           waitingFor: s.waitingFor, questionOpts: s.questionOpts, stalled: s.stalled, stallSec: s.stallSec, activity: s.activity,
         },
@@ -374,7 +386,7 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
       disposedSids.delete(sid)
       const s = ensureRecord(sid, isSub ? parent : null)
       hydrateSession(session)
-      emitRec(s, 'session/created', { task: s.task, summary: s.parent ? '子代理上线' : '新建会话' })
+      emitRec(s, 'session/created', { task: s.task, workspace: s.workspace, summary: s.parent ? '子代理上线' : '新建会话' })
     })
 
     listen('session/disposed', (session) => {
@@ -398,11 +410,13 @@ export function createRuntimeAdapter(ctx, { stallThresholdMs = 20_000 } = {}) {
     })
 
     listen('session/event', (session, event) => {
-      const { sid, isSub, parent } = sessionMeta(session)
+      const { sid, isSub, parent, workspace } = sessionMeta(session)
       if (!sid || !event) return
       const firstLive = Number(session.firstLiveSeq) || 0
       if (Number.isFinite(event.seq) && event.seq < firstLive) return
-      applySessionEventToRecord(ensureRecord(sid, isSub ? parent : null), event, { emit: true, time: event.time || Date.now() })
+      const s = ensureRecord(sid, isSub ? parent : null)
+      if (workspace && !s.workspace) s.workspace = workspace
+      applySessionEventToRecord(s, event, { emit: true, time: event.time || Date.now() })
     })
 
     listen('agent/created', ({ agent }) => {

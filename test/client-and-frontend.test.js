@@ -253,9 +253,10 @@ test('index.html, app.js, and studio.js expose converged pin controls and minima
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
   const studioCode = readFileSync(resolve(ROOT, 'studio.js'), 'utf8')
-  for (const id of ['btnDelTheme', 'btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar', 'stDelete', 'stSubmit']) {
+  for (const id of ['btnDelTheme', 'btnPin', 'btnViewMode', 'btnNotif', 'btnStudio', 'btnGallery', 'miniSteerBar', 'miniSessSel', 'miniSteerInput', 'btnMiniSteer', 'studioDock', 'stDraftBar', 'stDelete', 'stSubmit']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
+  assert.match(html, /id="btnNotif"[^>]*>🔕 通知关<\/button>/, 'desktop notifications must default to OFF')
   for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar', 'studioModal']) {
     assert.equal(html.includes(`id="${oldId}"`), false, `index.html must not contain #${oldId}`)
   }

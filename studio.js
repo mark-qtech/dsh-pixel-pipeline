@@ -690,9 +690,83 @@ window.PixelStudio = (() => {
   }
 
   // ==================================================================
-  // 社区主题广场（本地内置社区库 + 可选手动刷新线上广场）
+  // 社区主题广场（本地内置社区库 + 按需增量同步云端广场 + 离线缓存）
   // ==================================================================
-  function galleryBaseFor(source) { return source === 'online' ? PAGES_BASE : '.'; }
+  const CLOUD_INDEX_KEY = 'dsh_pixel_world_cloud_gallery';
+  const CLOUD_PACKS_KEY = 'dsh_pixel_world_cloud_packs';
+  const bundledSlugs = new Set();
+  let bundledThemes = [];
+
+  function readCachedCloudIndex() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CLOUD_INDEX_KEY) || 'null');
+      return Array.isArray(parsed?.themes) ? parsed.themes : [];
+    } catch { return []; }
+  }
+  function writeCachedCloudIndex(themes) {
+    try { localStorage.setItem(CLOUD_INDEX_KEY, JSON.stringify({ syncedAt: Date.now(), themes })); } catch (_) {}
+  }
+  function readCachedCloudPack(slug) {
+    try {
+      const map = JSON.parse(localStorage.getItem(CLOUD_PACKS_KEY) || '{}');
+      return map && typeof map === 'object' ? map[slug] || null : null;
+    } catch { return null; }
+  }
+  function writeCachedCloudPack(slug, pack) {
+    try {
+      const map = JSON.parse(localStorage.getItem(CLOUD_PACKS_KEY) || '{}') || {};
+      delete map[slug];
+      map[slug] = pack;
+      const keys = Object.keys(map);
+      while (keys.length > 25) delete map[keys.shift()];
+      localStorage.setItem(CLOUD_PACKS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function mergeGalleryLists(localList, remoteList) {
+    const bySlug = new Map();
+    for (const t of localList) {
+      if (t && t.slug) bySlug.set(t.slug, { ...t, _isCloudNew: false });
+    }
+    for (const t of remoteList) {
+      if (!t || !t.slug) continue;
+      const isNew = bundledSlugs.size > 0 && !bundledSlugs.has(t.slug);
+      bySlug.set(t.slug, { ...(bySlug.get(t.slug) || {}), ...t, _isCloudNew: isNew });
+    }
+    return [...bySlug.values()].sort((a, b) => Number(b._isCloudNew) - Number(a._isCloudNew));
+  }
+
+  async function ensureBundledGalleryLoaded() {
+    if (bundledThemes.length || location.protocol === 'file:') return bundledThemes;
+    try {
+      const resp = await fetch('./community/index.json');
+      if (resp.ok) {
+        const data = await resp.json();
+        bundledThemes = Array.isArray(data?.themes) ? data.themes : [];
+        bundledThemes.forEach(t => { if (t?.slug) bundledSlugs.add(t.slug); });
+      }
+    } catch (_) {}
+    return bundledThemes;
+  }
+
+  async function fetchRemoteIndex() {
+    if (isLiveHost()) {
+      const resp = await fetch('/pixel-world/community-sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-dsh-pixel-world': '1' },
+        body: JSON.stringify({ action: 'index' }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok || !Array.isArray(data.themes)) {
+        throw new Error(data?.error || `HTTP ${resp.status}`);
+      }
+      return data.themes;
+    }
+    const resp = await fetch(`${PAGES_BASE}/community/index.json`, { cache: 'no-cache' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    return Array.isArray(data?.themes) ? data.themes : [];
+  }
 
   async function fetchGallery(source = 'local') {
     galleryState.loading = true;
@@ -700,13 +774,25 @@ window.PixelStudio = (() => {
     galleryState.source = source;
     if (tab === 'gallery') renderBody();
     try {
-      const resp = await fetch(`${galleryBaseFor(source)}/community/index.json`, { cache: source === 'online' ? 'no-cache' : 'default' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
-      galleryState.themes = Array.isArray(data?.themes) ? data.themes : [];
+      await ensureBundledGalleryLoaded();
+      if (source === 'online') {
+        const remote = await fetchRemoteIndex();
+        writeCachedCloudIndex(remote);
+        galleryState.themes = mergeGalleryLists(bundledThemes, remote);
+        const newCount = galleryState.themes.filter(t => t._isCloudNew).length;
+        setStatus(`✅ 已同步云端广场（共 ${galleryState.themes.length} 款${newCount ? `，新增 ${newCount} 款 🆕` : ''}）`);
+      } else {
+        const cached = readCachedCloudIndex();
+        galleryState.themes = mergeGalleryLists(bundledThemes, cached);
+        if (!galleryState.themes.length && location.protocol === 'file:') {
+          galleryState.error = '当前为本地 file:// 打开，可点「🔄 更新广场」拉取云端主题并自动离线缓存。';
+        }
+      }
     } catch (err) {
-      galleryState.error = location.protocol === 'file:' && source === 'local'
-        ? '当前为本地 file:// 打开，可点「🔄 更新广场」或通过网页版 / DSH 插件访问。'
+      const fallback = mergeGalleryLists(bundledThemes, readCachedCloudIndex());
+      if (fallback.length) galleryState.themes = fallback;
+      galleryState.error = fallback.length
+        ? `云端同步暂不可用（${err?.message || '离线'}），已展示本地与离线缓存的 ${fallback.length} 款主题`
         : `加载失败：${err?.message || String(err)}`;
     } finally {
       galleryState.loading = false;
@@ -717,13 +803,51 @@ window.PixelStudio = (() => {
   async function fetchCommunityPackBySlug(slug, source = galleryState.source) {
     const cleanSlug = String(slug || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
     if (!cleanSlug) throw new Error('无效的主题标识');
-    const key = `${source}:${cleanSlug}`;
-    if (galleryPackCache.has(key)) return clone(galleryPackCache.get(key));
-    const resp = await fetch(`${galleryBaseFor(source)}/community/themes/${cleanSlug}.json`, { cache: source === 'online' ? 'no-cache' : 'default' });
-    if (!resp.ok) throw new Error(`未找到社区主题 ${cleanSlug}`);
-    const r = Kit.normalize(await resp.json());
+    if (galleryPackCache.has(cleanSlug)) return clone(galleryPackCache.get(cleanSlug));
+
+    if (source !== 'online' || bundledSlugs.has(cleanSlug)) {
+      try {
+        const localResp = await fetch(`./community/themes/${cleanSlug}.json`);
+        if (localResp.ok) {
+          const r = Kit.normalize(await localResp.json());
+          if (r.ok) { galleryPackCache.set(cleanSlug, r.pack); return clone(r.pack); }
+        }
+      } catch (_) {}
+    }
+
+    const cached = readCachedCloudPack(cleanSlug);
+    if (cached && source !== 'online') {
+      const r = Kit.normalize(cached);
+      if (r.ok) { galleryPackCache.set(cleanSlug, r.pack); return clone(r.pack); }
+    }
+
+    let rawPack = null;
+    if (isLiveHost()) {
+      const resp = await fetch('/pixel-world/community-sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-dsh-pixel-world': '1' },
+        body: JSON.stringify({ action: 'pack', slug: cleanSlug }),
+      });
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok || !data.pack) {
+        if (cached) rawPack = cached;
+        else throw new Error(data?.error || `未找到社区主题 ${cleanSlug}`);
+      } else {
+        rawPack = data.pack;
+      }
+    } else {
+      const resp = await fetch(`${PAGES_BASE}/community/themes/${cleanSlug}.json`, { cache: 'no-cache' });
+      if (!resp.ok) {
+        if (cached) rawPack = cached;
+        else throw new Error(`未找到社区主题 ${cleanSlug}`);
+      } else {
+        rawPack = await resp.json();
+      }
+    }
+    const r = Kit.normalize(rawPack);
     if (!r.ok) throw new Error(r.errors.join('；'));
-    galleryPackCache.set(key, r.pack);
+    galleryPackCache.set(cleanSlug, r.pack);
+    if (!bundledSlugs.has(cleanSlug)) writeCachedCloudPack(cleanSlug, r.pack);
     return clone(r.pack);
   }
 
@@ -1015,7 +1139,7 @@ window.PixelStudio = (() => {
       el.innerHTML = `
         <div class="rp-row" style="margin-bottom:6px">
           <input id="galSearch" value="${esc(galleryState.query)}" placeholder="搜索主题 / 编号 / 标签 / 作者…" style="flex:1;min-width:130px">
-          <button id="galSync" title="${live ? '按需从线上社区拉取最新主题' : '刷新广场列表'}">${live ? '🔄 更新广场' : '🔄 刷新'}</button>
+          <button id="galSync" title="按需增量同步线上社区最新主题并自动缓存到本地">🔄 更新广场</button>
         </div>
         <div class="st-chips">
           <button type="button" class="st-chip ${!galleryState.tag ? 'on' : ''}" data-gtag="">全部 (${galleryState.themes.length})</button>
@@ -1029,7 +1153,7 @@ window.PixelStudio = (() => {
             return `
             <div class="st-card" style="border-top-color:${esc(t.accent || '#ffcc4d')}">
               <div class="st-card-top">
-                <b>${esc(t.label)}</b>
+                <b>${esc(t.label)}${t._isCloudNew ? ' <span class="badge run" title="云端广场新增主题（已离线缓存）">🆕</span>' : ''}</b>
                 <button type="button" class="st-id" data-glink="${esc(t.slug)}" title="点击复制短链 ?theme=${esc(t.slug)}">#${esc(t.slug)}</button>
               </div>
               <div class="st-card-meta">
@@ -1051,7 +1175,7 @@ window.PixelStudio = (() => {
         </div>`;
 
       el.querySelector('#galSearch').oninput = e => { galleryState.query = e.target.value; renderBody(); };
-      el.querySelector('#galSync').onclick = () => void fetchGallery(live ? 'online' : galleryState.source);
+      el.querySelector('#galSync').onclick = () => void fetchGallery('online');
       el.querySelectorAll('[data-gtag]').forEach(b => b.onclick = () => { galleryState.tag = b.dataset.gtag; renderBody(); });
       el.querySelectorAll('[data-gtry]').forEach(b => b.onclick = async () => {
         try { await loadCommunityPack(b.dataset.gtry, { remix: false }); setStatus(`▶ 试玩「${b.dataset.gtry}」`); }
@@ -1249,6 +1373,8 @@ window.PixelStudio = (() => {
     onThemeDeleted,
     refresh: () => { if (opened) { syncFootButtons(); renderTabs(); renderBody(); } },
     checkShareHash,
+    fetchGallery,
+    fetchCommunityPackBySlug,
     loadCommunityPack,
     buildSubmitUrl,
   };

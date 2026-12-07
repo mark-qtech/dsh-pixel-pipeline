@@ -242,13 +242,14 @@
       const cls = 'bub' + ((s.id === selectedId || s.id === hoveredId) ? ' focus' : '')
         + (s.waitingFor === 'approval' ? ' wait' : '')
         + (s.waitingFor === 'question' ? ' ask' : '')
-        + ((s.stalled || s.alert > 0) ? ' err' : '')
+        + ((s.stalled || s.alert > 0) ? ' err' : ((s.ctxPct || 0) >= 80 ? ' ctx-hot' : ''))
         + (s.parent ? ' sub' : '');
       if (el._cls !== cls) { el._cls = cls; el.className = cls; }
-      const shown = s.quip || s.activity, key = s.label + '|' + shown + '|' + s.color;
+      const shown = s.quip || s.activity, ws = !s.parent && s.workspace ? s.workspace : '';
+      const key = s.label + '|' + ws + '|' + shown + '|' + s.color;
       if (el._key !== key) {
         el._key = key;
-        el.innerHTML = `<i style="background:${s.color}"></i><b>${esc(s.label)}</b><span>${esc(shown)}</span>`;
+        el.innerHTML = `<i style="background:${s.color}"></i><b>${esc(s.label)}</b>${ws ? `<em>${esc(ws)}</em>` : ''}<span>${esc(shown)}</span>`;
         dirtyBubEls.push(el);
       } else if (!el._pxW) {
         dirtyBubEls.push(el);
@@ -302,22 +303,52 @@
 
   const steerInput = document.getElementById('steerInput');
   const steerBtn = document.getElementById('btnSteer');
+  const miniSessSel = document.getElementById('miniSessSel');
+  const miniSteerInput = document.getElementById('miniSteerInput');
+  const miniSteerBtn = document.getElementById('btnMiniSteer');
 
   function syncSteerBar(s) {
-    if (!steerInput || !steerBtn) return;
     const isIdle = !s || s.status !== 'running';
-    steerInput.placeholder = isIdle
-      ? '💬 追加任务 (agent.followup)：给空闲会话发下一轮任务…'
-      : '💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话…';
-    steerBtn.textContent = isIdle ? '续问' : '纠偏';
+    if (steerInput && steerBtn) {
+      steerInput.placeholder = isIdle
+        ? '💬 追加任务 (agent.followup)：给空闲会话发下一轮任务… (快捷键 S)'
+        : '💬 插话纠偏 (agent.steer)：给正在跑的会话塞一句话… (快捷键 S)';
+      steerBtn.textContent = isIdle ? '续问' : '纠偏';
+    }
+    if (miniSteerInput && miniSteerBtn) {
+      miniSteerInput.placeholder = isIdle ? '💬 追加下一轮任务…' : '💬 插话纠偏…';
+      miniSteerBtn.textContent = isIdle ? '续问' : '纠偏';
+    }
   }
 
-  // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 死循环预警 + 水位 + 耗时条）
+  function runSessionAction(s, act, val) {
+    if (!s) return;
+    if (act === 'approve') Sim.resolveWait(s.id);
+    else if (act === 'reject') Sim.isLive() ? Sim.resolveWait(s.id, 'abort') : Sim.trigger('abort', s.id);
+    else if (act === 'answer') Sim.resolveWait(s.id, val);
+    else if (act === 'unstick') Sim.resolveWait(s.id, 'retry');
+    else if (act === 'abort') Sim.isLive() ? Sim.cancelSession(s.id) : Sim.trigger('abort', s.id);
+    else if (act === 'jump') {
+      Sim.jumpToSession(s.id);
+      hintEl.innerHTML = Sim.isLive()
+        ? `<b>↗ 跳转会话</b>已定位并请求切换到 ${esc(s.label)}（${esc(s.task)}）。`
+        : `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
+    }
+    renderPanels();
+  }
+
+  function getOrderedSessions() {
+    const all = [...Sim.sessions.values()], ordered = [];
+    all.filter(s => !s.parent).forEach(p => { ordered.push(p); all.filter(c => c.parent === p.id).forEach(c => ordered.push(c)); });
+    return ordered;
+  }
+
+  // 右侧：聚焦会话检查器（等审批/等提问/卡死快捷处理 + 一键跳转 + 死循环/上下文红线预警 + 水位 + 耗时条）
   function renderInspector() {
     ensureSelected();
     const s = selectedId && Sim.sessions.get(selectedId);
     syncSteerBar(s);
-    if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/处理待办）</div>'; return; }
+    if (!s) { inspEl.innerHTML = '<div class="empty">点击任意小人查看实时状态（双击可戳它/处理待办 · 快捷键 [ ] 切换）</div>'; return; }
     const st = Art.STAGES[s.logical ?? s.stage];
     const dots = Art.STAGES.map((x, i) => `<span class="dot ${i === (s.logical ?? s.stage) ? 'now' : ''}" title="${i + 1}.${x.name}">${i + 1}</span>`).join('');
     const tools = Object.entries(s.toolsUsed).map(([k, v]) => `<code>${esc(k)} ×${v}</code>`).join(' ') || '<span class="mute">尚未调用工具</span>';
@@ -328,31 +359,32 @@
       : s.alert > 0 ? ['err', '异常/重试']
       : s.status === 'running' ? ['run', '执行中'] : ['idle', '待机'];
 
-    // 快捷处理入口按钮组
     let actions = '';
     if (s.waitingFor === 'approval') {
-      actions = `<div class="act-row"><button class="btn-ok" data-act="approve">✅ 批准放行</button><button class="btn-bad" data-act="reject">✋ 拒绝并中断</button></div>`;
+      actions = `<div class="act-row"><button class="btn-ok" data-act="approve" title="快捷键 Y">✅ 批准放行 (Y)</button><button class="btn-bad" data-act="reject" title="快捷键 N">✋ 拒绝并中断 (N)</button></div>`;
     } else if (s.waitingFor === 'question') {
-      const opts = (s.questionOpts || ['继续', '跳过']).map(o => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
+      const opts = (s.questionOpts || ['继续', '跳过']).map((o, idx) => `<button class="btn-ask" data-act="answer" data-val="${esc(o)}">💬 ${esc(o)}${idx === 0 ? ' (Y)' : ''}</button>`).join('');
       actions = `<div class="act-row">${opts}</div>`;
     } else if (s.stalled) {
-      actions = `<div class="act-row"><button class="btn-ok" data-act="unstick">🔄 跳过并继续</button><button class="btn-bad" data-act="abort">🔪 终止卡死</button></div>`;
+      actions = `<div class="act-row"><button class="btn-ok" data-act="unstick" title="快捷键 Y">🔄 跳过并继续 (Y)</button><button class="btn-bad" data-act="abort" title="快捷键 N">🔪 终止卡死 (N)</button></div>`;
     }
 
-    // 死循环预警条
     const loopBanner = (s.loopSteps >= 3 && s.status === 'running')
       ? `<div class="warn-loop"><span>🌀 死循环预警：推理 ⇄ 工具已连续往返 <b>${s.loopSteps}</b> 步</span><button class="btn-bad" data-act="abort">🛑 介入</button></div>` : '';
+    const ctxBanner = (s.ctxPct >= 80)
+      ? `<div class="warn-ctx"><span>🔴 上下文红线预警（<b>${s.ctxPct}%</b> ≥ 80%）：接近窗口上限，建议尽快压缩或新开会话</span></div>` : '';
 
-    const ctxCol = s.ctxPct > 80 ? 'var(--bad)' : s.ctxPct > 60 ? 'var(--hi)' : 'var(--cool)';
+    const ctxCol = s.ctxPct >= 80 ? 'var(--bad)' : s.ctxPct > 60 ? 'var(--hi)' : 'var(--cool)';
     const tb = timeBarHTML(s.timeBy);
     const cancelBtn = s.status === 'running'
-      ? `<button class="jump btn-bad" data-act="abort" title="立即中断本轮 (agent.cancel)">🛑 中断</button>` : '';
+      ? `<button class="jump btn-bad" data-act="abort" title="立即中断本轮 (agent.cancel / 快捷键 N)">🛑 中断</button>` : '';
+    const wsHtml = s.workspace ? `<code class="ws-tag" title="工作区目录">📁 ${esc(s.workspace)}</code>` : '';
 
     inspEl.innerHTML = `
       <div class="insp-head">
         <span class="chip" style="background:${s.color}"></span>
         <div class="insp-title">
-          <div><b>${esc(s.label)}</b> ${esc(s.task)}</div>
+          <div><b>${esc(s.label)}</b> ${wsHtml}${esc(s.task)}</div>
           <div class="mute">${esc(st.name)}（${esc(st.place)}） · 第${s.turn || 1}轮${s.step ? ` 步${s.step}` : ''} · ${(s.tokens / 1000).toFixed(1)}k tok</div>
         </div>
         <div class="insp-r">
@@ -362,10 +394,10 @@
         </div>
       </div>
       <div class="insp-now">${esc(s.quip || s.activity)}</div>
-      ${actions}${loopBanner}
+      ${actions}${loopBanner}${ctxBanner}
       <div class="pipe">${dots}</div>
       <div class="meters">
-        <div class="mrow"><span>上下文水位</span><b>${s.ctxPct}%${s.ctxPct > 75 ? ' ⚠' : ''}</b></div>
+        <div class="mrow"><span>上下文水位</span><b>${s.ctxPct}%${s.ctxPct >= 80 ? ' 🔴' : s.ctxPct > 75 ? ' ⚠' : ''}</b></div>
         <div class="bar-bg"><i style="width:${s.ctxPct}%;background:${ctxCol}"></i></div>
         <div class="mrow" style="margin-top:5px"><span>耗时分布</span><span class="mute">${tb.label}</span></div>
         ${tb.bar}
@@ -374,68 +406,71 @@
       <ul class="hist">${hist || '<li class="mute">等待事件…</li>'}</ul>`;
 
     inspEl.querySelectorAll('[data-act]').forEach(btn => {
-      btn.onclick = () => {
-        const a = btn.dataset.act;
-        if (a === 'approve') Sim.resolveWait(s.id);
-        else if (a === 'reject') Sim.isLive() ? Sim.resolveWait(s.id, 'abort') : Sim.trigger('abort', s.id);
-        else if (a === 'answer') Sim.resolveWait(s.id, btn.dataset.val);
-        else if (a === 'unstick') Sim.resolveWait(s.id, 'retry');
-        else if (a === 'abort') Sim.isLive() ? Sim.cancelSession(s.id) : Sim.trigger('abort', s.id);
-        else if (a === 'jump') {
-          Sim.jumpToSession(s.id);
-          hintEl.innerHTML = Sim.isLive()
-            ? `<b>↗ 跳转会话</b>已定位并请求切换到 ${esc(s.label)}（${esc(s.task)}）。`
-            : `<b>↗ 跳转会话</b>已定位到 ${esc(s.label)}（${esc(s.task)}）——接入 DSH 插件后将直接切到该会话页签。`;
-        }
-        renderPanels();
-      };
+      btn.onclick = () => runSessionAction(s, btn.dataset.act, btn.dataset.val);
     });
   }
 
-  // 迷你置顶视图阻塞提醒条
+  // 迷你置顶视图阻塞提醒条（支持迷你窗内直接批准/拒绝/回答/处理卡死）
   function renderMiniAlert() {
     const blockers = [...Sim.sessions.values()].filter(s => s.waitingFor || s.stalled);
     if (!blockers.length) { miniAlertEl.hidden = true; return; }
     const b = blockers[0];
     const kind = b.stalled ? `⏱ 卡住 ${Math.floor(b.stallSec)}s` : b.waitingFor === 'question' ? '❓ 等你回答' : '✋ 等你批准';
+    let quickBtns = '';
+    if (b.waitingFor === 'approval') {
+      quickBtns = `<button type="button" class="ma-ok" data-ma="approve">✅ 批准</button><button type="button" class="ma-bad" data-ma="reject">✋ 拒绝</button>`;
+    } else if (b.waitingFor === 'question') {
+      quickBtns = (b.questionOpts || ['继续', '跳过']).slice(0, 2).map(o => `<button type="button" class="ma-ask" data-ma="answer" data-val="${esc(o)}">💬 ${esc(o)}</button>`).join('');
+    } else if (b.stalled) {
+      quickBtns = `<button type="button" class="ma-ok" data-ma="unstick">🔄 继续</button><button type="button" class="ma-bad" data-ma="abort">🔪 终止</button>`;
+    }
     miniAlertEl.hidden = false;
-    miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b> ${kind}（共 ${blockers.length} 项待处理）</span>` +
-      `<span class="ma-btns"><button type="button" data-ma="expand">🗖 完整视图处理</button><button type="button" data-ma="jump">↗ 跳转会话</button></span>`;
-    miniAlertEl.querySelector('[data-ma="expand"]').onclick = () => {
-      selectedId = b.id;
-      if (isPinnedWindow) setPinnedViewMode(false, true);
-      else document.body.classList.remove('mini');
-      renderPanels();
-    };
-    miniAlertEl.querySelector('[data-ma="jump"]').onclick = () => {
-      selectedId = b.id;
-      Sim.jumpToSession(b.id);
-      renderPanels();
-    };
+    miniAlertEl.innerHTML = `<span>⚠ <b>${esc(b.label)}</b>${b.workspace ? ` <code class="ws-tag">${esc(b.workspace)}</code>` : ''} ${kind}${blockers.length > 1 ? `（+${blockers.length - 1}）` : ''}</span>` +
+      `<span class="ma-btns">${quickBtns}<button type="button" data-ma="jump">↗ 跳转</button><button type="button" data-ma="expand">🗖 展开</button></span>`;
+    miniAlertEl.querySelectorAll('[data-ma]').forEach(btn => {
+      btn.onclick = () => {
+        const ma = btn.dataset.ma;
+        selectedId = b.id;
+        if (ma === 'expand') {
+          if (isPinnedWindow) setPinnedViewMode(false, true);
+          else document.body.classList.remove('mini');
+          renderPanels();
+        } else {
+          runSessionAction(b, ma, btn.dataset.val);
+        }
+      };
+    });
   }
 
   function renderSessions() {
     ensureSelected();
-    const all = [...Sim.sessions.values()];
-    const mainCount = all.filter(s => !s.parent).length, subCount = all.length - mainCount;
+    const ordered = getOrderedSessions();
+    const mainCount = ordered.filter(s => !s.parent).length, subCount = ordered.length - mainCount;
     document.getElementById('sessCount').textContent = `${mainCount} 主会话${subCount ? ` + ${subCount} 子代理` : ''}（1:1）`;
-    const ordered = [];
-    all.filter(s => !s.parent).forEach(p => { ordered.push(p); all.filter(c => c.parent === p.id).forEach(c => ordered.push(c)); });
     sessEl.innerHTML = ordered.map(s => {
       const b = s.stalled ? ['err', '卡死']
         : s.waitingFor === 'approval' ? ['wait', '待批']
         : s.waitingFor === 'question' ? ['ask', '待答']
         : s.alert > 0 ? ['err', '异常']
         : s.status === 'running' ? ['run', '运行'] : ['idle', '待机'];
+      const wsTag = !s.parent && s.workspace ? `<code class="ws-tag">${esc(s.workspace)}</code>` : '';
       return `<div class="sess ${s.parent ? 'child' : ''} ${selectedId === s.id ? 'sel' : ''}" data-id="${s.id}">
         <span class="chip" style="background:${s.color}"></span>
         <div class="sinfo">
-          <div class="srow"><b>${esc(s.label)}</b> <span class="stask">${esc(s.task)}</span></div>
+          <div class="srow"><b>${esc(s.label)}</b> ${wsTag}<span class="stask">${esc(s.task)}</span></div>
           <div class="sact">${esc(s.quip || s.activity)}</div>
         </div>
         <span class="badge ${b[0]}">${b[1]}</span>
       </div>`;
     }).join('');
+    if (miniSessSel) {
+      const optKey = ordered.map(s => `${s.id}:${s.label}:${s.workspace || ''}`).join('|');
+      if (miniSessSel._optKey !== optKey) {
+        miniSessSel._optKey = optKey;
+        miniSessSel.innerHTML = ordered.map(s => `<option value="${esc(s.id)}">${esc(s.label)}${s.workspace && !s.parent ? ` · ${esc(s.workspace)}` : ''}</option>`).join('');
+      }
+      if (selectedId && miniSessSel.value !== selectedId) miniSessSel.value = selectedId;
+    }
     renderMiniAlert();
   }
 
@@ -498,20 +533,26 @@
   document.getElementById('closeReport').onclick = () => { modal.hidden = true; };
   modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
 
-  // 插话纠偏 / 续问 (agent.steer / agent.followup)
-  function submitSteer() {
-    const txt = steerInput.value.trim();
-    if (!txt || !selectedId) return;
-    const s = Sim.sessions.get(selectedId);
+  // 插话纠偏 / 续问 (agent.steer / agent.followup) — 同时支持完整视图与迷你置顶窗
+  function submitSteerFrom(inputEl, targetSid) {
+    if (!inputEl) return;
+    const txt = inputEl.value.trim(), sid = targetSid || selectedId;
+    if (!txt || !sid) return;
+    selectedId = sid;
+    const s = Sim.sessions.get(sid);
     const isIdle = !s || s.status !== 'running';
-    Sim.steerSession(selectedId, txt);
-    steerInput.value = '';
+    Sim.steerSession(sid, txt);
+    inputEl.value = '';
     hintEl.innerHTML = isIdle
-      ? `<b>📢 已向 ${esc(s ? s.label : selectedId)} 追加任务（agent.followup）</b>「${esc(txt)}」——已入队开启下一轮。`
-      : `<b>📢 已向 ${esc(s ? s.label : selectedId)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
+      ? `<b>📢 已向 ${esc(s ? s.label : sid)} 追加任务（agent.followup）</b>「${esc(txt)}」——已入队开启下一轮。`
+      : `<b>📢 已向 ${esc(s ? s.label : sid)} 插话纠偏（agent.steer）</b>「${esc(txt)}」——将在下一步生效。`;
+    renderPanels();
   }
-  steerBtn.onclick = submitSteer;
-  steerInput.onkeydown = e => { if (e.key === 'Enter') submitSteer(); };
+  if (steerBtn) steerBtn.onclick = () => submitSteerFrom(steerInput, selectedId);
+  if (steerInput) steerInput.onkeydown = e => { if (e.key === 'Enter') submitSteerFrom(steerInput, selectedId); };
+  if (miniSessSel) miniSessSel.onchange = e => { selectedId = e.target.value; renderPanels(); };
+  if (miniSteerBtn) miniSteerBtn.onclick = () => submitSteerFrom(miniSteerInput, miniSessSel?.value || selectedId);
+  if (miniSteerInput) miniSteerInput.onkeydown = e => { if (e.key === 'Enter') submitSteerFrom(miniSteerInput, miniSessSel?.value || selectedId); };
 
   // 外部始终置顶窗口（📌 置顶）与双视图切换（迷你视图 / 完整视图）
   const $ = id => document.getElementById(id);
@@ -526,7 +567,7 @@
   })();
 
   const PIN_VIEW_KEY = 'dsh_pixel_world_pin_view';
-  const MINI_SIZE = { w: 520, h: 350 };
+  const MINI_SIZE = { w: 520, h: 380 };
   const FULL_SIZE = { w: 980, h: 640 };
   const btnViewMode = $('btnViewMode'), btnPin = $('btnPin');
 
@@ -746,6 +787,114 @@
     }
   });
   window.PixelWorldApp = { setPinnedViewMode, openExternalPinnedWindow };
+
+  // 系统桌面通知（严格默认关闭 🔕，用户手动点击开启并授权后才推送）
+  const NOTIF_KEY = 'dsh_pixel_world_notif';
+  const btnNotif = $('btnNotif');
+  const notifCool = new Map();
+  let notifOn = false;
+  try {
+    notifOn = localStorage.getItem(NOTIF_KEY) === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+  } catch (_) {}
+  function syncNotifBtn() {
+    if (!btnNotif) return;
+    btnNotif.classList.toggle('on', notifOn);
+    btnNotif.textContent = notifOn ? '🔔 通知开' : '🔕 通知关';
+  }
+  syncNotifBtn();
+  if (btnNotif) {
+    btnNotif.onclick = async () => {
+      if (notifOn) {
+        notifOn = false;
+        try { localStorage.setItem(NOTIF_KEY, '0'); } catch (_) {}
+        syncNotifBtn();
+        hintEl.innerHTML = '<b>🔕 已关闭系统桌面通知</b>';
+        return;
+      }
+      if (typeof Notification === 'undefined') {
+        hintEl.innerHTML = '<b>🔕 无法开启桌面通知</b>当前运行环境不支持 Notification API。';
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        try { perm = await Notification.requestPermission(); } catch (_) {}
+      }
+      if (perm !== 'granted') {
+        hintEl.innerHTML = '<b>🔕 桌面通知未获授权</b>请在浏览器或系统通知设置中允许通知后再试。';
+        return;
+      }
+      notifOn = true;
+      try { localStorage.setItem(NOTIF_KEY, '1'); } catch (_) {}
+      syncNotifBtn();
+      hintEl.innerHTML = '<b>🔔 已开启系统桌面通知</b>待批准、待提问、工具卡死、连续 429 限流或主会话完成时将推送提醒。';
+    };
+  }
+  Sim.onEvent((ev, s) => {
+    if (!notifOn || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !s) return;
+    const k = ev.kind, d = ev.data || {};
+    let title = '', body = '';
+    const tagRepo = s.workspace ? `[${s.workspace}] ` : '';
+    if (k === 'approval/wait') { title = `✋ ${s.label} ${tagRepo}等待你批准`; body = d.target || s.task; }
+    else if (k === 'question/wait') { title = `❓ ${s.label} ${tagRepo}等你回答`; body = d.question || s.task; }
+    else if (k === 'agent/stalled') { title = `⏱ ${s.label} ${tagRepo}工具超时卡住`; body = `${d.target || s.tool || 'tool'} (${Math.round(d.sec || s.stallSec || 15)}s)`; }
+    else if (k === 'llm/retry' && (s.retriesInTurn >= 2 || Sim.weather.level === 'storm')) { title = `⚡ ${s.label} ${tagRepo}连续限流重试`; body = d.summary || '模型 429 限流退避中'; }
+    else if (k === 'turn/end' && !s.parent) {
+      const ok = !d.reason || d.reason.kind === 'completed';
+      title = `${ok ? '✅' : '🛑'} ${s.label} ${tagRepo}${ok ? '本轮已完成' : '本轮中断'}`;
+      body = s.task;
+    }
+    if (!title) return;
+    const coolKey = `${s.id}:${k}`, now = Date.now();
+    if ((notifCool.get(coolKey) || 0) > now) return;
+    notifCool.set(coolKey, now + 8000);
+    try {
+      const n = new Notification(title, { body, tag: coolKey });
+      n.onclick = () => {
+        try { window.focus(); } catch (_) {}
+        selectedId = s.id;
+        Sim.jumpToSession(s.id);
+        renderPanels();
+        try { n.close(); } catch (_) {}
+      };
+    } catch (_) {}
+  });
+
+  // 全局键盘快捷键：Y 批准/首项放行 · N 拒绝/中断 · S 聚焦纠偏输入 · [ / ] 切换会话
+  window.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const ae = document.activeElement, tag = ae ? ae.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable) return;
+    if (document.querySelector('.modal:not([hidden])')) return;
+    const key = e.key;
+    if (key === 's' || key === 'S') {
+      const box = document.body.classList.contains('mini') ? miniSteerInput : steerInput;
+      if (box) { e.preventDefault(); box.focus(); }
+      return;
+    }
+    if (key === '[' || key === ']') {
+      const ordered = getOrderedSessions();
+      if (!ordered.length) return;
+      e.preventDefault();
+      const idx = Math.max(0, ordered.findIndex(x => x.id === selectedId));
+      const next = ordered[(idx + (key === ']' ? 1 : -1) + ordered.length) % ordered.length];
+      selectedId = next.id;
+      renderPanels();
+      return;
+    }
+    if (key === 'y' || key === 'Y' || key === 'n' || key === 'N') {
+      const sel = selectedId && Sim.sessions.get(selectedId);
+      const t = (sel && (sel.waitingFor || sel.stalled)) ? sel : ([...Sim.sessions.values()].find(x => x.waitingFor || x.stalled) || sel);
+      if (!t) return;
+      if (key === 'y' || key === 'Y') {
+        if (t.waitingFor === 'approval') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'approve'); }
+        else if (t.waitingFor === 'question') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'answer', (t.questionOpts || ['继续'])[0]); }
+        else if (t.stalled) { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'unstick'); }
+      } else {
+        if (t.waitingFor === 'approval') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'reject'); }
+        else if (t.stalled || t.status === 'running') { e.preventDefault(); selectedId = t.id; runSessionAction(t, 'abort'); }
+      }
+    }
+  });
 
   $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? '🔊 音效' : '🔇 音效'; if (Sim.sfx.on) Sim.sfx.play('done'); };
   $('btnAdd').onclick = () => Sim.addSession();

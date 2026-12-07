@@ -560,7 +560,11 @@ window.PixelArt = (() => {
     }
     if (s.alert > 0) drawAlert(px, y - 12);
     else if (s.loopSteps >= 3 && s.status === 'running') drawDizzy(px, y, t);
-    else if (s.stage === 7 && !walking && s.status === 'idle' && !(s.meetT > 0)) drawZzz(px, y, t, s.born);
+    else if ((s.ctxPct || 0) >= 80) {
+      const pulse = Math.floor(t * 5) % 2, fill = Math.max(6, Math.min(8, Math.round((s.ctxPct || 80) / 100 * 8)));
+      R(px - 5, y - 8, 10, 4, P.k); R(px + 5, y - 7, 1, 2, pulse ? P.rd : P.dk);
+      R(px - 4, y - 7, fill, 2, pulse ? P.rd : P.or);
+    } else if (s.stage === 7 && !walking && s.status === 'idle' && !(s.meetT > 0)) drawZzz(px, y, t, s.born);
   }
 
   const CALM_WEATHER = { level: 'calm', k: { busy: 0, storm: 0 }, rainbow: 0 };

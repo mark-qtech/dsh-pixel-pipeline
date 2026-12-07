@@ -55,7 +55,7 @@
   @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
   @media (max-width:780px){main{grid-template-columns:1fr}}
   body.mini header{padding:5px 8px;gap:4px 6px}
-  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnNotif,body.mini #btnSfx,body.mini #btnBgm{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
   body.is-pinned.mini main{max-width:none;padding:6px}
@@ -79,12 +79,14 @@
 
   #bubbles{position:absolute;inset:0;pointer-events:none;z-index:3}
   .bub{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;
-    display:inline-flex;align-items:center;gap:4px;max-width:198px;
+    display:inline-flex;align-items:center;gap:4px;max-width:214px;
     padding:2px 6px;font-size:11px;line-height:1.25;white-space:nowrap;
     background:#0c1120e8;color:#ece7da;border:1px solid #485880;box-shadow:0 2px 0 #000a}
   .bub i{width:7px;height:7px;flex:none;display:inline-block}
   .bub b{color:#ffcc4d;font-weight:700}
+  .bub em{font-style:normal;font-size:10px;color:var(--cool);opacity:.92}
   .bub span{overflow:hidden;text-overflow:ellipsis}
+  .bub.ctx-hot{border-color:#ff5d6c}
   .bub.focus{background:#18223cf5;border-color:#ffcc4d;box-shadow:0 0 0 1px #ffcc4d,0 3px 0 #000c;z-index:5}
   .bub.wait{background:#332608f5;border-color:#ffec27;color:#fff7cc;z-index:6;animation:pulse .9s infinite alternate}
   .bub.ask{background:#0b2838f5;border-color:#7fe8ff;color:#e6fbff;z-index:6;animation:pulse .9s infinite alternate}
@@ -103,6 +105,13 @@
   body.mini #miniAlert{display:flex}
   #miniAlert .ma-btns{display:flex;gap:5px;flex-wrap:wrap;flex:none}
   #miniAlert button{background:#ffec27;color:#111;font-weight:700;padding:3px 8px}
+  #miniAlert button.ma-ok{background:var(--ok);color:#0b1a10}
+  #miniAlert button.ma-bad{background:var(--bad);color:#fff}
+  #miniAlert button.ma-ask{background:var(--cool);color:#091822}
+  #miniSteerBar{display:none;gap:5px;align-items:center;padding:5px 8px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line)}
+  body.mini #miniSteerBar{display:flex}
+  #miniSteerBar select{max-width:136px;padding:4px 6px}
+  #miniSteerBar input{flex:1;min-width:0;width:auto;padding:4px 7px}
 
   .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line)}
   .bar .lbl{color:var(--mute);font-size:12px;margin-right:2px}
@@ -126,6 +135,9 @@
   .btn-ok{background:var(--ok);color:#0b1a10;font-weight:700;padding:4px 9px;font-size:11px}
   .btn-ask{background:var(--cool);color:#091822;font-weight:700;padding:4px 9px;font-size:11px}
   .btn-bad{background:var(--bad);color:#fff;font-weight:700;padding:4px 9px;font-size:11px}
+  .ws-tag{display:inline-block;font-size:10px;padding:0 4px;background:var(--sub);color:var(--cool);border:1px solid var(--line);margin-right:3px;vertical-align:0}
+  .warn-ctx{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;padding:5px 8px;
+    background:#3a1018;border:1px solid var(--bad);color:#ffd5da;font-size:11px}
   .warn-loop{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;padding:6px 8px;
     background:#381c08;border:1px solid #ffa300;color:#ffe0a3;font-size:11px}
 
@@ -306,6 +318,7 @@
     <button id="btnReport">📊 战报</button>
     <button id="btnViewMode" title="在置顶窗口内切换迷你视图与完整视图" hidden>🗖 完整视图</button>
     <button id="btnPin" title="在外部打开始终置顶的独立窗口（置顶状态下可自由切换迷你/完整视图）">📌 置顶</button>
+    <button id="btnNotif" title="系统桌面通知（默认关闭，点击开启阻塞/限流/完成提醒）">🔕 通知关</button>
     <button id="btnSfx">🔇 音效</button>
     <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
   </div>
@@ -320,6 +333,11 @@
       <div id="achBanner" class="ach-banner"></div>
     </div>
     <div id="miniAlert" hidden></div>
+    <div id="miniSteerBar">
+      <select id="miniSessSel" title="选择要指令介入的会话"></select>
+      <input id="miniSteerInput" type="text" placeholder="💬 迷你窗直接插话纠偏 / 续问…">
+      <button id="btnMiniSteer">纠偏</button>
+    </div>
     <div class="bar">
       <span class="lbl">原型演戏开关（仅模拟测试用，接真实 DSH 后自动隐藏）：</span>
       <button id="btnAdd">＋ 新会话</button>
@@ -395,16 +413,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.3.3"></script>
-<script src="themes.js?v=0.3.3"></script>
-<script src="theme-train.js?v=0.3.3"></script>
-<script src="theme-xianxia.js?v=0.3.3"></script>
-<script src="themekit.js?v=0.3.3"></script>
-<script src="packs-shows-a.js?v=0.3.3"></script>
-<script src="packs-shows-b.js?v=0.3.3"></script>
-<script src="sim.js?v=0.3.3"></script>
-<script src="fun.js?v=0.3.3"></script>
-<script src="studio.js?v=0.3.3"></script>
-<script src="app.js?v=0.3.3"></script>
+<script src="art.js?v=0.4.0"></script>
+<script src="themes.js?v=0.4.0"></script>
+<script src="theme-train.js?v=0.4.0"></script>
+<script src="theme-xianxia.js?v=0.4.0"></script>
+<script src="themekit.js?v=0.4.0"></script>
+<script src="packs-shows-a.js?v=0.4.0"></script>
+<script src="packs-shows-b.js?v=0.4.0"></script>
+<script src="sim.js?v=0.4.0"></script>
+<script src="fun.js?v=0.4.0"></script>
+<script src="studio.js?v=0.4.0"></script>
+<script src="app.js?v=0.4.0"></script>
 </body>
 </html>

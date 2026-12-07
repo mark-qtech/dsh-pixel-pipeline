@@ -4,7 +4,9 @@ import z from '@deepseek-ai/schemastery'
 import { BodyParseError, admitOwner, readJsonBody, requirePostGuards, securityHeaders, sendEmpty, sendJson } from './server/auth.js'
 import { createRuntimeAdapter } from './server/adapter.js'
 import { createPinWindowManager } from './server/pin-window.js'
+import { safeSummary } from './server/sanitize.js'
 import { createThemeGenerator } from './server/theme-gen.js'
+import { sanitizeThemePack } from './server/theme-schema.js'
 
 export const name = 'dsh-pixel-world'
 export const inject = ['webServer', 'connection']
@@ -18,6 +20,35 @@ export const Config = z.object({
 const PREFIX = '/pixel-world'
 const SSE_HEARTBEAT_MS = 15_000
 const PKG_DIR = import.meta.dirname
+const COMMUNITY_UPSTREAMS = [
+  'https://mark-qtech.github.io/dsh-pixel-world/community',
+  'https://raw.githubusercontent.com/mark-qtech/dsh-pixel-world/main/community',
+]
+
+function sanitizeCommunityEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const slug = String(raw.slug || raw.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 64)
+  if (!slug) return null
+  const label = safeSummary(String(raw.label || slug), 40)
+  if (!label) return null
+  const urlStr = typeof raw.authorUrl === 'string' ? raw.authorUrl.trim() : ''
+  const authorUrl = /^https?:\/\/[^\s"'<>]{3,160}$/i.test(urlStr) ? urlStr : ''
+  const accent = /^#[0-9a-f]{3,8}$/i.test(String(raw.accent || '')) ? String(raw.accent) : '#ffcc4d'
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags.slice(0, 6).map(t => safeSummary(String(t || ''), 16)).filter(Boolean)
+    : []
+  return {
+    slug,
+    id: safeSummary(String(raw.id || slug), 64) || slug,
+    label,
+    summary: safeSummary(String(raw.summary || ''), 120),
+    author: safeSummary(String(raw.author || ''), 32),
+    ...(authorUrl ? { authorUrl } : {}),
+    ...(raw.basedOn ? { basedOn: safeSummary(String(raw.basedOn), 40) } : {}),
+    accent,
+    tags,
+  }
+}
 
 const ALLOWLIST_PATHS = [
   ['index.html', 'text/html; charset=utf-8'],
@@ -67,13 +98,67 @@ function resolveStaticSpec(relPath) {
   return null
 }
 
-export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
+export function createHandlers(ctx, config = Config({}), { pinOptions, fetchImpl = globalThis.fetch } = {}) {
   const adapter = createRuntimeAdapter(ctx, {
     stallThresholdMs: () => (typeof config?.stallThresholdMs?.get === 'function' ? config.stallThresholdMs.get() : config?.stallThresholdMs) ?? 20_000,
   })
   const generateThemePack = createThemeGenerator(ctx, config, adapter)
   const fileCache = new Map()
   const activeSseResponses = new Set()
+
+  async function fetchRemoteCommunityJson(subPath) {
+    if (typeof fetchImpl !== 'function') throw new Error('fetch unavailable')
+    let lastErr = null
+    for (const base of COMMUNITY_UPSTREAMS) {
+      try {
+        const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(6000) : undefined
+        const resp = await fetchImpl(`${base}/${subPath}`, {
+          method: 'GET',
+          headers: { accept: 'application/json' },
+          signal,
+        })
+        if (!resp || !resp.ok) throw new Error(`HTTP ${resp?.status || 502}`)
+        return await resp.json()
+      } catch (err) {
+        lastErr = err
+      }
+    }
+    throw lastErr || new Error('upstream unreachable')
+  }
+
+  async function syncCommunity(body = {}) {
+    const action = body?.action === 'pack' ? 'pack' : 'index'
+    if (action === 'pack') {
+      const slug = typeof body?.slug === 'string' ? body.slug.trim().toLowerCase() : ''
+      if (!/^[a-z0-9_-]{1,64}$/.test(slug)) {
+        return { ok: false, status: 400, error: 'invalid theme slug' }
+      }
+      try {
+        const raw = await fetchRemoteCommunityJson(`themes/${slug}.json`)
+        const clean = sanitizeThemePack(raw)
+        if (!clean.ok) return { ok: false, status: 422, error: clean.errors.join('; ') || 'invalid theme pack' }
+        return { ok: true, status: 200, slug, pack: clean.pack }
+      } catch (err) {
+        return { ok: false, status: 502, error: safeSummary(err?.message || 'remote pack fetch failed', 64) }
+      }
+    }
+    try {
+      const data = await fetchRemoteCommunityJson('index.json')
+      const list = Array.isArray(data?.themes) ? data.themes : []
+      const seen = new Set()
+      const themes = []
+      for (const item of list.slice(0, 200)) {
+        const entry = sanitizeCommunityEntry(item)
+        if (entry && !seen.has(entry.slug)) {
+          seen.add(entry.slug)
+          themes.push(entry)
+        }
+      }
+      return { ok: true, status: 200, themes }
+    } catch (err) {
+      return { ok: false, status: 502, error: safeSummary(err?.message || 'community sync failed', 64) }
+    }
+  }
 
   const pinManager = createPinWindowManager({
     ...pinOptions,
@@ -211,6 +296,10 @@ export function createHandlers(ctx, config = Config({}), { pinOptions } = {}) {
     }
     if (path === `${PREFIX}/resolve`) {
       await handlePostBody(req, res, (body) => adapter.resolveInteraction(body.sid, body))
+      return
+    }
+    if (path === `${PREFIX}/community-sync`) {
+      await handlePostBody(req, res, (body) => syncCommunity(body))
       return
     }
     if (path === `${PREFIX}/theme-gen`) {

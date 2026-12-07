@@ -56,8 +56,9 @@ function findChromiumBinary(platform) {
   }
   if (platform === 'win32') {
     const roots = [
-      process.env['ProgramFiles(x86)'],
+      process.env.ProgramW6432,
       process.env.ProgramFiles,
+      process.env['ProgramFiles(x86)'],
       process.env.LOCALAPPDATA,
     ].filter(Boolean)
     const rels = [
@@ -90,11 +91,13 @@ function activateMainDshApp(platform) {
       execFile('open', ['dsh://open'], () => {})
     } else if (platform === 'win32') {
       execFile('cmd.exe', ['/c', 'start', '', 'dsh://open'], { windowsHide: true }, () => {})
+    } else if (platform === 'linux') {
+      execFile('xdg-open', ['dsh://open'], () => {})
     }
   } catch {}
 }
 
-function createWindowsTopmostController(spawnFn, targetPid = 0) {
+function createWindowsTopmostController(spawnFn, targetPid = 0, onReplace) {
   const safePid = Number.isInteger(targetPid) && targetPid > 0 ? targetPid : 0
   const psScript = [
     '$code = @"',
@@ -132,16 +135,24 @@ function createWindowsTopmostController(spawnFn, targetPid = 0) {
     '}',
   ].join('\n')
 
-  try {
-    const ps = spawnFn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript], {
-      stdio: ['pipe', 'ignore', 'ignore'],
-      windowsHide: true,
-    })
-    ps.unref?.()
-    return ps
-  } catch {
-    return null
+  const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript]
+  const opts = { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true }
+  const trySpawn = (bin, fallbackBin) => {
+    try {
+      const ps = spawnFn(bin, args, opts)
+      ps.unref?.()
+      ps.once?.('error', () => {
+        if (fallbackBin) {
+          const next = trySpawn(fallbackBin, '')
+          if (next) onReplace?.(next)
+        }
+      })
+      return ps
+    } catch {
+      return fallbackBin ? trySpawn(fallbackBin, '') : null
+    }
   }
+  return trySpawn('powershell.exe', 'pwsh.exe')
 }
 
 export function createPinWindowManager({
@@ -295,7 +306,7 @@ export function createPinWindowManager({
           const action = typeof body.action === 'string' ? body.action : ''
           if (action === 'resize') {
             const width = clampDim(body.width, 320, 2400, body.mini ? 520 : 980)
-            const height = clampDim(body.height, 220, 1600, body.mini ? 350 : 640)
+            const height = clampDim(body.height, 220, 1600, body.mini ? 380 : 640)
             sendCommand({ cmd: 'resize', width, height, mini: Boolean(body.mini) })
             sendJson(res, 200, { ok: true, width, height })
             return
@@ -383,12 +394,18 @@ export function createPinWindowManager({
     })
 
     if (platform === 'win32') {
-      auxProc = createWindowsTopmostController(spawnImpl, proc?.pid)
+      auxProc = createWindowsTopmostController(spawnImpl, proc?.pid, (next) => { auxProc = next })
       return { proc, mode: 'win32-edge-topmost' }
     }
     if (platform === 'linux') {
       setTimeout(() => {
-        try { execFile('wmctrl', ['-r', '像素世界', '-b', 'add,above'], () => {}) } catch {}
+        try {
+          execFile('wmctrl', ['-r', '像素世界', '-b', 'add,above'], (err) => {
+            if (err) {
+              try { execFile('xdotool', ['search', '--name', '像素世界|Pixel World', 'windowstate', '--add', 'ABOVE'], () => {}) } catch {}
+            }
+          })
+        } catch {}
       }, 900).unref?.()
     }
     return { proc, mode: 'chromium-app' }
@@ -401,7 +418,7 @@ export function createPinWindowManager({
     }
 
     const width = mini ? 520 : 980
-    const height = mini ? 350 : 640
+    const height = mini ? 380 : 640
     const boundPort = await startLoopbackServer()
     pendingTicket = randomBytes(32).toString('base64url')
     const cleanTheme = sanitizeThemeId(theme)
@@ -441,7 +458,13 @@ export function createPinWindowManager({
     if (!openState || !childProc) return false
     if (sendCommand({ cmd: 'focus' })) return true
     if (platform === 'linux') {
-      try { execFile('wmctrl', ['-a', '像素世界'], () => {}) } catch {}
+      try {
+        execFile('wmctrl', ['-a', '像素世界'], (err) => {
+          if (err) {
+            try { execFile('xdotool', ['search', '--name', '像素世界|Pixel World', 'windowactivate'], () => {}) } catch {}
+          }
+        })
+      } catch {}
     }
     return false
   }

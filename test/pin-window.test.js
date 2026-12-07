@@ -133,7 +133,7 @@ test('external pin loopback server enforces single-use ticket, HttpOnly cookie, 
     assert.equal(openRes.jsonBody.open, true)
     assert.equal(launched.length, 1)
     assert.equal(launched[0].width, 520)
-    assert.equal(launched[0].height, 350)
+    assert.equal(launched[0].height, 380)
     assert.ok(uiEvents.some(e => e.kind === 'dsh/pin-status' && e.data.open === true))
 
     const port = handlers.pinManager.getPort()
