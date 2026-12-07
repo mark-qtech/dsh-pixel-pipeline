@@ -253,7 +253,7 @@ test('index.html, app.js, and studio.js expose converged pin controls and minima
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
   const studioCode = readFileSync(resolve(ROOT, 'studio.js'), 'utf8')
-  for (const id of ['btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar', 'stSubmit']) {
+  for (const id of ['btnDelTheme', 'btnPin', 'btnViewMode', 'btnStudio', 'btnGallery', 'studioDock', 'stDraftBar', 'stDelete', 'stSubmit']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
   for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar', 'studioModal']) {
@@ -267,9 +267,13 @@ test('index.html, app.js, and studio.js expose converged pin controls and minima
   assert.match(appCode, /setPinnedViewMode/)
   assert.match(appCode, /documentPictureInPicture/)
   assert.match(appCode, /loadCommunityPack/)
+  assert.match(appCode, /btnDelTheme/)
+  assert.match(appCode, /onThemeDeleted/)
   assert.match(studioCode, /pixel-world\/ds-theme-prompt/)
   assert.match(studioCode, /dsh\/theme-ready/)
   assert.match(studioCode, /community\/index\.json/)
+  assert.match(studioCode, /data-guninst/)
+  assert.match(studioCode, /deleteUserTheme/)
 })
 
 test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () => {
@@ -543,4 +547,43 @@ test('generateShortId and PixelThemeKit.genId are high-performance, monotonic, a
   const elapsedMs = performance.now() - t0
   assert.equal(seen.size, 10_000)
   assert.ok(elapsedMs < 500, `expected 10k IDs in <500ms, took ${elapsedMs.toFixed(1)}ms`)
+})
+
+test('PixelThemeKit.loadUser migrates legacy packs and removeUser prevents resurrection on reload', () => {
+  const ls = new Map()
+  const catCafe = JSON.parse(readFileSync(resolve(ROOT, 'community/themes/cat-cafe.json'), 'utf8'))
+  ls.set('dsh_pixel_user_packs', JSON.stringify({ u_cat_cafe: { ...catCafe, id: 'u_cat_cafe' } }))
+
+  const makeSandbox = () => {
+    const sb = {
+      console, Math, Date, JSON, Object, Array, Number, String, Boolean, Map, Set, RegExp,
+      location: { href: 'http://localhost:3120/pixel-world/' },
+      localStorage: {
+        getItem: (k) => ls.get(k) ?? null,
+        setItem: (k, v) => ls.set(k, String(v)),
+        removeItem: (k) => ls.delete(k),
+      },
+      document: { body: { style: { setProperty() {}, removeProperty() {} } } },
+    }
+    sb.window = sb
+    for (const f of ['art.js', 'themekit.js']) {
+      vm.runInNewContext(readFileSync(resolve(ROOT, f), 'utf8'), sb, { filename: f })
+    }
+    return sb
+  }
+
+  const sb1 = makeSandbox()
+  sb1.PixelThemeKit.loadUser()
+  assert.ok(sb1.PixelThemeKit.userPacks.u_cat_cafe)
+  assert.equal(ls.has('dsh_pixel_user_packs'), false, 'legacy storage key should be cleared after migration')
+
+  sb1.PixelThemeKit.removeUser('u_cat_cafe')
+  assert.equal(sb1.PixelThemeKit.userPacks.u_cat_cafe, undefined)
+  assert.equal(sb1.PixelArt.THEMES.u_cat_cafe, undefined)
+
+  // Reloading in a fresh sandbox must not resurrect deleted theme
+  const sb2 = makeSandbox()
+  sb2.PixelThemeKit.loadUser()
+  assert.equal(sb2.PixelThemeKit.userPacks.u_cat_cafe, undefined)
+  assert.equal(sb2.PixelArt.THEMES.u_cat_cafe, undefined)
 })

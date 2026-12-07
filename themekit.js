@@ -810,12 +810,35 @@ window.PixelThemeKit = (() => {
   function persist() { try { localStorage.setItem(LS, JSON.stringify(userPacks)); } catch (_) {} }
   function loadUser() {
     let legacy = {}, cur = {};
-    try { legacy = JSON.parse(localStorage.getItem('dsh_pixel_user_packs') || '{}'); } catch (_) {}
+    let hasLegacy = false;
+    try {
+      const rawLegacy = localStorage.getItem('dsh_pixel_user_packs');
+      if (rawLegacy) { legacy = JSON.parse(rawLegacy); hasLegacy = true; }
+    } catch (_) {}
     try { cur = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (_) {}
     const all = Object.assign({}, legacy, cur);
     Object.values(all).forEach(pk => { const r = register(pk, { persist: false }); if (r.ok) userPacks[r.id] = r.pack; });
+    if (hasLegacy) {
+      persist();
+      try { localStorage.removeItem('dsh_pixel_user_packs'); } catch (_) {}
+    }
   }
-  function removeUser(id) { delete userPacks[id]; delete Art.THEMES[id]; persist(); }
+  function removeUser(id) {
+    delete userPacks[id];
+    delete Art.THEMES[id];
+    persist();
+    try {
+      const rawLegacy = localStorage.getItem('dsh_pixel_user_packs');
+      if (rawLegacy) {
+        const legacy = JSON.parse(rawLegacy);
+        if (legacy && Object.prototype.hasOwnProperty.call(legacy, id)) {
+          delete legacy[id];
+          if (Object.keys(legacy).length) localStorage.setItem('dsh_pixel_user_packs', JSON.stringify(legacy));
+          else localStorage.removeItem('dsh_pixel_user_packs');
+        }
+      }
+    } catch (_) {}
+  }
   function applyUI(th) {
     const b = document.body.style;
     UI_KEYS.forEach(k => b.removeProperty('--' + k));

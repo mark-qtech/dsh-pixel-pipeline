@@ -43,7 +43,30 @@
 
   // 像素世界主题切换（动态分组：经典重构 / 影视致敬 / 我的自制；联动外壳色 + 房间名 + 本地记忆）
   const themeSel = document.getElementById('themeSel');
+  const btnDelTheme = document.getElementById('btnDelTheme');
   const Kit = window.PixelThemeKit, Studio = window.PixelStudio;
+  let armedDelId = '', armedDelTimer = 0;
+
+  function canDeleteTheme(th) {
+    if (!th || !th.id || !th.id.startsWith('u_') || th.id === 'u___preview') return false;
+    return Boolean(Kit && (Kit.userPacks?.[th.id] || Art.THEMES[th.id]));
+  }
+  function resetDelArm() {
+    clearTimeout(armedDelTimer);
+    armedDelTimer = 0;
+    armedDelId = '';
+    if (btnDelTheme) {
+      btnDelTheme.textContent = '🗑';
+      btnDelTheme.title = '删除当前保存/安装的自定义主题';
+    }
+  }
+  function syncDelBtn() {
+    if (!btnDelTheme) return;
+    const th = Art.getTheme();
+    const ok = canDeleteTheme(th);
+    btnDelTheme.hidden = !ok;
+    if (!ok || armedDelId !== th.id) resetDelArm();
+  }
   function refreshThemeList() {
     const cur = Art.getTheme()?.id;
     const jsBuiltins = [], showPacks = [], userOwn = [];
@@ -56,12 +79,14 @@
     const grp = (lbl, arr) => arr.length ? `<optgroup label="${lbl}">${arr.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('')}</optgroup>` : '';
     themeSel.innerHTML = grp('✨ 独立手绘世界', jsBuiltins) + grp('🎬 影视/动画致敬', showPacks) + grp('🎨 我的自制主题', userOwn);
     if (cur && themeSel.querySelector(`option[value="${cur}"]`)) themeSel.value = cur;
+    syncDelBtn();
   }
   function applyTheme(id, isPreview) {
     const th = Art.setTheme(id);
     document.body.dataset.theme = th.id;
     if (Kit) Kit.applyUI(th);
     if (!isPreview && themeSel.querySelector(`option[value="${th.id}"]`)) themeSel.value = th.id;
+    syncDelBtn();
     refreshRoomTags();
     showRoomHint(lastRoomIdx);
     renderPanels();
@@ -71,6 +96,28 @@
     }
   }
   themeSel.onchange = e => applyTheme(e.target.value);
+  if (btnDelTheme) {
+    btnDelTheme.onclick = () => {
+      const th = Art.getTheme();
+      if (!canDeleteTheme(th)) return;
+      if (armedDelId !== th.id) {
+        clearTimeout(armedDelTimer);
+        armedDelId = th.id;
+        btnDelTheme.textContent = '确认删除?';
+        btnDelTheme.title = '再点一次将永久删除该自定义主题';
+        hintEl.innerHTML = `<b>🗑 再点一次「确认删除?」</b>将从本地删除自定义主题「${esc(th.label)}」（4 秒内有效）`;
+        armedDelTimer = setTimeout(resetDelArm, 4000);
+        return;
+      }
+      const deletedId = th.id, deletedLabel = th.label;
+      resetDelArm();
+      if (Kit) Kit.removeUser(deletedId);
+      refreshThemeList();
+      applyTheme('workshop');
+      if (Studio && typeof Studio.onThemeDeleted === 'function') Studio.onThemeDeleted(deletedId);
+      hintEl.innerHTML = `<b>🗑 已删除主题</b>「${esc(deletedLabel)}」已从本地移除，已切回「🌙 深夜工坊」。`;
+    };
+  }
 
   function ensureSelected() {
     if (selectedId && Sim.sessions.has(selectedId)) return;

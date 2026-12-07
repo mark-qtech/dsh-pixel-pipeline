@@ -55,7 +55,7 @@
   @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
   @media (max-width:780px){main{grid-template-columns:1fr}}
   body.mini header{padding:5px 8px;gap:4px 6px}
-  body.mini header h1,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnSfx,body.mini #btnBgm{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
   body.is-pinned.mini main{max-width:none;padding:6px}
@@ -241,8 +241,10 @@
   .st-actions button{padding:7px 8px;font-size:12px}
   .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}
   .st-grid label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--mute)}
-  .st-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .st-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
   .st-list>span{display:inline-flex;gap:3px;align-items:center;background:var(--sub);border:1px solid var(--line);padding:2px 5px;font-size:11px}
+  .st-saved{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}
+  .st-saved-head{font-size:11px;color:var(--mute);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
   .st-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex-wrap:wrap}
   .btn-file{display:inline-block;padding:5px 8px;background:var(--panel2);box-shadow:inset -2px -2px 0 #0006,inset 2px 2px 0 #ffffff1c;cursor:pointer;font-size:12px}
   .st-draft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;margin-bottom:8px;
@@ -280,6 +282,7 @@
   <h1>像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
+    <button id="btnDelTheme" class="btn-bad" title="删除当前保存/安装的自定义主题" hidden>🗑</button>
     <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
     <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
@@ -353,6 +356,7 @@
     <div class="st-foot">
       <span id="stErr" class="mute" style="font-size:11px;flex:1;min-width:100px"></span>
       <div class="rp-row">
+        <button id="stDelete" class="btn-bad" title="删除当前已保存主题" hidden>🗑 删除</button>
         <button id="stSubmit" title="自动填好全部信息与在线试玩包，前往 GitHub 一键投稿社区广场">📤 投稿</button>
         <button id="stShare">🔗 分享</button>
         <button id="stSave" class="btn-ok">💾 保存</button>
@@ -389,16 +393,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.3.0"></script>
-<script src="themes.js?v=0.3.0"></script>
-<script src="theme-train.js?v=0.3.0"></script>
-<script src="theme-xianxia.js?v=0.3.0"></script>
-<script src="themekit.js?v=0.3.0"></script>
-<script src="packs-shows-a.js?v=0.3.0"></script>
-<script src="packs-shows-b.js?v=0.3.0"></script>
-<script src="sim.js?v=0.3.0"></script>
-<script src="fun.js?v=0.3.0"></script>
-<script src="studio.js?v=0.3.0"></script>
-<script src="app.js?v=0.3.0"></script>
+<script src="art.js?v=0.3.1"></script>
+<script src="themes.js?v=0.3.1"></script>
+<script src="theme-train.js?v=0.3.1"></script>
+<script src="theme-xianxia.js?v=0.3.1"></script>
+<script src="themekit.js?v=0.3.1"></script>
+<script src="packs-shows-a.js?v=0.3.1"></script>
+<script src="packs-shows-b.js?v=0.3.1"></script>
+<script src="sim.js?v=0.3.1"></script>
+<script src="fun.js?v=0.3.1"></script>
+<script src="studio.js?v=0.3.1"></script>
+<script src="app.js?v=0.3.1"></script>
 </body>
 </html>
