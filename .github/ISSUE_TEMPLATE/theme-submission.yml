@@ -7,8 +7,8 @@ body:
     attributes:
       value: |
         感谢分享你的像素世界！🎉
-        在插件或网页版的「🎨 主题工坊」点右上角 **📤 投稿** 时，主题 JSON 已自动复制到你的剪贴板，直接粘到最下方即可。
-        所有社区主题均采用纯数据声明式 JSON（零可执行代码），且仅允许风格致敬（请勿包含受版权保护的角色名或商标）。
+        在插件或网页版的「🎨 主题工坊」点击 **📤 投稿** 时，下方**所有内容（含在线试玩主题包）都已自动填好**，确认无误后直接点右下角 **Create** 提交即可；机器人在几秒内会自动校验并回复试玩链接。
+        > 所有社区主题均采用纯数据声明式 JSON（零可执行代码），且仅允许风格致敬（请勿包含受版权保护的角色名或商标）。
 
   - type: input
     id: slug
@@ -41,7 +41,7 @@ body:
     id: author
     attributes:
       label: 作者署名
-      description: 展示在社区广场上的创作者昵称（留空则使用你的 GitHub ID）
+      description: 展示在社区广场上的创作者昵称（留空则自动使用你的 GitHub ID）
       placeholder: "@your-handle"
     validations:
       required: false
@@ -49,17 +49,14 @@ body:
   - type: textarea
     id: json
     attributes:
-      label: 主题 JSON 内容（dsh-pixel-world-theme@1）
-      description: 请直接粘贴从「主题工坊 → JSON / 📤 投稿」导出的完整 JSON
-      placeholder: '{"format":"dsh-pixel-world-theme@1", ...}'
-      render: json
+      label: 主题数据包（已自动填入在线试玩包，也支持直接粘贴 JSON）
+      description: 点「📤 投稿」时会自动填入可一键试玩的 #pack=... 链接；若主题超长也可直接粘贴完整 dsh-pixel-world-theme@1 JSON
+      placeholder: 'https://mark-qtech.github.io/dsh-pixel-world/#pack=... 或 {"format":"dsh-pixel-world-theme@1", ...}'
     validations:
       required: true
 
-  - type: checkboxes
-    id: agreement
+  - type: markdown
     attributes:
-      label: 投稿确认
-      options:
-        - label: 我确认该主题为原创或合规风格致敬，不包含受版权保护的角色名/商标，并同意以 MIT 协议公开分享至像素世界社区广场。
-          required: true
+      value: |
+        ---
+        **投稿声明**：提交本 Issue 即代表你确认该主题为原创或合规风格致敬（不含受版权保护的角色名/商标），并同意以 MIT 协议公开分享至像素世界社区广场。

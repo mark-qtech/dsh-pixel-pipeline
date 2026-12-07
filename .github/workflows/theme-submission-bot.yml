@@ -1,0 +1,92 @@
+name: Community Theme Submission Check
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  validate-submission:
+    if: contains(github.event.issue.labels.*.name, 'community-theme')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate submitted theme payload
+        id: validate
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          node scripts/parse-theme-issue.mjs --validate > /tmp/theme-validation.json
+
+      - name: Comment validation report and live preview link
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const res = JSON.parse(fs.readFileSync('/tmp/theme-validation.json', 'utf8'));
+            const marker = '<!-- dsh-pixel-world-theme-bot -->';
+            let body;
+            if (res.ok) {
+              const pk = res.pack;
+              const warnBlock = res.warnings && res.warnings.length
+                ? `\n\n> ⚠️ 自动清洗提示：${res.warnings.join('；')}`
+                : '';
+              body = [
+                marker,
+                `### ✅ 像素世界主题校验通过：${pk.label}`,
+                '',
+                `- **Slug**：\`${res.slug}\`（入库后短链：\`?theme=${res.slug}\`）`,
+                `- **简介**：${pk.summary || '（无）'}`,
+                `- **房间 / 道具**：8 间房 · ${res.propCount} 个道具 · BGM \`${pk.bgm}\` · 吉祥物 ${pk.mascot?.name || '默认'}`,
+                `- **作者**：${pk.author || '@' + context.payload.issue.user.login}`,
+                '',
+                `🎮 **[点这里立即在线试玩这个主题](${res.shareUrl})**`,
+                warnBlock,
+                '',
+                '<details><summary>维护者一键入库命令</summary>',
+                '',
+                '```bash',
+                `ISSUE_BODY="$(gh issue view ${context.issue.number} --json body -q .body)" ISSUE_AUTHOR="${context.payload.issue.user.login}" node scripts/parse-theme-issue.mjs --write && npm run build:community`,
+                '```',
+                '</details>',
+              ].join('\n');
+            } else {
+              body = [
+                marker,
+                '### ❌ 主题包校验未通过',
+                '',
+                ...res.errors.map(e => `- ${e}`),
+                '',
+                '请检查表单最下方的主题数据包（建议在工坊重新点击 **📤 投稿**，会自动填入完整的 `#pack=...` 链接，或粘贴完整 `dsh-pixel-world-theme@1` JSON），编辑本 Issue 后机器人会自动重新校验。',
+              ].join('\n');
+            }
+
+            const comments = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.data.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

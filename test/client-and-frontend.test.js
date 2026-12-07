@@ -411,3 +411,89 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
   assert.equal(Sim.sessions.size, sizeBefore)
   assert.equal(heard.some(e => e.kind === 'dsh/theme-ready'), true)
 })
+
+test('one-click submit pre-fills all GitHub Issue Form fields (including #pack payload) and round-trips cleanly', async () => {
+  const { parseThemeIssueBody } = await import('../scripts/parse-theme-issue.mjs')
+  const ls = new Map()
+  const sandbox = {
+    console, Math, Date, JSON, Object, Array, Number, String, Boolean, Map, Set, Promise, RegExp, Error,
+    setTimeout, clearTimeout, URLSearchParams, TextEncoder, TextDecoder, Blob, Response,
+    CompressionStream, DecompressionStream, btoa, atob, Uint8Array,
+    performance: { now: () => Date.now() },
+    location: { href: 'http://localhost:3120/pixel-world/?live=1', search: '?live=1', hash: '', origin: 'http://localhost:3120', protocol: 'http:' },
+    localStorage: { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
+    document: {
+      body: { style: { setProperty() {}, removeProperty() {} }, classList: { contains: () => true, toggle() {} } },
+      getElementById: () => null,
+    },
+    navigator: {},
+    addEventListener() {},
+  }
+  sandbox.window = sandbox
+
+  for (const file of ['art.js', 'themekit.js', 'sim.js', 'studio.js']) {
+    vm.runInNewContext(readFileSync(resolve(ROOT, file), 'utf8'), sandbox, { filename: file })
+  }
+
+  // Normal community theme -> all fields including clickable #pack URL pre-filled under 7500 chars
+  const catCafe = JSON.parse(readFileSync(resolve(ROOT, 'community/themes/cat-cafe.json'), 'utf8'))
+  const built = await sandbox.PixelStudio.buildSubmitUrl(catCafe)
+  assert.equal(built.prefilledPayload, true)
+  assert.ok(built.url.length <= 7500, `expected URL <= 7500, got ${built.url.length}`)
+  const u = new URL(built.url)
+  assert.equal(u.searchParams.get('template'), 'theme-submission.yml')
+  assert.equal(u.searchParams.get('slug'), 'cat-cafe')
+  assert.ok(u.searchParams.get('title').includes('猫咖'))
+  assert.ok(u.searchParams.get('summary').length > 0)
+  assert.ok(u.searchParams.get('tags').length > 0)
+  assert.match(u.searchParams.get('json'), /^https:\/\/mark-qtech\.github\.io\/dsh-pixel-world\/#pack=z[A-Za-z0-9_-]+$/)
+
+  // Simulate GitHub rendering the prefilled Issue Form into Markdown body -> parseThemeIssueBody round-trips losslessly
+  const issueBody = [
+    '### 英文短 ID（slug）\n\n' + u.searchParams.get('slug'),
+    '### 一句话介绍\n\n' + u.searchParams.get('summary'),
+    '### 分类标签\n\n' + u.searchParams.get('tags'),
+    '### 作者署名\n\n_No response_',
+    '### 主题数据包（已自动填入在线试玩包，也支持直接粘贴 JSON）\n\n' + u.searchParams.get('json'),
+  ].join('\n\n')
+  const parsed = parseThemeIssueBody(issueBody, { issueAuthor: 'alice' })
+  assert.equal(parsed.ok, true)
+  assert.equal(parsed.sourceKind, 'pack')
+  assert.equal(parsed.slug, 'cat-cafe')
+  assert.equal(parsed.pack.label, catCafe.label)
+  assert.equal(parsed.pack.author, '@alice')
+  assert.equal(parsed.pack.authorUrl, 'https://github.com/alice')
+  assert.equal(parsed.pack.rooms.length, 8)
+  assert.ok(parsed.propCount >= 30)
+
+  // Raw JSON pasted directly into Issue also parses cleanly
+  const rawBody = [
+    '### 英文短 ID（slug）\n\nboba-test',
+    '### 一句话介绍\n\n测试奶茶店',
+    '### 主题数据包\n\n```json\n' + JSON.stringify(catCafe) + '\n```',
+  ].join('\n\n')
+  const parsedRaw = parseThemeIssueBody(rawBody, { issueAuthor: 'bob' })
+  assert.equal(parsedRaw.ok, true)
+  assert.equal(parsedRaw.sourceKind, 'json')
+  assert.equal(parsedRaw.slug, 'boba-test')
+  assert.equal(parsedRaw.pack.summary, '测试奶茶店')
+
+  // Oversized mega theme gracefully falls back without exceeding GitHub URL limit
+  const hugePack = structuredClone(catCafe)
+  hugePack.rooms[0].props = Array.from({ length: 80 }, (_, i) => ({
+    type: 'sprite',
+    x: i % 100,
+    y: 40 + (i % 60),
+    pixels: Array.from({ length: 16 }, (__, r) => `a${(i * 13 + r * 7).toString(36).padStart(14, 'b')}c`),
+    colors: { a: '#112233', b: '#445566', c: '#778899' },
+  }))
+  const builtHuge = await sandbox.PixelStudio.buildSubmitUrl(hugePack)
+  assert.equal(builtHuge.prefilledPayload, false)
+  assert.ok(builtHuge.url.length <= 7500)
+  assert.equal(new URL(builtHuge.url).searchParams.get('json'), null)
+
+  // Theme issue template must not contain un-prefillable required checkboxes
+  const tpl = readFileSync(resolve(ROOT, '.github/ISSUE_TEMPLATE/theme-submission.yml'), 'utf8')
+  assert.equal(tpl.includes('type: checkboxes'), false)
+  assert.equal(tpl.includes('render: json'), false)
+})

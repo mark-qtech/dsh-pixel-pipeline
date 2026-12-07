@@ -180,7 +180,7 @@ window.PixelStudio = (() => {
     cur.id = cur.id.replace(/^u_/, '');
   }
 
-  function open(baseId, initTab) {
+  function open(baseId, initTab, { keepCur = false } = {}) {
     if (opened && initTab) {
       tab = initTab === 'gallery' ? 'gallery' : 'ai';
       syncDockVisuals(); renderTabs(); renderBody();
@@ -190,7 +190,7 @@ window.PixelStudio = (() => {
     prevId = baseId || Art.getTheme()?.id || 'workshop';
     saved = false;
     tab = initTab === 'gallery' ? 'gallery' : 'ai';
-    if (!cur || !opened) { loadBasePack(prevId); undoStack = []; }
+    if (!keepCur && (!cur || !opened)) { loadBasePack(prevId); undoStack = []; }
     opened = true;
     syncDockVisuals(); renderDraftBar(); renderTabs(); renderBody();
     if (tab === 'gallery') {
@@ -245,21 +245,64 @@ window.PixelStudio = (() => {
     if (tab === 'ai') renderBody();
   }
 
+  const MAX_SUBMIT_URL_LEN = 7500;
+
+  function pruneEmptyForShare(pk) {
+    const o = clone(pk);
+    for (const k of ['author', 'authorUrl', 'summary', 'basedOn', 'inspiredBy']) {
+      if (o[k] === '') delete o[k];
+    }
+    for (const k of ['palette', 'held', 'meet']) {
+      if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && !Object.keys(o[k]).length) delete o[k];
+    }
+    if (Array.isArray(o.hotspots) && !o.hotspots.length) delete o.hotspots;
+    if (Array.isArray(o.tags) && !o.tags.length) delete o.tags;
+    return o;
+  }
+
+  async function buildSubmitUrl(pack) {
+    const clean = Kit.exportable(pack);
+    const slug = (clean.id || 'my-theme').replace(/^u_/, '').replace(/_/g, '-').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'my-theme';
+    const fallbackSummary = Array.isArray(clean.places) && clean.places.length
+      ? `${clean.label || slug}：${clean.places.slice(0, 4).join(' / ')}`.slice(0, 60)
+      : `${clean.label || slug} 像素世界主题`;
+    const summary = (clean.summary && clean.summary.trim()) ? clean.summary.trim().slice(0, 120) : fallbackSummary;
+    const tags = Array.isArray(clean.tags) && clean.tags.length ? clean.tags.join(', ') : '像素世界, 社区共创';
+    const baseFields = {
+      template: 'theme-submission.yml',
+      title: `[主题投稿] ${clean.label || clean.id || slug}`,
+      slug,
+      summary,
+      tags,
+      author: clean.author || '',
+    };
+    let prefilledPayload = false;
+    let payload = '';
+    try {
+      const code = await Kit.encode(pruneEmptyForShare(clean));
+      payload = `${PAGES_BASE}/#pack=${code}`;
+    } catch (_) {}
+
+    const fullParams = new URLSearchParams(payload ? { ...baseFields, json: payload } : baseFields);
+    const fullUrl = `${REPO_URL}/issues/new?${fullParams.toString()}`;
+    if (payload && fullUrl.length <= MAX_SUBMIT_URL_LEN) {
+      prefilledPayload = true;
+      return { url: fullUrl, prefilledPayload, clean };
+    }
+    const shortParams = new URLSearchParams(baseFields);
+    return { url: `${REPO_URL}/issues/new?${shortParams.toString()}`, prefilledPayload: false, clean };
+  }
+
   async function openSubmitToCommunity() {
     if (!cur) return;
-    const clean = Kit.exportable(cur);
-    try { await navigator.clipboard.writeText(JSON.stringify(clean, null, 2)); } catch (_) {}
-    const slug = (clean.id || 'my_theme').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'my_theme';
-    const params = new URLSearchParams({
-      template: 'theme-submission.yml',
-      title: `[主题投稿] ${clean.label || clean.id}`,
-      slug,
-      summary: clean.summary || '',
-      tags: Array.isArray(clean.tags) ? clean.tags.join(', ') : '',
-      author: clean.author || '',
-    });
-    setStatus('✅ 主题 JSON 已复制，正在打开 GitHub 投稿页');
-    window.open(`${REPO_URL}/issues/new?${params.toString()}`, '_blank', 'noopener,noreferrer');
+    const { url, prefilledPayload, clean } = await buildSubmitUrl(cur);
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(JSON.stringify(clean, null, 2)).catch(() => {});
+    }
+    setStatus(prefilledPayload
+      ? '✅ 全部内容（含试玩主题包）已自动填好，在 GitHub 直接点「Create」即可投稿！'
+      : '⚠ 该主题体积较大，标题简介已自动填好，JSON 已复制，请在 GitHub 表单最下方粘贴');
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   // ==================================================================
@@ -542,9 +585,11 @@ window.PixelStudio = (() => {
       cur.id = (slug + '_remix').slice(0, 32);
       cur.label = (cur.label + ' 改').slice(0, 40);
       cur.basedOn = slug;
+      cur.author = '';
+      delete cur.authorUrl;
       dsSessionId = '';
       aiStatus = { state: 'ok', text: `🧬 已载入「${pk.label}」，直接输入想法让 DS 改造！` };
-      if (!opened) open(Art.getTheme()?.id, 'ai');
+      if (!opened) open(Art.getTheme()?.id, 'ai', { keepCur: true });
       else { tab = 'ai'; syncDockVisuals(); renderTabs(); renderBody(); }
       preview(true); saveDraft();
       return { ok: true, id: cur.id, pack: cur };
@@ -707,7 +752,7 @@ window.PixelStudio = (() => {
       };
       el.querySelector('#jUp').onchange = async e => {
         const f = e.target.files[0]; if (!f) return;
-        importPastedJson(await f.text());
+        await importPastedJson(await f.text());
       };
       el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => {
         pushUndo();
@@ -786,8 +831,15 @@ window.PixelStudio = (() => {
     }
   }
 
-  function importPastedJson(raw) {
-    const r = Kit.normalize(String(raw || '').trim());
+  async function importPastedJson(raw) {
+    const text = String(raw || '').trim();
+    const packMatch = text.match(/(?:^|[#?&])pack=([A-Za-z0-9_-]{16,})/);
+    let source = text;
+    if (packMatch && !text.startsWith('{')) {
+      try { source = await Kit.decode(packMatch[1]); }
+      catch (e) { setAiBanner('err', '❌ 分享包解析失败：' + (e?.message || String(e))); return; }
+    }
+    const r = Kit.normalize(source);
     if (!r.ok) { setAiBanner('err', '❌ ' + r.errors.join('；')); return; }
     applyGeneratedPack(r.pack, '已导入', 'full');
   }
@@ -806,9 +858,12 @@ window.PixelStudio = (() => {
         $('shEdit').onclick = () => {
           $('shareBar').hidden = true;
           pushUndo();
-          cur = clone(r.pack); cur.id = cur.id.replace(/^u_/, '') + '_remix';
+          cur = clone(r.pack);
+          cur.id = cur.id.replace(/^u_/, '') + '_remix';
+          cur.author = '';
+          delete cur.authorUrl;
           aiStatus = { state: 'ok', text: `🧬 已载入「${r.pack.label}」，直接输入想法让 DS 改造！` };
-          open(r.id, 'ai');
+          open(r.id, 'ai', { keepCur: true });
         };
         $('shClose').onclick = () => { $('shareBar').hidden = true; };
         return r.id;
@@ -867,7 +922,9 @@ window.PixelStudio = (() => {
     if ($('stSave')) $('stSave').onclick = saveCurrent;
     if ($('stShare')) $('stShare').onclick = async () => {
       if (!cur) return;
-      const url = await Kit.shareURL(Kit.exportable(cur));
+      const code = await Kit.encode(pruneEmptyForShare(Kit.exportable(cur)));
+      const base = isLiveHost() || location.protocol === 'file:' ? `${PAGES_BASE}/` : location.href.split('#')[0].split('?')[0];
+      const url = `${base}#pack=${code}`;
       try { await navigator.clipboard.writeText(url); } catch (_) {}
       setStatus(`🔗 分享链接已复制（${url.length} 字符）`);
     };
@@ -880,5 +937,6 @@ window.PixelStudio = (() => {
     isOpen: () => opened,
     checkShareHash,
     loadCommunityPack,
+    buildSubmitUrl,
   };
 })();
