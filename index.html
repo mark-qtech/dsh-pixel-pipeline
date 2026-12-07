@@ -226,10 +226,15 @@
   .st-body input,.st-body select{width:100%}
   .st-cur{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;margin-bottom:8px;
     background:var(--sub);border:1px solid var(--line);border-left:3px solid var(--hi)}
-  .st-cur-info{min-width:0}
-  .st-cur-info b{display:block;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .st-cur-info span{display:block;font-size:10px;color:var(--mute)}
+  .st-cur-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .st-inline{width:100%;background:transparent;border:1px solid transparent;box-shadow:none;padding:1px 4px;margin:0 -4px;color:var(--ink);font:inherit;outline:none}
+  .st-inline:hover{border-color:var(--line);background:#ffffff08}
+  .st-inline:focus{border-color:var(--hi);background:var(--panel2)}
+  .st-inline.title{font-size:12px;font-weight:700}
+  .st-inline.sub{font-size:10px;color:var(--mute)}
+  .st-inline.sub:focus{color:var(--ink)}
   .st-label-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;color:var(--mute)}
+  .st-label-row button{white-space:nowrap;flex:none}
   .st-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
   .st-actions button{padding:7px 8px;font-size:12px}
   .st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}

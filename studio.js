@@ -480,12 +480,19 @@ window.PixelStudio = (() => {
 
   async function copyPromptToClipboard(mode = 'full', ideaOverride = '') {
     const idea = (ideaOverride || $('aiInput')?.value || inputText || '').trim();
+    if (mode === 'refine' && !idea) {
+      setAiBanner('err', '先在上面写一句想怎么改（例如：把小狐狸换成柴犬，整体更赛博一点）');
+      $('aiInput')?.focus();
+      return;
+    }
     const text = Kit.promptFor(idea, { mode, currentPack: mode === 'full' ? null : cur, rules: activeRules() });
     try {
       await navigator.clipboard.writeText(text);
-      setAiBanner('ok', '✅ 规则提示词已复制！粘贴给 DeepSeek / 任意大模型，把返回的 JSON 粘到下方即可预览');
+      setAiBanner('ok', mode === 'refine'
+        ? '✅ 修改提示词已复制！发给 DeepSeek / 任意 AI，把返回的 JSON 补丁粘到下方即可应用'
+        : '✅ 造新世界提示词已复制！发给 DeepSeek / 任意 AI，把返回的 JSON 粘到下方即可实时预览');
     } catch (_) {
-      setAiBanner('err', '⚠ 复制受限，请展开下方「粘贴 JSON」区域手动操作');
+      setAiBanner('err', '⚠ 复制受限，请手动复制或检查浏览器剪贴板权限');
     }
   }
 
@@ -614,7 +621,7 @@ window.PixelStudio = (() => {
   // 渲染极简 2 页工作台
   // ==================================================================
   function renderTabs() {
-    $('stTabs').innerHTML = [['ai', '✨ AI 造世界'], ['gallery', '🌐 社区广场']]
+    $('stTabs').innerHTML = [['ai', '🎨 AI 造世界'], ['gallery', '🌐 社区广场']]
       .map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
     $('stTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
       tab = b.dataset.t;
@@ -633,24 +640,26 @@ window.PixelStudio = (() => {
       const live = isLiveHost();
       const busy = isBusy();
       const own = Object.values(Kit.userPacks);
+      const mascotHint = cur.mascot?.name ? `当前吉祥物：${cur.mascot.name}` : '左侧实时预览';
 
       el.innerHTML = `
         <div class="st-cur" style="border-left-color:${esc(cur.accent || '#ffcc4d')}">
           <div class="st-cur-info">
-            <b>${esc(cur.label)}</b>
-            <span>${esc(cur.summary || cur.mascot?.name || '左侧实时预览')}</span>
+            <input id="fLabel" class="st-inline title" value="${esc(cur.label || '')}" placeholder="点击直接改主题名（如：🌙 深夜咖啡馆）" title="点击直接编辑主题名">
+            <input id="fSummary" class="st-inline sub" value="${esc(cur.summary || '')}" placeholder="点这里写一句话简介（${esc(mascotHint)}）" title="点击直接编辑简介（投稿卡片展示用）">
           </div>
           <div class="rp-row" style="flex:none">
+            <button type="button" id="aiRename" class="st-chip" title="直接改主题名与简介">✏️</button>
             ${dsSessionId ? `<button type="button" id="aiOpenDs" class="st-chip" title="切到正在为你造世界的 DS 对话">↗ 看 DS 对话</button>` : ''}
             ${undoStack.length ? `<button type="button" id="aiUndo" class="st-chip">⏪ 撤销</button>` : ''}
           </div>
         </div>
 
         <div class="st-label-row">
-          <span>${live ? '直接交给你的 DS 生成与改造（免配 Key）' : '输入创意复制规则提示词，发给 DeepSeek / 任意 AI 再粘回'}</span>
+          <span>${live ? '直接交给你的 DS 生成与改造（免配 Key）' : '输入创意，复制提示词发给 AI 再粘回'}</span>
           <button type="button" id="aiRandom" class="st-chip">🎲 换个灵感</button>
         </div>
-        <textarea id="aiInput" rows="3" placeholder="描述你想住进去的世界，或直接说想怎么改…&#10;例如：暴雨夜的赛博重庆火锅店 / 把猫换成柴犬，再暗一点">${esc(inputText)}</textarea>
+        <textarea id="aiInput" rows="3" placeholder="描述你想住进去的世界，或直接说想怎么改…&#10;例如：暴雨夜的赛博重庆火锅店 / 把小狐狸换成柴犬，再暗一点">${esc(inputText)}</textarea>
 
         ${live ? `
           <div class="st-actions">
@@ -667,18 +676,18 @@ window.PixelStudio = (() => {
           </div>
         ` : `
           <div class="st-actions">
-            <button id="aiCopyBtn" class="btn-ok">📋 复制提示词给 AI</button>
-            <button id="aiPasteToggle" class="btn-ask">📥 粘贴 JSON 预览</button>
+            <button id="aiCopyBtn" class="btn-ok">📋 复制造新世界提示词</button>
+            <button id="aiCopyRefineBtn" class="btn-ask">🔧 复制修改提示词</button>
           </div>
           <div id="aiStatus" class="st-status" hidden></div>
           <div id="webPasteBox" style="margin-top:6px">
-            <textarea id="aiPaste" rows="4" placeholder='把 DeepSeek / 任意大模型返回的 JSON 粘贴到这里，点下方导入即可实时预览…'></textarea>
+            <textarea id="aiPaste" rows="4" placeholder='把 DeepSeek / 任意大模型返回的 JSON（完整主题或增量补丁，也支持 #pack= 链接）粘贴到这里…'></textarea>
             <button id="aiImport" class="btn-ok" style="width:100%;margin-top:5px">✨ 导入并实时预览</button>
           </div>
         `}
 
         <details class="st-more">
-          <summary>▸ 更多（风格偏好 · 署名 · 导入导出${live ? ' · 粘贴 JSON' : ''}）</summary>
+          <summary>更多（风格偏好 · 署名 · 导入导出${live ? ' · 粘贴 JSON' : ''}）</summary>
           <div class="st-grid">
             <label>氛围 ${sel([['', 'AI 自动'], ['cozy', '🌙 暖灯'], ['bright', '☀️ 明亮'], ['cyber', '⚡ 赛博'], ['guofeng', '🏮 国风'], ['winter', '❄️ 冬雪']], rules.mood, 'rMood')}</label>
             <label>画风 ${sel([['', 'AI 自动'], ['normal', '👾 像素人'], ['cutout', '✂️ 剪纸']], rules.shape, 'rShape')}</label>
@@ -700,6 +709,12 @@ window.PixelStudio = (() => {
 
         ${own.length ? `<div class="st-list">${own.map(p =>
           `<span><button data-ed="${esc(p.id)}" style="padding:2px 5px">${esc(p.label)}</button><button data-del="${esc(p.id)}" style="padding:2px 4px">✕</button></span>`).join('')}</div>` : ''}`;
+
+      const labelEl = el.querySelector('#fLabel');
+      const summaryEl = el.querySelector('#fSummary');
+      labelEl.oninput = () => { cur.label = labelEl.value.slice(0, 40); preview(); saveDraft(); };
+      summaryEl.oninput = () => { cur.summary = summaryEl.value.slice(0, 120); saveDraft(); };
+      el.querySelector('#aiRename').onclick = () => { labelEl.focus(); labelEl.select(); };
 
       const inputEl = el.querySelector('#aiInput');
       inputEl.oninput = () => { inputText = inputEl.value; };
@@ -734,11 +749,11 @@ window.PixelStudio = (() => {
         };
         el.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => void executeAi(b.dataset.quick));
         el.querySelector('#aiCopyLive').onclick = () => void copyPromptToClipboard('full');
-        el.querySelector('#aiImportLive').onclick = () => importPastedJson(el.querySelector('#aiPasteLive').value);
+        el.querySelector('#aiImportLive').onclick = () => void importPastedJson(el.querySelector('#aiPasteLive').value);
       } else {
         el.querySelector('#aiCopyBtn').onclick = () => void copyPromptToClipboard('full');
-        el.querySelector('#aiPasteToggle').onclick = () => el.querySelector('#aiPaste').focus();
-        el.querySelector('#aiImport').onclick = () => importPastedJson(el.querySelector('#aiPaste').value);
+        el.querySelector('#aiCopyRefineBtn').onclick = () => void copyPromptToClipboard('refine');
+        el.querySelector('#aiImport').onclick = () => void importPastedJson(el.querySelector('#aiPaste').value);
       }
 
       el.querySelector('#rMood').onchange = e => { rules.mood = e.target.value; };
@@ -839,9 +854,17 @@ window.PixelStudio = (() => {
       try { source = await Kit.decode(packMatch[1]); }
       catch (e) { setAiBanner('err', '❌ 分享包解析失败：' + (e?.message || String(e))); return; }
     }
-    const r = Kit.normalize(source);
+    const parsedObj = typeof source === 'string' ? Kit.extractJsonObject(source) : source;
+    if (parsedObj && cur && parsedObj.pixelWorldPatch === true) {
+      const m = typeof parsedObj.mode === 'string' ? parsedObj.mode : 'refine';
+      const merged = Kit.mergePartial(m, cur, parsedObj, parsedObj.roomIndex);
+      if (!merged.ok) { setAiBanner('err', '❌ ' + merged.errors.join('；')); return; }
+      applyGeneratedPack(merged.pack, 'AI 补丁', m);
+      return;
+    }
+    const r = Kit.normalize(parsedObj || source);
     if (!r.ok) { setAiBanner('err', '❌ ' + r.errors.join('；')); return; }
-    applyGeneratedPack(r.pack, '已导入', 'full');
+    applyGeneratedPack(r.pack, '导入', 'full');
   }
 
   async function checkShareHash() {
