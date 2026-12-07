@@ -490,7 +490,91 @@
   }
   Sim.setHandlers(appendLog, renderPanels);
 
-  // 今日像素战报弹窗（含全局耗时分布）
+  function buildDailyPosterCanvas() {
+    const pw = 720, ph = 544;
+    const pcv = document.createElement('canvas');
+    pcv.width = pw; pcv.height = ph;
+    const g = pcv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const st = Sim.stats, th = Art.getTheme();
+    const cleanId = String(th?.id || 'workshop').replace(/^u_/, '');
+    const ac = (th?.pack?.accent) || getComputedStyle(document.body).getPropertyValue('--hi').trim() || '#ffcc4d';
+    const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
+    const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 21;
+    const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
+
+    // Retro 16-bit outer frame & pixel rivets
+    g.fillStyle = '#0b0f1a'; g.fillRect(0, 0, pw, ph);
+    g.fillStyle = '#151c2e'; g.fillRect(10, 10, pw - 20, ph - 20);
+    g.strokeStyle = ac; g.lineWidth = 2; g.strokeRect(11, 11, pw - 22, ph - 22);
+    g.strokeStyle = '#2b3552'; g.strokeRect(15, 15, pw - 30, ph - 30);
+    [[14, 14], [pw - 18, 14], [14, ph - 18], [pw - 18, ph - 18]].forEach(([rx, ry]) => { g.fillStyle = ac; g.fillRect(rx, ry, 4, 4); });
+
+    // Header
+    g.font = 'bold 16px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
+    g.textBaseline = 'top';
+    g.fillStyle = ac;
+    g.fillText('🎮 今日像素打工日报 · PIXEL WORK DAILY', 28, 24);
+    const today = new Date().toISOString().slice(0, 10);
+    const worldTag = `${th.label}${cleanId && cleanId !== '__preview' ? ' #' + cleanId : ''} · ${today}`;
+    g.font = '12px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
+    g.textAlign = 'right'; g.fillStyle = '#9fb0cc';
+    g.fillText(worldTag, pw - 28, 27);
+    g.textAlign = 'left';
+
+    // 640x360 live pixel stage snapshot + crisp character tags
+    const sx = 40, sy = 52;
+    g.fillStyle = '#000'; g.fillRect(sx - 2, sy - 2, Art.W + 4, Art.H + 4);
+    g.drawImage(cv, sx, sy, Art.W, Art.H);
+    g.font = '10px ui-monospace, Menlo, "PingFang SC", monospace';
+    Sim.sessions.forEach(s => {
+      const txt = s.parent ? s.label : `${s.label}${s.workspace ? ' [' + s.workspace + ']' : ''} ${(s.quip || s.activity || '').slice(0, 10)}`;
+      const tw = Math.ceil(g.measureText(txt).width) + 8;
+      const lx = sx + Math.round(Math.max(3, Math.min(Art.W - tw - 3, s.x - tw / 2)));
+      const ly = sy + Math.round(Math.max(18, s.y - (s.parent ? 38 : 44)));
+      g.fillStyle = '#0c1120dd'; g.fillRect(lx, ly, tw, 13);
+      g.fillStyle = s.color; g.fillRect(lx, ly, 2, 13);
+      g.fillStyle = '#ece7da'; g.fillText(txt, lx + 4, ly + 1);
+    });
+
+    // 6-card pixel telemetry strip
+    const cards = [
+      ['已完成轮次', String(st.turns)],
+      ['生成 Token', `${(st.tokens / 1000).toFixed(1)}k`],
+      ['派出子代理', String(st.subagents)],
+      ['扛过 429 限流', String(st.retries || 0)],
+      ['上下文浓缩', `${st.compactions}次 (-${(st.savedTokens / 1000).toFixed(0)}k)`],
+      ['成就解锁', `${achUnlocked}/${achTotal}`],
+    ];
+    const cw = 102, cgGap = 6, cy = 424;
+    cards.forEach(([lbl, val], idx) => {
+      const cx = sx + idx * (cw + cgGap);
+      g.fillStyle = '#0e1424'; g.fillRect(cx, cy, cw, 56);
+      g.strokeStyle = '#2b3552'; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, 55);
+      g.fillStyle = ac; g.fillRect(cx, cy, cw, 2);
+      g.textAlign = 'center';
+      g.font = 'bold 14px ui-monospace, Menlo, "PingFang SC", monospace';
+      g.fillStyle = '#ece7da'; g.fillText(val, cx + cw / 2, cy + 12);
+      g.font = '10px ui-monospace, Menlo, "PingFang SC", monospace';
+      g.fillStyle = '#8e97ad'; g.fillText(lbl, cx + cw / 2, cy + 35);
+    });
+    g.textAlign = 'left';
+
+    // Footer MVP + install watermark
+    g.fillStyle = '#0e1424'; g.fillRect(sx, 490, Art.W, 30);
+    g.fillStyle = ac; g.fillRect(sx, 490, 3, 30);
+    g.font = '11px ui-monospace, Menlo, "PingFang SC", monospace';
+    const mvpText = mvp
+      ? `🏆 最卷会话：${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 16)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`
+      : `🐾 吉祥物陪伴：${th.mascot?.name || '橘猫'} · 小人互动 ${st.meets || 0} 次`;
+    g.fillStyle = '#ece7da'; g.fillText(mvpText, sx + 10, 499);
+    g.textAlign = 'right'; g.fillStyle = ac;
+    g.fillText('dsh plugin add dsh-pixel-world', sx + Art.W - 10, 499);
+    g.textAlign = 'left';
+    return pcv;
+  }
+
+  // 今日像素战报弹窗（含全局耗时分布 + 一键导出今日像素打工日报 PNG）
   function openReport() {
     const st = Sim.stats, tb = timeBarHTML(st.timeBy);
     const topTools = Object.entries(st.tools).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -518,8 +602,32 @@
       ${mvp ? `<p class="rmvp">🏆 当前最卷会话：<b>${esc(mvp.label)} ${esc(mvp.task)}</b>（${(mvp.tokens / 1000).toFixed(1)}k tok）</p>` : ''}
       <div class="rp-row" style="justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px">
         <span class="mute">dsh-pixel-world · ${esc(th.label)}${cleanId !== '__preview' ? ` · <code>#${esc(cleanId)}</code>` : ''}</span>
-        <button id="copyReportBtn" class="btn-ok">📋 复制晒图战报</button>
+        <span class="rp-row">
+          <button id="exportReportPng" class="btn-ask">🖼 导出打工日报 PNG</button>
+          <button id="copyReportBtn" class="btn-ok">📋 复制晒图战报</button>
+        </span>
       </div>`;
+    const pngBtn = document.getElementById('exportReportPng');
+    if (pngBtn) pngBtn.onclick = () => {
+      const pcv = buildDailyPosterCanvas();
+      const fname = `pixel-world-daily-${new Date().toISOString().slice(0, 10)}.png`;
+      const triggerDl = href => {
+        const a = document.createElement('a');
+        a.href = href; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        pngBtn.textContent = '✅ 已导出日报 PNG！';
+      };
+      if (typeof pcv.toBlob === 'function') {
+        pcv.toBlob(blob => {
+          if (!blob) return triggerDl(pcv.toDataURL('image/png'));
+          const u = URL.createObjectURL(blob);
+          triggerDl(u);
+          setTimeout(() => URL.revokeObjectURL(u), 8000);
+        }, 'image/png');
+      } else {
+        triggerDl(pcv.toDataURL('image/png'));
+      }
+    };
     const copyBtn = document.getElementById('copyReportBtn');
     if (copyBtn) copyBtn.onclick = async () => {
       const shareUrl = `https://mark-qtech.github.io/dsh-pixel-world/${cleanId && cleanId !== '__preview' ? `?theme=${encodeURIComponent(cleanId)}` : ''}`;
@@ -786,7 +894,176 @@
       try { window.parent.postMessage(d, location.origin); } catch (_) {}
     }
   });
-  window.PixelWorldApp = { setPinnedViewMode, openExternalPinnedWindow };
+  // 智能自动切景引擎（严格默认关闭 🎭，不劫持用户手动选择；开启后支持白班/夜班时段与 429/异常紧急切景及 20s 自动恢复）
+  const AUTOWORLD_KEY = 'dsh_pixel_world_autoworld';
+  const BUNDLED_COMMUNITY_CHOICES = [
+    ['cat-cafe', '🐱 温暖街角猫咖（社区）'],
+    ['cyber-hotpot', '🍲 赛博重庆火锅夜市（社区）'],
+    ['code-icu', '🏥 代码急诊室 ICU（社区）'],
+    ['midnight-office', '🏢 深夜大厂格子间（社区）'],
+    ['boba-shop', '🧋 爆单手打柠檬奶茶铺（社区）'],
+    ['bamboo-teahouse', '🍵 竹林烟雨茶馆（社区）'],
+    ['arcade-90s', '🕹️ 90年代霓虹街机厅（社区）'],
+    ['snow-onsen', '♨️ 雪山温泉木屋（社区）'],
+  ];
+  const autoModal = $('autoWorldModal'), autoBody = $('autoWorldBody'), btnAutoWorld = $('btnAutoWorld');
+  let autoWorld = { enabled: false, day: 'cat-cafe', night: 'cyber-hotpot', alert: 'code-icu' };
+  try {
+    const savedAw = JSON.parse(localStorage.getItem(AUTOWORLD_KEY) || 'null');
+    if (savedAw && typeof savedAw === 'object') {
+      autoWorld = {
+        enabled: savedAw.enabled === true,
+        day: String(savedAw.day || 'cat-cafe'),
+        night: String(savedAw.night || 'cyber-hotpot'),
+        alert: String(savedAw.alert || 'code-icu'),
+      };
+    }
+  } catch (_) {}
+  let autoAlertUntil = 0, autoRecoverTimer = 0, autoAppliedSlug = '';
+  const saveAutoWorld = () => { try { localStorage.setItem(AUTOWORLD_KEY, JSON.stringify(autoWorld)); } catch (_) {} };
+
+  function syncAutoWorldBtn() {
+    if (!btnAutoWorld) return;
+    const isEmerg = autoWorld.enabled && Date.now() < autoAlertUntil;
+    btnAutoWorld.classList.toggle('on', autoWorld.enabled);
+    btnAutoWorld.textContent = !autoWorld.enabled ? '🎭 自动切景' : (isEmerg ? '🚨 紧急切景中' : '🎭 自动切景开');
+  }
+
+  async function applyAutoSlot(targetSlug, fallbackBuiltin, reasonHtml) {
+    if (!autoWorld.enabled || (Studio && Studio.isOpen && Studio.isOpen())) return;
+    const alt = String(targetSlug || '').replace(/-/g, '_');
+    let resolvedId = '';
+    if (Art.THEMES[targetSlug]) resolvedId = targetSlug;
+    else if (Art.THEMES['u_' + targetSlug]) resolvedId = 'u_' + targetSlug;
+    else if (Art.THEMES['u_' + alt]) resolvedId = 'u_' + alt;
+    else if (Studio && typeof Studio.fetchCommunityPackBySlug === 'function' && Kit) {
+      try {
+        const pk = await Studio.fetchCommunityPackBySlug(targetSlug, 'local');
+        const reg = Kit.register(pk, { persist: false });
+        if (reg && reg.ok) { refreshThemeList(); resolvedId = reg.id; }
+      } catch (_) {}
+    }
+    if (!resolvedId) resolvedId = Art.THEMES[fallbackBuiltin] ? fallbackBuiltin : 'workshop';
+    if (Art.getTheme()?.id === resolvedId && autoAppliedSlug === targetSlug) { syncAutoWorldBtn(); return; }
+    autoAppliedSlug = targetSlug;
+    applyTheme(resolvedId, true);
+    if (themeSel.querySelector(`option[value="${resolvedId}"]`)) themeSel.value = resolvedId;
+    syncAutoWorldBtn();
+    if (reasonHtml) hintEl.innerHTML = reasonHtml;
+  }
+
+  function evaluateAutoWorld({ hourOverride, announce = false } = {}) {
+    syncAutoWorldBtn();
+    if (!autoWorld.enabled) return Promise.resolve();
+    if (Date.now() < autoAlertUntil) {
+      return applyAutoSlot(autoWorld.alert, 'xianxia', announce ? '<b>🚨 紧急切景生效中</b>恢复平稳 20 秒后将自动切回当前时段世界。' : '');
+    }
+    const h = Number.isFinite(hourOverride) ? hourOverride : new Date().getHours();
+    const isDay = h >= 7 && h < 22;
+    const slot = isDay ? autoWorld.day : autoWorld.night;
+    const fb = isDay ? 'kitchen' : 'workshop';
+    return applyAutoSlot(slot, fb, announce ? `<b>🎭 自动切景已生效</b>当前按${isDay ? '白班（07:00–21:59）' : '夜班（22:00–06:59）'}规则切换世界。` : '');
+  }
+
+  function triggerEmergencyAutoWorld(reasonText, recoverMs = 20000) {
+    if (!autoWorld.enabled) return;
+    autoAlertUntil = Date.now() + Math.max(1000, recoverMs);
+    clearTimeout(autoRecoverTimer);
+    void applyAutoSlot(autoWorld.alert, 'xianxia', `<b>🚨 自动切景：紧急切入抢修世界</b>${esc(reasonText)}（平稳 ${Math.round(recoverMs / 1000)} 秒后自动恢复）`);
+    autoRecoverTimer = setTimeout(() => {
+      if (!autoWorld.enabled) return;
+      const hasStall = [...Sim.sessions.values()].some(x => x.stalled);
+      if (hasStall) { triggerEmergencyAutoWorld('仍有会话超时阻塞中', recoverMs); return; }
+      autoAlertUntil = 0;
+      void evaluateAutoWorld({ announce: true });
+    }, recoverMs + 80);
+  }
+
+  function buildAutoWorldOptions(selectedVal) {
+    const normKey = s => String(s || '').replace(/^u_/, '').replace(/_/g, '-');
+    const seen = new Set();
+    const opts = [];
+    Object.values(Art.THEMES).forEach(th => {
+      if (isPreviewTheme(th)) return;
+      seen.add(normKey(th.id));
+      opts.push([th.id, th.label]);
+    });
+    BUNDLED_COMMUNITY_CHOICES.forEach(([slug, lbl]) => {
+      if (!seen.has(normKey(slug))) { seen.add(normKey(slug)); opts.push([slug, lbl]); }
+    });
+    return opts.map(([val, lbl]) => {
+      const sel = normKey(val) === normKey(selectedVal) ? 'selected' : '';
+      return `<option value="${esc(val)}" ${sel}>${esc(lbl)}</option>`;
+    }).join('');
+  }
+
+  function openAutoWorldModal() {
+    if (!autoModal || !autoBody) return;
+    autoBody.innerHTML = `
+      <div class="rp-row" style="justify-content:space-between;padding:8px 10px;background:var(--sub);border-left:3px solid ${autoWorld.enabled ? 'var(--ok)' : 'var(--mute)'};margin-bottom:10px">
+        <span><b>${autoWorld.enabled ? '🟢 自动切景已开启' : '⚪ 自动切景默认关闭'}</b><br><span class="mute" style="font-size:11px">关闭时绝不改动你手动选择的主题</span></span>
+        <button type="button" id="awToggle" class="${autoWorld.enabled ? 'on' : 'btn-ok'}">${autoWorld.enabled ? '关闭自动切景' : '🎭 开启自动切景'}</button>
+      </div>
+      <div class="rlist" style="gap:8px">
+        <div><span>☀️ 白班时段（07:00 – 21:59）</span><select id="awDay">${buildAutoWorldOptions(autoWorld.day)}</select></div>
+        <div><span>🌙 深夜时段（22:00 – 06:59）</span><select id="awNight">${buildAutoWorldOptions(autoWorld.night)}</select></div>
+        <div><span>🚨 连续 429 限流 / 报错 / 卡死</span><select id="awAlert">${buildAutoWorldOptions(autoWorld.alert)}</select></div>
+      </div>
+      <p class="mute" style="font-size:11px;margin:10px 0 8px">遇到连续 429 限流、请求报错或工具卡死时自动切入紧急场景；恢复平稳 20 秒后自动切回昼夜世界。</p>
+      <div class="rp-row" style="justify-content:flex-end">
+        <button type="button" id="awTestAlert" class="btn-ask">⚡ 预览紧急切景 (5s)</button>
+      </div>`;
+    autoBody.querySelector('#awToggle').onclick = async () => {
+      autoWorld.enabled = !autoWorld.enabled;
+      saveAutoWorld();
+      if (autoWorld.enabled) {
+        await evaluateAutoWorld({ announce: true });
+      } else {
+        clearTimeout(autoRecoverTimer); autoAlertUntil = 0; autoAppliedSlug = '';
+        syncAutoWorldBtn();
+        let manual = 'workshop';
+        try { manual = localStorage.getItem('dsh_pixel_world_theme') || 'workshop'; } catch (_) {}
+        if (Art.THEMES[manual]) applyTheme(manual);
+        hintEl.innerHTML = '<b>🎭 已关闭自动切景</b>已恢复你手动选择的像素世界。';
+      }
+      openAutoWorldModal();
+    };
+    ['Day', 'Night', 'Alert'].forEach(k => {
+      const selEl = autoBody.querySelector('#aw' + k);
+      if (selEl) selEl.onchange = () => {
+        autoWorld[k.toLowerCase()] = selEl.value;
+        saveAutoWorld();
+        if (autoWorld.enabled) void evaluateAutoWorld({ announce: true });
+      };
+    });
+    autoBody.querySelector('#awTestAlert').onclick = () => {
+      if (!autoWorld.enabled) { autoWorld.enabled = true; saveAutoWorld(); }
+      triggerEmergencyAutoWorld('手动预览紧急切景', 5000);
+      openAutoWorldModal();
+    };
+    autoModal.hidden = false;
+  }
+  syncAutoWorldBtn();
+  if (btnAutoWorld) btnAutoWorld.onclick = openAutoWorldModal;
+  if ($('closeAutoWorld')) $('closeAutoWorld').onclick = () => { autoModal.hidden = true; };
+  if (autoModal) autoModal.onclick = e => { if (e.target === autoModal) autoModal.hidden = true; };
+  setInterval(() => { if (autoWorld.enabled && Date.now() >= autoAlertUntil) void evaluateAutoWorld(); }, 30000);
+  Sim.onEvent((ev, s) => {
+    if (!autoWorld.enabled) return;
+    if ((ev.kind === 'llm/retry' && ((s?.retriesInTurn || 0) >= 2 || Sim.weather.level === 'storm'))
+      || ev.kind === 'agent/request-error' || ev.kind === 'agent/stalled') {
+      triggerEmergencyAutoWorld(ev.data?.summary || '检测到 429 限流或异常');
+    }
+  });
+
+  window.PixelWorldApp = {
+    setPinnedViewMode,
+    openExternalPinnedWindow,
+    buildDailyPosterCanvas,
+    evaluateAutoWorld,
+    triggerEmergencyAutoWorld,
+    getAutoWorld: () => ({ ...autoWorld, activeEmergency: Date.now() < autoAlertUntil }),
+  };
 
   // 系统桌面通知（严格默认关闭 🔕，用户手动点击开启并授权后才推送）
   const NOTIF_KEY = 'dsh_pixel_world_notif';
@@ -948,6 +1225,8 @@
     Studio.loadCommunityPack(queryRemix, { remix: true }).catch(() => {});
   } else if (Studio && queryTheme && !Art.THEMES[queryTheme] && /^[a-z0-9_-]{1,64}$/i.test(queryTheme)) {
     Studio.loadCommunityPack(queryTheme, { remix: false }).catch(() => {});
+  } else if (autoWorld.enabled && !location.hash.includes('pack=')) {
+    void evaluateAutoWorld();
   }
   if (Studio) Studio.checkShareHash().then(id => { if (id) { refreshThemeList(); applyTheme(id, true); } });
 

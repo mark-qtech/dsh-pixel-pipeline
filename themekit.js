@@ -7,11 +7,13 @@
   const STAGE_KEYS = ['input', 'prep', 'context', 'infer', 'tools', 'output', 'persist', 'next'];
   const WALL_STYLES = ['plain', 'brick', 'tile', 'stone', 'wood', 'panel', 'stripes', 'wallpaper', 'cutout', 'sky', 'desert'];
   const FLOOR_STYLES = ['planks', 'check', 'tiles', 'carpet', 'metal', 'grass', 'snow', 'sand', 'plain'];
+  const AMBIENT_STYLES = ['none', 'sakura', 'steam', 'neon-rain', 'snow', 'fireflies', 'embers'];
   const PROP_TYPES = [
     'rect', 'sprite', 'text', 'window', 'lamp', 'screen', 'shelf', 'table', 'counter', 'sofa', 'plant',
     'door', 'machine', 'fire', 'campfire', 'emitter', 'gauge', 'compactor', 'core', 'flask', 'poster',
     'board', 'mountains', 'clouds', 'stars', 'moon', 'sun', 'tree', 'building', 'car', 'sign',
     'conveyor', 'portal', 'snowfall', 'rug', 'cup', 'gate', 'anvil', 'antenna', 'printer', 'cabinet',
+    'parallax', 'decal',
   ];
   const BGM_PRESETS = {
     lofi: { bpm: 84, lead: 'triangle', bass: 'sine', root: 57, scale: [0, 3, 5, 7, 10], melody: [4, null, 3, null, 2, null, 3, 4, 5, null, 4, null, 2, null, null, null, 2, null, 3, 4, 3, null, 2, 1, 0, null, 1, null, 2, null, null, null], bassLine: [0, -2, -3, -1] },
@@ -25,7 +27,7 @@
   };
   const BGM_NAMES = Object.keys(BGM_PRESETS);
   const UI_KEYS = ['bg', 'hdr', 'panel', 'panel2', 'sub', 'ink', 'mute', 'line', 'hi', 'ok', 'bad', 'cool'];
-  const WALL_SET = new Set(WALL_STYLES), FLOOR_SET = new Set(FLOOR_STYLES), PROP_SET = new Set(PROP_TYPES), BGM_SET = new Set(BGM_NAMES);
+  const WALL_SET = new Set(WALL_STYLES), FLOOR_SET = new Set(FLOOR_STYLES), PROP_SET = new Set(PROP_TYPES), BGM_SET = new Set(BGM_NAMES), AMBIENT_SET = new Set(AMBIENT_STYLES);
   const DEF_PLACES = ['收件处', '安检口', '资料室', '思考间', '工具间', '出稿台', '档案室', '休息区'];
   const DEF_DESCS = ['收到新消息', '校验格式、展开引用并开启新轮次', '拼装提示词、历史与工具定义；太满就压缩', '向模型发请求并流式生成', '按工具分台作业', '排版输出最终答复', '结束轮次并落盘', '空闲待机，等待下一轮'];
 
@@ -150,6 +152,7 @@
       quips: pk.quips && typeof pk.quips === 'object' ? pk.quips : {},
       weatherNames: pk.weatherNames && typeof pk.weatherNames === 'object' ? pk.weatherNames : {},
       weather: pk.weather && typeof pk.weather === 'object' ? pk.weather : {},
+      ...(typeof pk.ambient === 'string' && AMBIENT_SET.has(pk.ambient) && pk.ambient !== 'none' ? { ambient: pk.ambient } : {}),
       meet: pk.meet && typeof pk.meet === 'object' ? pk.meet : {},
       bgm, hotspots: Array.isArray(pk.hotspots) ? pk.hotspots.slice(0, 12) : [],
       accent: HEX.test(pk.accent || '') ? pk.accent : '#ffcc4d',
@@ -167,7 +170,8 @@
       const props = rawProps.filter(p => p && typeof p === 'object' && PROP_SET.has(p.type)).slice(0, 90);
       const bad = rawProps.filter(p => !p || typeof p !== 'object' || !PROP_SET.has(p.type)).map(p => p && p.type);
       if (bad.length) errors.push(`房间 ${i + 1} 有未知道具类型：${[...new Set(bad)].slice(0, 5).join(', ')}（已忽略）`);
-      out.rooms.push({ wall, floor, props, useDefaults: r.useDefaults !== false && !props.length ? true : !!r.useDefaults });
+      const ambient = typeof r.ambient === 'string' && AMBIENT_SET.has(r.ambient) && r.ambient !== 'none' ? r.ambient : undefined;
+      out.rooms.push({ wall, floor, props, ...(ambient ? { ambient } : {}), useDefaults: r.useDefaults !== false && !props.length ? true : !!r.useDefaults });
     }
     return { ok: true, errors, pack: out };
   }
@@ -178,7 +182,7 @@
     'pixelWorldPatch', 'mode', 'roomIndex', 'label', 'summary', 'tags', 'accent', 'ui',
     'connectors', 'places', 'descs', 'roomColors', 'roomPatches', 'rooms',
     'character', 'subagent', 'mascot', 'mascotName', 'petMsgs', 'quips',
-    'weatherNames', 'weather', 'bgm', 'place', 'desc', 'room',
+    'weatherNames', 'weather', 'ambient', 'bgm', 'place', 'desc', 'room',
   ]);
   function sanitizeThemePatch(raw) {
     const obj = typeof raw === 'string' ? extractJsonObject(raw) : raw;
@@ -224,6 +228,10 @@
       ['character', 'subagent', 'mascot', 'quips', 'weatherNames', 'weather'].forEach(k => {
         if (cp[k] && typeof cp[k] === 'object') merged[k] = Object.assign({}, merged[k], cp[k]);
       });
+      if (typeof cp.ambient === 'string' && AMBIENT_SET.has(cp.ambient)) {
+        if (cp.ambient === 'none') delete merged.ambient;
+        else merged.ambient = cp.ambient;
+      }
       if (typeof cp.bgm === 'string' && BGM_SET.has(cp.bgm)) merged.bgm = cp.bgm;
       if (cp.roomPatches && typeof cp.roomPatches === 'object') {
         Object.keys(cp.roomPatches).forEach(k => {
@@ -260,12 +268,12 @@
   // AI 提示词模板（前后端统一）
   // ==================================================================
   const PROP_DOCS = [
-    'window{x,y,w,h,frame,scene:night|day|dusk|snow|desert|space|city|sea,scroll} lamp{x,c} screen{x,y,w,h,frame,bg,c,c2}',
+    'window{x,y,w,h,frame,scene:night|day|dusk|snow|desert|space|city|sea,scroll} parallax{x,y,w,h,preset:city|mountains|sea|space|bamboo,speed,sky,c1,c2,frame} lamp{x,c} screen{x,y,w,h,frame,bg,c,c2}',
     'shelf{x,y,w,h,rows,frame,bg,colors[]} table{x,y,w,h,c,top} counter{x,y,w,h,c,top} sofa{x,y,w,c,c2} plant{x,y,c,c2,pot} rug{x,y,w,c,c2}',
     'door{x,y,w,h,c,frame,glow} gate{x,y,w,c,top,beam} machine{x,y,w,h,c,lights,light} printer{x,y,c,top,light,paper,ink} cabinet{x,y,h,drawers,c,c2}',
     'gauge{x,y,h,c} compactor{x,y,w,c,c2,hot,steam,items[]} core{x,y,r,c,c2,dim} flask{x,y,c} portal{x,y,r,c,c2} anvil{x,y,c,c2,top} antenna{x,y,c,dish,tip,wave}',
     'fire{x,y,w,c1,c2} campfire{x,y,c1,c2,log} cup{x,y,c} poster{x,y,w,h,c,c2} board{x,y,w,h,bg,frame,ink,ink2} sign{x,y,w,h,text,bg,fg,blink} text{x,y,text,c,size,bg}',
-    'conveyor{x,y,w,c,items[]} emitter{x,y,c,rate,vx,vy,life,size,grav,spread} sprite{x,y,pixels,colors,scale,frames,fps,move,flip} rect{x,y,w,h,c}',
+    'decal{x,y,preset:lantern|neon-kanji|cat-paw|bonsai|vending|torii|arcade-cab|hotpot,c,c2,scale} conveyor{x,y,w,c,items[]} emitter{x,y,c,rate,vx,vy,life,size,grav,spread} sprite{x,y,pixels,colors,scale,frames,fps,move,flip} rect{x,y,w,h,c}',
     'mountains{x,y,w,h,c1,c2,snow} clouds{x,y,w,n,speed,c} stars{x,y,w,h,n} moon{x,y,r,c,sky,crescent} sun{x,y,r,c} tree{x,y,style:pine|round|palm|cactus,c,trunk,snow} building{x,y,w,h,c,roof,windows} car{x,y,style:rv|car,c,c2,smoke} snowfall{x,y,w,h,n}',
   ].join('\n');
   const MOOD_RULES = {
@@ -291,13 +299,13 @@
   }
   function summarizePackForRefine(pk) {
     return JSON.stringify({
-      label: pk.label, summary: pk.summary || '', tags: pk.tags || [], accent: pk.accent,
+      label: pk.label, summary: pk.summary || '', tags: pk.tags || [], accent: pk.accent, ambient: pk.ambient || '',
       places: pk.places, character: pk.character, subagent: pk.subagent,
       mascot: pk.mascot ? { name: pk.mascot.name, petMsgs: pk.mascot.petMsgs } : {},
       weather: pk.weather, weatherNames: pk.weatherNames, bgm: pk.bgm,
       roomStyles: (pk.rooms || []).map((r, i) => ({
         room: i, place: pk.places?.[i] || '', wall: r?.wall?.style || 'brick', wallC1: r?.wall?.c1 || '',
-        floor: r?.floor?.style || 'planks', floorC1: r?.floor?.c1 || '', props: (r?.props || []).map(p => p.type),
+        floor: r?.floor?.style || 'planks', floorC1: r?.floor?.c1 || '', ambient: r?.ambient || '', props: (r?.props || []).map(p => p.type),
       })),
     });
   }
@@ -308,7 +316,7 @@
     const noTool = patchEnvelope ? '请不要调用任何文件或命令工具，' : '';
     const env = m => patchEnvelope ? `"pixelWorldPatch":true,"mode":"${m}",` : '';
     if (mode === 'refine' && currentPack) {
-      return `你是 16-bit 像素世界主题设计师。${noTool}用户正在修改现有主题「${currentPack.label || '当前主题'}」。\n当前主题摘要：\n${summarizePackForRefine(currentPack)}\n\n用户的修改要求：「${safeIdea}」${rulesBlock}\n只输出 1 个紧凑合法的 JSON 增量补丁对象（${patchEnvelope ? '必须包含 "pixelWorldPatch":true、"mode":"refine" 及需要改动的字段' : '仅包含需要改动的字段'}；不要 markdown、不要解释）：\n可选字段：label, summary, tags, accent, ui, connectors, places(8个), descs(8句), roomColors(8个{wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{place,desc,wall,floor,useDefaults:false,props}}), character(${CHAR_SPEC}), subagent({"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"}), mascot({"name":"emoji+名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行(.透明)"],"colors":{"字符":"#hex"}}), quips, weatherNames, weather, bgm(${BGM_NAMES.join('|')})。\n若涉及 roomPatches（坐标 x:0~156, y:20~132 墙面, y:132~160 地面；房间2须含gauge+compactor，房间3须含core），可用道具：\n${PROP_DOCS}\n所有颜色一律 #hex；不使用受版权保护角色名或商标。`;
+      return `你是 16-bit 像素世界主题设计师。${noTool}用户正在修改现有主题「${currentPack.label || '当前主题'}」。\n当前主题摘要：\n${summarizePackForRefine(currentPack)}\n\n用户的修改要求：「${safeIdea}」${rulesBlock}\n只输出 1 个紧凑合法的 JSON 增量补丁对象（${patchEnvelope ? '必须包含 "pixelWorldPatch":true、"mode":"refine" 及需要改动的字段' : '仅包含需要改动的字段'}；不要 markdown、不要解释）：\n可选字段：label, summary, tags, accent, ambient(none|sakura|steam|neon-rain|snow|fireflies|embers), ui, connectors, places(8个), descs(8句), roomColors(8个{wallC1,wallC2,floorC1,floorC2}), roomPatches({"0"~"7":{place,desc,wall,floor,ambient,useDefaults:false,props}}), character(${CHAR_SPEC}), subagent({"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"}), mascot({"name":"emoji+名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行(.透明)"],"colors":{"字符":"#hex"}}), quips, weatherNames, weather, bgm(${BGM_NAMES.join('|')})。\n若涉及 roomPatches（坐标 x:0~156, y:20~132 墙面, y:132~160 地面；房间2须含gauge+compactor，房间3须含core），可用道具：\n${PROP_DOCS}\n所有颜色一律 #hex；不使用受版权保护角色名或商标。`;
     }
     if (mode === 'character' && currentPack) {
       return `${noTool}为像素世界主题「${currentPack.label || safeIdea}」（方向：${safeIdea}）重新设计一套全新主角穿搭、子代理造型和像素吉祥物。${rulesBlock}\n只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：\n{${env('character')}"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+吉祥物名","kbMsg":"踩键盘台词(≤12字)","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["6~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}}}\n所有颜色必须为 #hex。`;
@@ -322,15 +330,15 @@
     if (mode === 'room' && currentPack) {
       const idx = Math.max(0, Math.min(7, Number(roomIndex) || 0));
       const hints = ['0 输入(input,x18~34有梯子)', '1 预处理(prep)', '2 上下文(context,须含gauge+compactor)', '3 推理(infer,须含core,x>118有电梯)', '4 工具(tools,工位x:24/48/74/82/108,x>118有电梯)', '5 输出(output)', '6 归档(persist)', '7 休息区(next,偏户外,x18~34有梯子)'];
-      return `${noTool}为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。${rulesBlock}\n坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。可用道具：\n${PROP_DOCS}\n只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：\n{${patchEnvelope ? `"pixelWorldPatch":true,"mode":"room","roomIndex":${idx},` : ''}"place":"2~6字场景名","desc":"≤20字说明","room":{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[6~10个道具]}}`;
+      return `${noTool}为像素世界主题「${currentPack.label || safeIdea}」（创意：${safeIdea}）重新设计第 ${idx + 1} 间房（${hints[idx]}）。${rulesBlock}\n坐标 x:0~156, y:20~132 墙面, y:132~160 地面（顶部 18px 留给标签）。可用道具：\n${PROP_DOCS}\n只输出 1 个紧凑 JSON 对象（不要 markdown、不要解释）：\n{${patchEnvelope ? `"pixelWorldPatch":true,"mode":"room","roomIndex":${idx},` : ''}"place":"2~6字场景名","desc":"≤20字说明","room":{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"ambient":"none|sakura|steam|neon-rain|snow|fireflies|embers","useDefaults":false,"props":[6~10个道具]}}`;
     }
-    return `你是 16-bit 像素美术设计师。${noTool}请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}\n只输出 1 个紧凑合法的 JSON 对象（不要 markdown、不要解释、不要注释），严格遵守格式 ${FORMAT}。\n\n## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）\n0 输入(input, x18~34有梯子) | 1 预处理(prep) | 2 上下文(context, 必须含 gauge+compactor) | 3 推理(infer, 必须含 core, x>118有电梯) | 4 工具(tools, 工位x:24/48/74/82/108, x>118有电梯) | 5 输出(output) | 6 归档(persist) | 7 休息区(next, 偏户外, x18~34有梯子)。\n\n## JSON 结构（颜色一律 #hex）\n{"format":"${FORMAT}","id":"english_short_id","label":"emoji+中文主题名","summary":"一句简介(≤30字)","tags":["2~3个标签"],"author":"","accent":"#hex","ui":{"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},"places":[8个场景名],"descs":[8句场景说明],"rooms":[8个{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8个道具]}],"connectors":{"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex","ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"},"lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}},"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+吉祥物名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}},"quips":{"loop":[2句],"retry":[2句],"compact":[2句],"abort":[2句],"poke":[2句],"done":[2句],"wait":[2句],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["甲","乙"]],"meet429":[["吐槽","回"]],"chat":[["聊","回"]],"salute":["出发"]},"weatherNames":{"calm":"emoji+名","busy":"emoji+名","storm":"emoji+名","rainbow":"emoji+名"},"weather":{"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"},"bgm":"${BGM_NAMES.join('|')}","hotspots":[{"room":0,"x":54,"y":30,"w":40,"h":30,"report":true}]}\n\n## 可用道具（props 元素，均有 type,x,y；可加 when:"active|idle|compact|retry" 与 anim:"blink|bob|shake|float"）\n${PROP_DOCS}\n\n要求：风格统一鲜明、8 间房各 5~8 个高辨识度道具、台词好玩有梗（每句 ≤14 字）、不使用受版权保护角色名或商标、直接输出紧凑 JSON。`;
+    return `你是 16-bit 像素美术设计师。${noTool}请为「像素世界（dsh-pixel-world）」设计一套完整主题包，创意：「${safeIdea}」。${rulesBlock}\n只输出 1 个紧凑合法的 JSON 对象（不要 markdown、不要解释、不要注释），严格遵守格式 ${FORMAT}。\n\n## 8 房间布局（每间 156×160；x:0~156, y:20~132 墙面, y:132~160 地面；顶部 18px 留给铭牌）\n0 输入(input, x18~34有梯子) | 1 预处理(prep) | 2 上下文(context, 必须含 gauge+compactor) | 3 推理(infer, 必须含 core, x>118有电梯) | 4 工具(tools, 工位x:24/48/74/82/108, x>118有电梯) | 5 输出(output) | 6 归档(persist) | 7 休息区(next, 偏户外, x18~34有梯子)。\n\n## JSON 结构（颜色一律 #hex）\n{"format":"${FORMAT}","id":"english_short_id","label":"emoji+中文主题名","summary":"一句简介(≤30字)","tags":["2~3个标签"],"author":"","accent":"#hex","ambient":"none|sakura|steam|neon-rain|snow|fireflies|embers","ui":{"bg":"#hex","hdr":"#hex","panel":"#hex","panel2":"#hex","sub":"#hex","ink":"#hex","mute":"#hex","line":"#hex","hi":"#hex","ok":"#hex","bad":"#hex","cool":"#hex"},"places":[8个场景名],"descs":[8句场景说明],"rooms":[8个{"wall":{"style":"${WALL_STYLES.join('|')}","c1":"#hex","c2":"#hex","stars":false},"floor":{"style":"${FLOOR_STYLES.join('|')}","c1":"#hex","c2":"#hex"},"useDefaults":false,"props":[5~8个道具]}],"connectors":{"corridor":"#hex","edge":"#hex","accent":"#hex","divider":"#hex","ladder":{"style":"ladder|vine|stairs|rope","c1":"#hex","c2":"#hex"},"lift":{"style":"tube|rope|beam|pipe","c1":"#hex","c2":"#hex"}},"character":${CHAR_SPEC},"subagent":{"style":"drone|bird|ghost|clone|cart|robot|blob","c1":"session","carry":"#hex"},"mascot":{"name":"emoji+吉祥物名","petMsgs":[3句],"sound":"meow|quack|poke|done|portal","pixels":["5~8行等宽像素(.透明)"],"colors":{"字符":"#hex"}},"quips":{"loop":[2句],"retry":[2句],"compact":[2句],"abort":[2句],"poke":[2句],"done":[2句],"wait":[2句],"idleA":"","idleB":"","subDeliver":"","subRecv":"","meet":[["甲","乙"]],"meet429":[["吐槽","回"]],"chat":[["聊","回"]],"salute":["出发"]},"weatherNames":{"calm":"emoji+名","busy":"emoji+名","storm":"emoji+名","rainbow":"emoji+名"},"weather":{"busy":"rain|snow|mist|sand|leaves|sparkle|ash","storm":"thunder|blizzard|alarm|bloodmoon|sandstorm|radiation","clear":"rainbow|aurora|confetti|sunbeam"},"bgm":"${BGM_NAMES.join('|')}","hotspots":[{"room":0,"x":54,"y":30,"w":40,"h":30,"report":true}]}\n\n## 可用道具（props 元素，均有 type,x,y；可加 when:"active|idle|compact|retry" 与 anim:"blink|bob|shake|float"）\n${PROP_DOCS}\n\n要求：风格统一鲜明、8 间房各 5~8 个高辨识度道具（善用 parallax 视差窗景、decal 精致像素地标与 ambient 氛围粒子）、台词好玩有梗（每句 ≤14 字）、不使用受版权保护角色名或商标、直接输出紧凑 JSON。`;
   }
   const promptFor = (idea, opts = {}) => makePrompt(idea || '（在这里写你的创意，例如：赛博朋克夜市）', Object.assign({ patchEnvelope: true }, opts));
   const buildThemePrompt = (idea, opts = {}) => makePrompt(idea || '赛博朋克夜市', Object.assign({ patchEnvelope: false }, opts));
 
   root.PixelThemeCore = {
-    FORMAT, WALL_STYLES, FLOOR_STYLES, PROP_TYPES, BGM_PRESETS: BGM_NAMES, UI_KEYS,
+    FORMAT, WALL_STYLES, FLOOR_STYLES, AMBIENT_STYLES, PROP_TYPES, BGM_PRESETS: BGM_NAMES, UI_KEYS,
     isShortId, generateShortId: genId, extractJsonObject,
     sanitizeThemePack, sanitizeThemePatch, mergePartialTheme, buildThemePrompt,
   };
@@ -690,13 +698,119 @@
       R(x, y, 62, h, c); const dh = (h - 8) / n;
       for (let i = 0; i < n; i++) { const open = (st.active && i === Math.floor(t * 2) % n) ? 10 : 0; R(x + 4 - open, y + 6 + i * dh, 54, dh - 4, C(p.c2, P.gy)); R(x + 24 - open, y + 6 + i * dh + dh / 2 - 3, 14, 3, P.wh); }
     },
+    parallax(s, p, t, st, C) {
+      const x = s.x + num(p.x, 8), y = s.y + num(p.y, 24), w = num(p.w, 140, 16, 156), h = num(p.h, 48, 12, 130);
+      const preset = p.preset || 'city', sp = num(p.speed, 14, -180, 180);
+      const SKIES = { city: '#11132b', mountains: '#1c2d4a', sea: '#1a4d7a', space: '#050712', bamboo: '#1a2e2b' };
+      if (p.frame !== false) R(x - 2, y - 2, w + 4, h + 4, C(p.frame, '#3a2c24'));
+      R(x, y, w, h, C(p.sky, SKIES[preset] || SKIES.city));
+      const cg = g(); cg.save(); cg.beginPath(); cg.rect(x, y, w, h); cg.clip();
+      const wrap = (i, step, mul) => { const off = t * sp * mul, mod = ((off % step) + step) % step; return { px: x + i * step - mod, col: Math.floor((i * step + off) / step) }; };
+      if (preset === 'space') {
+        alpha(0.3, () => R(x, y + (h >> 1) - 6, w, 14, C(p.c1, '#5b21b6')));
+        for (let i = 0; i < 16; i++) { const sx = x + ((hash(i * 5 + 3) * w - t * sp * (0.2 + (i % 3) * 0.25)) % w + w) % w; R(sx, y + hash(i * 9 + 1) * h, i % 4 === 0 ? 2 : 1, 1, Math.sin(t * 3 + i) > 0 ? P.wh : C(p.c2, '#38e8ff')); }
+      } else if (preset === 'sea') {
+        R(x, y + (h >> 1), w, h - (h >> 1), C(p.c1, '#0f3460'));
+        R(x + w - 18, y + 5, 8, 8, '#ffd166');
+        for (let i = -1; i < w / 16 + 2; i++) { const { px, col } = wrap(i, 16, 0.35); if (hash(col * 3.1) > 0.55) R(px, y + (h >> 1) - 5, 12, 5, C(p.c2, '#2d6a4f')); }
+        for (let i = -1; i < w / 10 + 2; i++) { const { px } = wrap(i, 10, 0.9); R(px, y + (h >> 1) + 4 + (i % 3) * 5, 6, 1, '#a8dadc99'); }
+      } else if (preset === 'bamboo') {
+        alpha(0.35, () => R(x, y + h - 18, w, 18, C(p.c2, '#8ecae6')));
+        for (let i = -1; i < w / 10 + 2; i++) { const { px, col } = wrap(i, 10, 0.45), bh = 10 + hash(col * 2.3) * (h * 0.5); R(px, y + h - bh, 10, bh, '#243e36'); }
+        for (let i = -1; i < w / 12 + 2; i++) { const { px, col } = wrap(i, 12, 1); if (hash(col * 4.7) > 0.3) { const c = C(p.c1, '#52b788'); R(px + 3, y + 2, 2, h - 2, c); R(px + 1, y + 10 + (col & 3) * 6, 6, 2, c); } }
+      } else if (preset === 'mountains') {
+        for (let i = -1; i < w / 12 + 2; i++) { const { px, col } = wrap(i, 12, 0.3), mh = 12 + hash(col * 1.9) * (h * 0.6); R(px, y + h - mh, 13, mh, C(p.c1, '#3d5a80')); R(px + 2, y + h - mh, 8, 3, '#e0fbfc'); }
+        for (let i = -1; i < w / 10 + 2; i++) { const { px, col } = wrap(i, 10, 0.85); if (hash(col * 5.3) > 0.35) { R(px + 2, y + h - 12, 6, 12, C(p.c2, '#1d3557')); R(px, y + h - 8, 10, 8, C(p.c2, '#1d3557')); } }
+      } else {
+        for (let i = -1; i < w / 10 + 2; i++) { const { px, col } = wrap(i, 10, 0.35), bh = 14 + hash(col * 1.7) * (h * 0.55); R(px, y + h - bh, 9, bh, C(p.c1, '#1e1b4b')); }
+        for (let i = -1; i < w / 12 + 2; i++) { const { px, col } = wrap(i, 12, 0.8), bh = 10 + hash(col * 3.3) * (h * 0.68); R(px, y + h - bh, 10, bh, '#0b0f24');
+          if (hash(col * 7.1) > 0.35) R(px + 2, y + h - bh + 3, 6, 2, col % 2 ? C(p.c2, '#ff2e88') : '#38e8ff');
+          for (let wy = y + h - bh + 7; wy < y + h - 3; wy += 5) if (hash(col + wy) > 0.4) R(px + 3, wy, 2, 2, '#fde047aa'); }
+      }
+      cg.restore();
+    },
+    decal(s, p, t, st, C) {
+      const sc = Math.max(1, Math.min(3, num(p.scale, 1, 1, 3) | 0)), x = s.x + num(p.x, 40), y = s.y + num(p.y, 40);
+      const pr = p.preset || 'lantern', c1 = C(p.c, null), c2 = C(p.c2, null);
+      const B = (dx, dy, bw, bh, col) => R(x + dx * sc, y + dy * sc, bw * sc, bh * sc, col);
+      if (pr === 'lantern') {
+        const sw = Math.round(Math.sin(t * 2.4 + x) * 1), mc = c1 || '#e63946', gc = c2 || '#ffd166';
+        B(4, 0, 2, 4, '#2a1a12'); B(2 + sw, 4, 6, 2, gc); B(1 + sw, 6, 8, 8, mc); B(3 + sw, 7, 4, 6, '#ff758f'); B(2 + sw, 14, 6, 2, gc); B(4 + sw, 16, 2, 4, gc);
+        alpha(0.12, () => B(-3 + sw, 3, 16, 15, mc));
+      } else if (pr === 'neon-kanji') {
+        const on = Math.sin(t * 7 + x) > -0.85, fg = c1 || '#ff2e88', f2 = c2 || '#38e8ff';
+        B(0, 0, 16, 22, '#100c1c'); B(0, 0, 16, 1, fg); B(0, 21, 16, 1, fg); B(0, 0, 1, 22, f2); B(15, 0, 1, 22, f2);
+        if (on) { B(3, 3, 10, 2, fg); B(7, 3, 2, 7, fg); B(4, 7, 8, 2, fg); B(3, 12, 10, 2, f2); B(5, 14, 2, 5, f2); B(9, 14, 2, 5, f2); alpha(0.16, () => B(-3, -3, 22, 28, fg)); }
+      } else if (pr === 'cat-paw') {
+        const bg = c1 || '#f4a261', pad = c2 || '#ffb5c5';
+        B(1, 1, 12, 12, bg); B(3, 3, 2, 2, pad); B(6, 2, 2, 2, pad); B(9, 3, 2, 2, pad); B(4, 6, 6, 5, pad);
+      } else if (pr === 'bonsai') {
+        const lf = c1 || '#2d6a4f', pt = c2 || '#3d405b';
+        B(3, 12, 10, 4, pt); B(2, 11, 12, 2, pt); B(7, 7, 2, 5, '#6c4830'); B(5, 8, 3, 2, '#6c4830');
+        B(1, 5, 7, 4, lf); B(6, 2, 8, 5, lf); B(7, 1, 6, 2, '#52b788');
+      } else if (pr === 'vending') {
+        const bd = c1 || '#e63946', gl = c2 || '#a8dadc';
+        B(0, 0, 18, 28, bd); B(2, 2, 11, 14, '#1d2d44'); B(2, 2, 11, 2, gl);
+        for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) B(3 + k * 3, 5 + r * 4, 2, 3, [P.ye, P.cy, P.gr, P.pk][(r + k) & 3]);
+        B(14, 6, 2, 6, '#f1faee'); B(14, 13, 2, 2, Math.floor(t * 3) % 2 ? P.gr : P.ye); B(3, 20, 12, 5, '#111622');
+      } else if (pr === 'torii') {
+        const rd = c1 || '#d62828', dk = c2 || '#222222';
+        B(0, 0, 24, 3, rd); B(2, 3, 20, 2, dk); B(3, 7, 18, 2, rd); B(4, 3, 3, 25, rd); B(17, 3, 3, 25, rd); B(3, 26, 5, 2, dk); B(16, 26, 5, 2, dk);
+      } else if (pr === 'arcade-cab') {
+        const bd = c1 || '#3a0ca3', sr = c2 || '#4cc9f0', fl = Math.floor(t * 5) % 2;
+        B(1, 0, 14, 4, '#f72585'); B(0, 4, 16, 24, bd); B(2, 6, 12, 8, '#0b132b'); B(3 + (fl ? 2 : 0), 8, 4, 4, sr); B(9, 9, 3, 2, P.ye);
+        B(1, 15, 14, 3, '#240046'); B(4, 13, 1, 3, P.wh); B(4, 12, 2, 2, P.rd); B(10, 15, 2, 1, P.ye); B(7, 21, 2, 4, P.rd);
+      } else if (pr === 'hotpot') {
+        const pt = c1 || '#d97706', br = c2 || '#dc2626', bub = Math.floor(t * 8) % 3;
+        B(0, 6, 20, 8, '#4a3525'); B(2, 3, 16, 6, pt); B(3, 4, 14, 4, br); B(9, 4, 1, 4, pt); B(3, 6, 14, 1, pt);
+        B(5 + bub * 3, 4, 2, 2, '#fef08a');
+        alpha(0.45, () => { B(6, 0 - (bub & 1), 2, 2, P.wh); B(12, 1 - ((bub + 1) & 1), 2, 2, P.wh); });
+      }
+    },
   };
+
+  function drawAmbientRect(kind, rx, ry, rw, rh, t, n) {
+    if (!kind || kind === 'none') return;
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 3.7 + rx * 0.13), h2 = hash(i * 7.3 + ry * 0.17);
+      if (kind === 'sakura') {
+        const px = rx + ((h1 * rw - t * (10 + (i & 3) * 3) + Math.sin(t * 1.8 + i) * 6) % rw + rw) % rw;
+        const py = ry + ((h2 * rh + t * (12 + (i % 3) * 4)) % rh);
+        R(px, py, (i & 1) ? 3 : 2, 2, (i % 3) ? '#ffb5c5' : '#ff77a8');
+      } else if (kind === 'steam') {
+        const age = (h2 + t * (0.22 + (i & 3) * 0.05)) % 1;
+        const px = rx + 12 + h1 * Math.max(16, rw - 24) + Math.sin(t * 1.6 + i) * 4;
+        const py = ry + rh - 10 - age * (rh * 0.55);
+        alpha((1 - age) * 0.36, () => R(px, py, 3, 3, '#ffffff'));
+      } else if (kind === 'neon-rain') {
+        const py = ((h2 * rh + t * (110 + (i & 3) * 20)) % rh);
+        const px = rx + ((h1 * rw - py * 0.2) % rw + rw) % rw;
+        R(px, ry + py, 1, 5, (i % 3) ? '#38e8ff88' : '#ff2e8899');
+      } else if (kind === 'snow') {
+        const px = rx + ((h1 * rw + Math.sin(t * 1.4 + i) * 5) % rw + rw) % rw;
+        const py = ry + ((h2 * rh + t * (11 + (i & 3) * 3)) % rh);
+        R(px, py, 2, 2, '#ffffffcc');
+      } else if (kind === 'fireflies') {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + i * 1.9);
+        if (pulse < 0.25) continue;
+        const px = rx + 8 + h1 * Math.max(12, rw - 16) + Math.cos(t * 0.9 + i) * 7;
+        const py = ry + 14 + h2 * Math.max(16, rh - 26) + Math.sin(t * 1.2 + i * 1.3) * 5;
+        alpha(pulse * 0.85, () => R(px, py, 2, 2, (i & 1) ? '#bef264' : '#fde047'));
+      } else if (kind === 'embers') {
+        const age = (h2 + t * (0.32 + (i & 3) * 0.08)) % 1;
+        const px = rx + 6 + h1 * Math.max(12, rw - 12) + Math.sin(t * 2.5 + i) * 5;
+        const py = ry + rh - 6 - age * (rh * 0.75);
+        alpha(1 - age * 0.85, () => R(px, py, 2, 2, age < 0.4 ? '#fde047' : '#fb923c'));
+      }
+    }
+  }
 
   // 纯静态道具判定（不含时间/状态/粒子副作用，可烘焙入离屏底图缓存且保持严格图层顺序）
   const PURE_STATIC_TYPES = new Set(['rect', 'text', 'shelf', 'table', 'counter', 'sofa', 'plant', 'poster', 'mountains', 'moon', 'sun', 'tree', 'building', 'rug']);
   function isStaticProp(p) {
     if (!p || p.when || p.anim) return false;
     if (PURE_STATIC_TYPES.has(p.type)) return true;
+    if (p.type === 'decal') return ['cat-paw', 'bonsai', 'torii'].includes(p.preset);
     if (p.type === 'sprite') return (!Array.isArray(p.frames) || !p.frames.length) && !p.move;
     if (p.type === 'sign') return !p.blink;
     if (p.type === 'car') return p.style && p.style !== 'rv';
@@ -897,7 +1011,7 @@
 
     const scenes = {};
     STAGE_KEYS.forEach((key, i) => {
-      const pl = roomPlans[i];
+      const pl = roomPlans[i], roomAmb = pl.room.ambient || pk.ambient || '';
       scenes[key] = (s, t, a) => {
         const cg = A.ctx();
         const canBlit = typeof cg.drawImage === 'function' && ensureBaseLayer();
@@ -910,7 +1024,7 @@
           WALLS[pl.wallStyle](s, pl.room.wall, C, t);
           FLOORS[pl.floorStyle](s, pl.room.floor, C);
         }
-        if (startIdx >= pl.props.length) return;
+        if (startIdx >= pl.props.length && !roomAmb) return;
         cg.save(); cg.beginPath(); cg.rect(s.x, s.y, s.w, s.h); cg.clip();
         for (let k = startIdx; k < pl.props.length; k++) {
           const p = pl.props[k], w = p.when;
@@ -924,6 +1038,7 @@
           }
           try { if (p.alpha !== undefined) alpha(num(p.alpha, 1, 0, 1), () => PROPS[p.type](s, q, t, st, C)); else PROPS[p.type](s, q, t, st, C); } catch (_) {}
         }
+        if (roomAmb) drawAmbientRect(roomAmb, s.x, s.y + 18, s.w, 114, t, i === 7 ? 11 : 7);
         cg.restore();
       };
     });
@@ -1164,6 +1279,6 @@
   root.PixelThemeKit = {
     FORMAT, genId, isShortId, register, normalize, extractJsonObject, mergePartial, build, encode, decode, shareURL, exportable, loadUser, removeUser,
     getTrash, restoreTrash, restoreAllTrash, purgeTrash, emptyTrash, applyUI, promptFor,
-    userPacks, builtinPacks, PROP_TYPES, WALL_STYLES, FLOOR_STYLES, BGM_PRESETS, example,
+    userPacks, builtinPacks, PROP_TYPES, WALL_STYLES, FLOOR_STYLES, AMBIENT_STYLES, BGM_PRESETS, example,
   };
 })();

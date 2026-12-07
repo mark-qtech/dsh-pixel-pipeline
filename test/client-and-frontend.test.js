@@ -253,10 +253,11 @@ test('index.html, app.js, and studio.js expose converged pin controls and minima
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8')
   const appCode = readFileSync(resolve(ROOT, 'app.js'), 'utf8')
   const studioCode = readFileSync(resolve(ROOT, 'studio.js'), 'utf8')
-  for (const id of ['btnDelTheme', 'btnPin', 'btnViewMode', 'btnNotif', 'btnStudio', 'btnGallery', 'miniSteerBar', 'miniSessSel', 'miniSteerInput', 'btnMiniSteer', 'studioDock', 'stDraftBar', 'stDelete', 'stSubmit']) {
+  for (const id of ['btnDelTheme', 'btnPin', 'btnViewMode', 'btnNotif', 'btnAutoWorld', 'autoWorldModal', 'btnStudio', 'btnGallery', 'miniSteerBar', 'miniSessSel', 'miniSteerInput', 'btnMiniSteer', 'studioDock', 'stDraftBar', 'stDelete', 'stSubmit']) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`)
   }
   assert.match(html, /id="btnNotif"[^>]*>🔕 通知关<\/button>/, 'desktop notifications must default to OFF')
+  assert.match(html, /id="btnAutoWorld"(?![^>]*class="on")[^>]*>🎭 自动切景<\/button>/, 'auto-world switching must default to OFF')
   for (const oldId of ['btnFloat', 'btnPip', 'floatWrap', 'floatBar', 'studioModal']) {
     assert.equal(html.includes(`id="${oldId}"`), false, `index.html must not contain #${oldId}`)
   }
@@ -380,6 +381,50 @@ test('browser pixel engine + 13 themes + PixelSim ingest work in sandbox', () =>
   assert.equal(rechar.ok, true)
   assert.equal(rechar.pack.character.shape, 'cutout')
   assert.equal(rechar.pack.mascot.name, '🐶 柯基')
+
+  // Verify v2 declarative primitives (ambient, parallax, decal) normalize, patch, appear in AI prompts, and render cleanly
+  const promptTxt = sandbox.PixelThemeKit.promptFor('赛博火锅', { mode: 'full' })
+  assert.match(promptTxt, /parallax\{/)
+  assert.match(promptTxt, /decal\{/)
+  assert.match(promptTxt, /ambient/)
+  const v2Reg = sandbox.PixelThemeKit.register({
+    format: 'dsh-pixel-world-theme@1',
+    id: 'v2_test_pack',
+    label: '🌸 v2 原语测试',
+    ambient: 'sakura',
+    rooms: [
+      { wall: { style: 'wood' }, floor: { style: 'planks' }, ambient: 'steam', props: [
+        { type: 'parallax', x: 10, y: 24, w: 136, h: 46, preset: 'city', speed: 18 },
+        { type: 'decal', x: 20, y: 74, preset: 'lantern' },
+        { type: 'decal', x: 54, y: 74, preset: 'neon-kanji' },
+        { type: 'decal', x: 90, y: 92, preset: 'hotpot' },
+      ] },
+      { wall: { style: 'panel' }, floor: { style: 'metal' }, ambient: 'neon-rain', props: [
+        { type: 'parallax', x: 10, y: 24, w: 136, h: 46, preset: 'space' },
+        { type: 'decal', x: 30, y: 80, preset: 'vending' },
+        { type: 'decal', x: 70, y: 80, preset: 'arcade-cab' },
+      ] },
+      { wall: { style: 'stone' }, floor: { style: 'tiles' }, ambient: 'embers', props: [
+        { type: 'parallax', x: 10, y: 24, w: 136, h: 46, preset: 'mountains' },
+        { type: 'decal', x: 30, y: 90, preset: 'bonsai' },
+      ] },
+      { wall: { style: 'tile' }, floor: { style: 'check' }, ambient: 'fireflies', props: [
+        { type: 'parallax', x: 10, y: 24, w: 136, h: 46, preset: 'bamboo' },
+        { type: 'decal', x: 30, y: 90, preset: 'cat-paw' },
+        { type: 'decal', x: 70, y: 80, preset: 'torii' },
+      ] },
+      { wall: { style: 'sky' }, floor: { style: 'snow' }, ambient: 'snow', props: [
+        { type: 'parallax', x: 10, y: 24, w: 136, h: 46, preset: 'sea' },
+      ] },
+    ],
+  }, { persist: false })
+  assert.equal(v2Reg.ok, true)
+  assert.equal(v2Reg.errors.length, 0)
+  sandbox.PixelArt.setTheme(v2Reg.id)
+  sandbox.PixelArt.render(noopCtx, 2.5, 0.016, sandbox.PixelSim.sessions, sandbox.PixelSim.cat, null, null, false, {
+    meets: sandbox.PixelSim.meets,
+    weather: sandbox.PixelSim.weather,
+  })
 
   // Verify PixelSim handles dsh/hello, session/snapshot, subagent lifecycle, and session/disposed 1:1
   const Sim = sandbox.PixelSim

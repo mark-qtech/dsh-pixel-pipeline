@@ -55,7 +55,7 @@
   @media (max-width:1080px){main{grid-template-columns:minmax(0,1fr) 310px;gap:10px;padding:10px 12px}}
   @media (max-width:780px){main{grid-template-columns:1fr}}
   body.mini header{padding:5px 8px;gap:4px 6px}
-  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnNotif,body.mini #btnSfx,body.mini #btnBgm{display:none}
+  body.mini header h1,body.mini #btnDelTheme,body.mini #btnStudio,body.mini #btnGallery,body.mini #btnAutoWorld,body.mini #btnPause,body.mini #speed,body.mini #btnBubbles,body.mini #btnReplay,body.mini #btnAch,body.mini #btnReport,body.mini #btnNotif,body.mini #btnSfx,body.mini #btnBgm{display:none}
   body.mini .ctrls{margin-left:0;width:100%;justify-content:space-between}
   body.mini main{grid-template-columns:1fr;max-width:700px;margin:0 auto;padding:8px}
   body.is-pinned.mini main{max-width:none;padding:6px}
@@ -299,6 +299,7 @@
     <button id="btnDelTheme" title="系统初始化主题不可删除（自定义/社区主题可移入回收站）" disabled>🗑</button>
     <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
     <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
+    <button id="btnAutoWorld" title="按昼夜时段与 429/异常状态自动切换像素世界（默认关闭，点击配置或开关）">🎭 自动切景</button>
     <span id="liveBadge" class="pill" hidden><span class="rec" style="background:#4ade80"></span>DSH 实时</span>
     <select id="mode" title="数据源">
       <option value="sim">数据源：模拟剧本</option>
@@ -392,6 +393,13 @@
   </div>
 </div>
 
+<div id="autoWorldModal" class="modal" hidden>
+  <div class="mcard">
+    <div class="mhead"><h2>🎭 智能自动切景（昼夜 / 429 紧急状态）</h2><button id="closeAutoWorld">✕ 关闭</button></div>
+    <div id="autoWorldBody"></div>
+  </div>
+</div>
+
 <div id="achModal" class="modal" hidden>
   <div class="mcard wide">
     <div class="mhead"><h2>🏆 像素成就图鉴</h2><button id="closeAch">✕ 关闭</button></div>
@@ -413,16 +421,16 @@
   </div>
 </div>
 
-<script src="art.js?v=0.4.0"></script>
-<script src="themes.js?v=0.4.0"></script>
-<script src="theme-train.js?v=0.4.0"></script>
-<script src="theme-xianxia.js?v=0.4.0"></script>
-<script src="themekit.js?v=0.4.0"></script>
-<script src="packs-shows-a.js?v=0.4.0"></script>
-<script src="packs-shows-b.js?v=0.4.0"></script>
-<script src="sim.js?v=0.4.0"></script>
-<script src="fun.js?v=0.4.0"></script>
-<script src="studio.js?v=0.4.0"></script>
-<script src="app.js?v=0.4.0"></script>
+<script src="art.js?v=0.5.0"></script>
+<script src="themes.js?v=0.5.0"></script>
+<script src="theme-train.js?v=0.5.0"></script>
+<script src="theme-xianxia.js?v=0.5.0"></script>
+<script src="themekit.js?v=0.5.0"></script>
+<script src="packs-shows-a.js?v=0.5.0"></script>
+<script src="packs-shows-b.js?v=0.5.0"></script>
+<script src="sim.js?v=0.5.0"></script>
+<script src="fun.js?v=0.5.0"></script>
+<script src="studio.js?v=0.5.0"></script>
+<script src="app.js?v=0.5.0"></script>
 </body>
 </html>
