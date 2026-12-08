@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Pixel World",
-    "description": "Bilingual (EN/中文) live 16-bit pixel-art world visualizer & controller for DeepSeek Harness sessions & subagents (strict 1:1 mapping): 21 ready-to-play worlds, AI Theme Studio v2, multi-subagent status tethers, flying packets & collaboration tree, always-on-top mini controller, smart auto-world switching, daily PNG poster & GIF replay export, 21 achievements, and unlockable mascot accessories."
+    "description": "Turn DeepSeek Harness sessions & subagents 1:1 into live 16-bit pixel workers in an always-on-top mini window — never miss tool approvals (1-key approve/steer), track multi-subagent flying packets & lineage trees, explore 21 worlds, build new worlds with your own DS (zero extra keys), and export daily PNG posters & GIF replays (EN/中文)."
   }
 }

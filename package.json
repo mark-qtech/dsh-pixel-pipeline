@@ -1,7 +1,7 @@
 {
   "name": "dsh-pixel-world",
   "version": "0.6.0",
-  "description": "像素世界 (Pixel World) — Bilingual (中文/EN) live 16-bit pixel-art multi-agent world visualizer & controller for DeepSeek Harness sessions & subagents (strict 1:1 mapping), featuring 21 worlds (13 built-in + 8 community), AI Theme Studio v2, animated subagent collaboration tethers/packets/tree, daily PNG poster & GIF export, always-on-top mini controller, smart auto-world switching, and unlockable mascot accessories.",
+  "description": "把 DeepSeek Harness 会话与多子代理 1:1 变成桌面置顶 16-bit 像素世界里实时打工的小人（置顶小窗秒批放行 · agent.steer 插话纠偏 · 21 套像素世界 · 零 Key 让 DS 一句话造新世界 · 一键出像素打工日报海报 & GIF） | Live 16-bit pixel-art multi-agent visualizer & always-on-top mini controller for DeepSeek Harness",
   "license": "MIT",
   "author": "dsh-pixel-world contributors",
   "repository": {
@@ -13,13 +13,17 @@
     "url": "https://github.com/mark-qtech/dsh-pixel-world/issues"
   },
   "keywords": [
+    "deepseek",
     "deepseek-harness",
     "dsh",
     "dsh-plugin",
     "pixel-world",
     "pixel-art",
-    "visualization",
+    "16-bit",
+    "multi-agent",
     "subagent",
+    "visualizer",
+    "desktop-pet",
     "ui"
   ],
   "type": "module",

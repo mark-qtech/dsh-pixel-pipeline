@@ -1,82 +1,48 @@
-# 像素世界（Pixel World）
+<div align="center">
 
-![像素世界实录](./assets/demo.gif)
+<img src="./assets/icon.png" width="88" height="88" alt="像素世界 Pixel World 图标" />
 
-用 16-bit 像素风动画实时展示 **DeepSeek Harness（DSH）会话与子代理运行状态**。每个活跃主会话 1:1 对应 1 位像素小人，每个活跃子代理 1:1 对应 1 个同色小助手，沿着 8 阶段连通建筑实时跑动，并支持置顶小窗实时审批、`agent.steer` 插话纠偏与直接让你的 DS 生成新世界。
+# 像素世界 · Pixel World
 
-> **Live 16-bit pixel-art world visualizer & controller for DeepSeek Harness (DSH)**: 1:1 active session & subagent mapping across 8 connected stage rooms, 13 built-in worlds + 8 bundled community themes, User-DS AI Theme Studio (zero extra API keys), external always-on-top window, live steer/cancel/approval controls, load weather, 8-bit BGM & GIF replay.
->
-> - 🎮 **在线 3 秒试玩（免安装）**：https://mark-qtech.github.io/dsh-pixel-world/
-> - 🐱 **直达社区猫咖**：https://mark-qtech.github.io/dsh-pixel-world/?theme=cat-cafe · 🍲 **赛博火锅夜市**：https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot
-> - 🔗 支持 `?theme=<编号>`、`?remix=<编号>`、`?sse=<事件流地址>` 与 `#pack=<分享包>`
+**把你在 DeepSeek Harness 里跑的会话和子代理，1:1 变成桌面置顶 16-bit 像素世界里实时打工的小人。**
 
-## 21 套开箱即玩的像素世界（6 手绘 + 7 影视致敬 + 8 社区精选）
+**切走写代码再也不怕漏看审批干等半小时——桌角小窗盯盘、`Y` 键秒放行、`S` 键插话纠偏、429 炸炉暴雨预警，还能让你的 DS 零 Key 一句话造新世界！**
 
-不是换皮肤调色——切换世界后，**8 个房间建筑、通道、人物服装、子代理造型、手持道具、吉祥物、彩蛋互动、社交动作、负载天气与 8-bit BGM 全部随世界重构**。
+简体中文 | [English](./README.en.md)
 
-### 6 套独立手绘世界
+🎮 **[免安装 3 秒在线试玩](https://mark-qtech.github.io/dsh-pixel-world/)**（直达：[🏯 修仙宗门](https://mark-qtech.github.io/dsh-pixel-world/?theme=xianxia) · [🚂 蒸汽魔法列车](https://mark-qtech.github.io/dsh-pixel-world/?theme=train) · [🐱 街角猫咖](https://mark-qtech.github.io/dsh-pixel-world/?theme=cat-cafe) · [🍲 赛博火锅夜市](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot)）
 
-| 主题 | 特色场景 | 吉祥物 & 彩蛋 | 社交动作 & 负载天气 |
-|---|---|---|---|
-| **🌙 深夜工坊** (`workshop`) | 收件驿站 → 思考反应堆 → 蒸汽工坊 → 星空营地 | 🐱 橘猫、篝火添柴、橡皮鸭、许愿流星 | 击掌 / 吐槽 429 · 夜雨 → 雷暴 → 彩虹 |
-| **🍜 料理后厨** (`kitchen`) | 点菜窗口 → 高压锅浓缩 → 猛火炒锅灶 → 茶歇后院 | 🐱 三花店猫、招财猫金币雨、红灯笼、热茶壶 | 走廊递酱油 / 碰茶杯 · 食客排长队 → 爆单飞票 |
-| **🏰 勇者公会** (`fantasy`) | 悬赏布告栏 → 金色炼成阵 → 炼金占星阵 → 酒馆橡树庭 | 💧 蓝色史莱姆、龙巢宝箱、蓝色魔火、双月星尘 | 碰麦酒杯 · 紫色魔雾 → 血月巨龙 Boss 战 → 彩虹 |
-| **🚀 星际空间站** (`space`) | 深空通讯桥 → 量子奇点压缩 → 曲率反应堆 → 零重力观星舱 | 🤖 太空扫地机、舷窗召 UFO、零重力咖啡 | 零重力击掌波纹 · 黄色戒备 → 红色警报流星雨 → 极光 |
-| **🚂 蒸汽魔法列车** (`train`) | 8 节双层车厢，窗外夜色山林实时飞驰，底部铁轨滚轮 | 🐱 戴大檐帽站长猫、拉蒸汽汽笛、加煤、夜行快车 | 碰拳 / 递热茶 · 疾驰雨雾 → 雷暴隧道闪烁 → 彩虹 |
-| **🏯 修仙宗门** (`xianxia`) | 山门接引殿 → 藏经阁炼丹压缩 → 九转丹房（429 炸炉）→ 云海打坐崖 | 🐼 灵宠胖熊猫、敲宗门铜钟、丹炉出丹、御剑掠空 | 抱拳行礼「道友请留步」· 灵雾 → 紫雷天劫 → 祥云彩虹 |
+当前版本：**`0.6.0`** · 兼容 DeepSeek Harness **`>=0.2.2-rc.5 <0.2.4-0`**（支持 DSH 桌面端 / `dsh web`）
 
-![蒸汽魔法列车](./assets/world-train.png)
-![修仙宗门](./assets/world-xianxia.png)
+</div>
 
-### 7 套影视 / 动画风格致敬世界（纯数据 JSON 主题包，可在工坊二创）
+![像素世界实机动画](./assets/demo.gif)
 
-> 均为纯风格致敬，不使用任何受版权保护的角色名与商标。
+---
 
-| 主题 | 风格致敬 | 特色亮点 |
-|---|---|---|
-| **❄️ 剪纸雪山小镇** (`snowtown`) | 剪纸冬日雪山小镇风 | 剪纸大圆头绒球帽小人、校车站牌、缆车通道、雪人吉祥物、暴风雪天气 |
-| **⚛️ 极客合租公寓** (`geekapt`) | 极客室友喜剧公寓风 | 4A 走廊 X 封条「故障中」电梯、公式白板、客厅专座沙发、天台望远镜、薛定谔小猫 |
-| **🧪 沙漠房车实验室** (`desertlab`) | 沙漠房车化学实验风 | 黄色防护服 + 平顶礼帽 + 防毒面具、冒烟沙漠房车、蓝晶核心、`99.1%!` 出货台、沙尘暴 |
-| **🍩 黄色小镇核电站** (`yellowtown`) | 卡通黄色小镇与核电风 | 明亮卡通大眼小人、`0天事故` 安全牌、7G 绿光反应堆、粉色沙发客厅、糖霜甜甜圈吉祥物 |
-| **🌀 车库传送门实验室** (`portallab`) | 疯狂科幻车库与传送门风 | 绿光旋转传送门、外星标本缸、跨维度广播台、蓝果冻帮手、停机坪飞碟、发光小酸瓜 |
-| **☕ 街角橙沙发咖啡馆** (`coffeelounge`) | 90 年代都市公寓与咖啡馆风 | 紫墙猫眼黄相框、巨型橙沙发、手冲拉花台、夕阳露台吉他、小鸭小鸡吉祥物、爵士 BGM |
-| **🏮 七侠古镇客栈** (`wulininn`) | 古装江湖喜剧客栈风 | 大堂算盘账台、后院大灶、说书茶台、月夜瓦檐屋顶谈心、信鸽子代理、肥白猫 |
+## 为什么装了就舍不得关？3 秒看懂对比
 
-### 8 套社区精选世界（内置离线可读，点广场一键试玩 / AI 二创）
+同时开三四个仓库让 Agent 跑任务时，最烦的就是 **「切出去干活忘了点权限审批」**、**「一堆子代理不知道谁卡住了」**、**「眼看 Agent 改错方向刹不住车」**。
 
-| 主题 | 编号 | 特色 |
-|---|---|---|
-| **🏢 深夜大厂工位** | `#midnight-office` | 冰美式茶水间、白板评审、429 红灯机房与楼顶天台吹风 |
-| **🧋 爆单奶茶店** | `#boba-shop` | 手打柠檬茶、煮珍珠大锅、外卖架与露天卡座 |
-| **🐱 街角治愈猫咖** | `#cat-cafe` | 猫爬架、呼噜意式机、猫爪拉花台与阳光玻璃花房 |
-| **🍲 赛博重庆火锅夜市** | `#cyber-hotpot` | 暴雨夜轻轨穿楼、九宫格红汤核、霓虹义体摊与江边天台 |
-| **♨️ 雪山温泉旅馆** | `#snow-onsen` | 暖炉木屋玄关、地热沸泉核、榻榻米茶房与飘雪露天风吕 |
-| **🏥 代码急诊室 ICU** | `#code-icu` | P0 告警分诊台、心电水位监护、429 除颤抢救核与热修手术室 |
-| **🕹️ 90年代霓虹街机厅** | `#arcade-90s` | 换币前台、Boss 对战核、联机主板桌与门口冰橘子汽水摊 |
-| **🍵 竹林烟雨茶馆** | `#bamboo-teahouse` | 青石山门、压茶饼机、炭炉煮茗核与听雨竹林亭 |
+| 高频痛点 | 没装之前（干瞪眼黑框） | 装上「像素世界」之后 |
+| --- | --- | --- |
+| **切出窗口漏审批** | 切去 IDE 或浏览器忙别的，Agent 卡在权限确认傻等半小时才发现 | **`📌 520×380` 独立置顶迷你窗**挂在屏幕角落，小人举牌求助，**小窗内直接点「批准 / 拒绝」或按 `Y` / `N` 秒放行** |
+| **多会话子代理盲盒** | 左边会话列表一排转圈，分不清哪个仓库在思考、哪个子代理在跑单测 | **1:1 像素小人顶着 `📁 仓库名` 在 8 间工位房跑动**，派子代理直接飞发光包裹 + 状态连线 + **可点击协作树** |
+| **Agent 跑偏刹不住** | 看着它往错的文件里狂改，只能干等跑完或硬掐重来 | 小窗或面板内 **按 `S` 直接插话纠偏（`agent.steer`）**，下一步边界平滑拐弯，不浪费前面跑出的上下文 |
+| **429 限流 / 爆上下文** | 上下文悄悄飙满、连续撞 429 退避重试却毫无体感 | **`≥80%` 水位红线高亮** + 画面天降紫雷天劫 / 暴雨 / 丹炉炸炉（还能自动切进「代码急诊室 ICU」场景） |
+| **对着日志流太枯燥** | 每天十几个小时盯着冷冰冰的终端滚字 | **21 套重构级 16-bit 世界** + **零 Key 让你的 DS 一句话造新世界** + **一键导出「今日像素打工日报」海报 & GIF** |
 
-## 核心功能
+![像素世界 v0.6.0 实时多代理协作与检查器](./assets/preview.png)
 
-- **1:1 真实状态映射、多子代理协作可视化与实时介入**：
-  - 严格 1:1 同步本机活跃主会话与子代理，附带工作区仓库标签（`📁 repo`）与 `≥80%` 上下文水位红线预警。
-  - **多子代理协作链路**：状态着色虚线连线（运行青色 / 待批黄色 / 异常红色 / 归队绿色）、派单与回包抛物线发光飞包动画，以及检查器内可点击定位的 **子代理协作树（Subagent Tree）**。
-  - 检查器与迷你窗均支持 **`↗ 跳转`**、**`agent.steer`** 插话纠偏、**`agent.followup`** 续问、**`agent.cancel`** 中断、直接批准/拒绝/回答提问，以及全局快捷键（`Y` 批准放行 / `N` 拒绝中断 / `S` 聚焦纠偏 / `[` `]` 切换会话）。
-- **📌 外部独立置顶窗口 + 🔕 按需桌面通知**：
-  - 点击顶栏 **`📌 置顶`** 在 DeepSeek 窗口之外打开始终置顶独立窗（macOS 原生 Cocoa `WKWebView`、Windows Edge/Chrome `--app` + Win32 `HWND_TOPMOST` / `pwsh`、Linux `wmctrl`/`xdotool`、Web Document Picture-in-Picture），支持 **`520×380` 迷你控台**（内建审批按钮与直接插话栏）与 **`980×640` 完整工作台**一键切换。
-  - 系统桌面通知严格**默认关闭（`🔕`）**，仅在用户主动开启授权后推送待审批、卡死、连续 429 或轮次完成提醒。
-- **🎨 极简 AI 像素主题工坊 v2（直接交给你的 DS 生成 · 零额外 Key）**：
-  - 支持 `v2` 声明式动态原语（6 种 `ambient` 房间氛围粒子、5 种 `parallax` 视差滚动窗景、8 种 `decal` 精致像素地标），在 DSH 中点 **`✨ 让 DS 造新世界`** / **`🔧 让 DS 接着改`** 即可由你自己的 DS 生成并实时热更新画布。
-  - **🌐 社区主题广场 + 按需云端增量同步**：内置 8 套离线社区精选，点 **`🔄 更新广场`** 可按需拉取线上新主题并自动离线缓存（标 `🆕`）；每个自制/二创主题自动分配 12 位 Crockford Base32 唯一短编号，一键预填 GitHub Issue 投稿。
-- **🎭 智能自动切景（默认关闭） & 🌐 中英双语无缝切换**：
-  - **`🎭 自动切景`** 默认关闭（绝不覆盖手动选择），开启后可按白班 / 深夜时段及连续 429 / 卡死异常自动切入抢修世界，平稳 20 秒后自动恢复。
-  - 全界面、8 阶段、13 套内置世界与场景说明、检查器、战报海报、成就图鉴与 AI 提示词全面支持 **中文 / English**（自动跟随宿主语言或点顶栏 **`🌐 EN / 中文`** 秒切）。
-- **🖼 今日像素打工日报 PNG 海报、GIF 回放、21 枚成就与吉祥物装扮**：
-  - 今日战报支持一键生成 **`720×544` 16-bit 像素打工日报 PNG 海报**，以及 90 秒环形录像（8 fps）一键导出 `.gif`。
-  - 解锁 21 枚像素成就可为世界内唯一的常驻吉祥物解锁并佩戴 **😎 墨镜 / 🎧 耳机 / 👑 皇冠 / 🧣 红围巾 / ✨ 金光环** 像素配饰。
+---
 
-## 作为 DSH 插件安装使用
+## 10 秒快速安装
 
-DSH 的 `dsh plugin` 命令需要显式指定 `--profile`（放在 `add` / `remove` 之前）：
+### 方式一：插件市场一键安装（最省心）
+
+打开 DeepSeek Harness **「插件 → 插件市场」**，直接搜索 **`像素世界`** 或 **`dsh-pixel-world`**，点击 **安装** 即可在左侧边栏打开！
+
+### 方式二：命令行一键安装
 
 ```sh
 # DSH Desktop 桌面端（先退出桌面端再执行，装完重新打开）：
@@ -84,48 +50,119 @@ dsh plugin --profile desktop add github:mark-qtech/dsh-pixel-world
 
 # DSH Web 端（dsh web）：
 dsh plugin --profile web add github:mark-qtech/dsh-pixel-world
+
+# 或直接指定最新 v0.6.0 预构建离线包（国内网络更稳）：
+dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.6.0/dsh-pixel-world-0.6.0.tgz"
 ```
 
-也可以直接安装指定 Release 包或本地源码目录：
+---
 
-```sh
-dsh plugin --profile desktop add https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.6.0/dsh-pixel-world-0.6.0.tgz
-# 或本地源码：
-dsh plugin --profile desktop add ./dsh-pixel-world
-```
+## 六大核心亮点
 
-安装并启动 DSH Desktop 或 `dsh web` 后，左侧边栏会出现 **「像素世界」** 面板入口（自动隐藏原型演戏条并接入真实 DSH SSE 运行时）。
+<table>
+<tr>
+<td width="50%" valign="top">
+<b>🏯 1. 21 套彻底重构的像素世界（绝非换皮调色）</b><br>
+切换世界后，<b>8 个房间建筑、通道、人物穿搭、子代理造型、手持道具、常驻吉祥物、走廊社交彩蛋、负载天气与 8-bit BGM 全部重绘</b>——修仙宗门 429 炸丹炉渡紫雷劫，蒸汽列车双层车厢窗外山林飞驰。<br><br>
+<img src="./assets/world-xianxia.png" alt="修仙宗门实时多代理画面" />
+</td>
+<td width="50%" valign="top">
+<b>🚂 2. 多子代理飞包连线 + 置顶迷你盯盘控台</b><br>
+主会话派发/回收子代理实时飞出抛物线发光任务包，右侧<b>子代理协作树</b>一键定位任意分支；点顶栏 <b><code>📌 置顶</code></b> 即可在 DSH 窗口外唤起原生置顶小窗（macOS / Windows / Linux / Web PiP 全支持）。<br><br>
+<img src="./assets/world-train.png" alt="蒸汽魔法列车与子代理协作树" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>✨ 3. 零 Key 让你的 DS 一句话造新世界 + 社区广场</b><br>
+不用额外填任何 API Key！点 <b><code>🎨 主题工坊</code></b> 输入脑洞（如「暴雨夜赛博拉面摊，吉祥物换成柴犬」），直接调度你自己的 DS 生成带视差窗景与氛围粒子的新世界；内置社区广场支持一键试玩、AI 二创与云端增量更新。<br><br>
+<img src="./assets/show-portallab.png" alt="AI 主题工坊与社区广场" />
+</td>
+<td width="50%" valign="top">
+<b>🖼 4. 一键出「今日像素打工日报」海报 & 90s GIF 回放</b><br>
+下班前点一下 <b><code>📊 战报 → 导出打工日报 PNG</code></b>，秒出一张 <code>720×544</code> 像素风今日战绩海报（轮次、Token、子代理数、扛过几次 429、最卷会话 MVP）；还能导出最近 90 秒 <code>.gif</code> 实录，解锁 21 枚成就给吉祥物戴皇冠/墨镜/光环！<br><br>
+<img src="./assets/daily-poster.png" alt="今日像素打工日报 PNG 海报" />
+</td>
+</tr>
+</table>
 
-- **安全与隐私**：所有 HTTP 与 SSE 路由均强制执行 `ctx.connection.admit(req)` owner 鉴权、`sec-fetch-site: same-origin` 检查与自定义头 CSRF 防护；SSE 摘要自动脱敏密钥与令牌，不广播文件全文或完整提示词；零外网 CDN 依赖，插件内默认离线运行。
+### 5. `🎭 智能自动切景` + `🔕 零打扰按需通知` + `⌨️ 极客快捷键`
+- **智能自动切景（默认关闭，绝不抢手动选择）**：开启后可按白班 / 深夜自动切换氛围世界，遇到连续 `429` 限流或卡死自动切入「🏥 代码急诊室 ICU」抢修，恢复平稳 20 秒后自动切回。
+- **按需桌面通知（默认关闭 `🔕`）**：只有你主动点亮通知后，才会在待审批、待回答提问、卡死或跑完时推送系统通知。
+- **单手键盘流**：`Y` 批准放行 · `N` 拒绝/中断 · `S` 聚焦插话纠偏 · `[` / `]` 快速切换活跃会话。
 
-## 本地原型预览与开发测试
+### 6. `🌐 中英双语无缝切换`
+- 顶栏一键 **`🌐 EN / 中文`**（默认自动跟随 DSH 宿主语言），8 大工位房间、13 套内置世界建筑名、检查器、21 枚成就、打工日报海报与 AI 造世界提示词全量双语化。
 
-无需安装 DSH 也可直接用浏览器打开 `index.html`（零构建、兼容 `file://`），或：
+---
+
+## 21 套开箱即玩世界一览（点击名称可直接在线试玩）
+
+<details open>
+<summary><b>🎨 6 套独立手绘世界（点击展开 / 收起）</b></summary>
+
+| 世界 | 8 间连通场景动线 | 专属吉祥物 & 互动彩蛋 | 走廊社交 & 负载天气 |
+| --- | --- | --- | --- |
+| **[🌙 深夜工坊](https://mark-qtech.github.io/dsh-pixel-world/?theme=workshop)** | 收件驿站 → 思考反应堆 → 蒸汽工坊 → 星空营地 | 🐱 橘猫、篝火添柴、橡皮鸭、许愿流星 | 击掌 / 吐槽 429 · 夜雨 → 雷暴 → 彩虹 |
+| **[🍜 料理后厨](https://mark-qtech.github.io/dsh-pixel-world/?theme=kitchen)** | 点菜窗口 → 高压锅浓缩 → 猛火炒锅灶 → 茶歇后院 | 🐱 三花店猫、招财猫金币雨、红灯笼、热茶壶 | 走廊递酱油 / 碰茶杯 · 食客排长队 → 爆单飞票 |
+| **[🏰 勇者公会](https://mark-qtech.github.io/dsh-pixel-world/?theme=fantasy)** | 悬赏布告栏 → 金色炼成阵 → 炼金占星阵 → 酒馆橡树庭 | 💧 蓝色史莱姆、龙巢宝箱、蓝色魔火、双月星尘 | 碰麦酒杯 · 紫色魔雾 → 血月巨龙 Boss 战 → 彩虹 |
+| **[🚀 星际空间站](https://mark-qtech.github.io/dsh-pixel-world/?theme=space)** | 深空通讯桥 → 量子奇点压缩 → 曲率反应堆 → 零重力观星舱 | 🤖 太空扫地机、舷窗召 UFO、零重力咖啡 | 零重力击掌波纹 · 黄色戒备 → 红色警报流星雨 → 极光 |
+| **[🚂 蒸汽魔法列车](https://mark-qtech.github.io/dsh-pixel-world/?theme=train)** | 8 节双层车厢，窗外夜色山林实时飞驰，底部铁轨滚轮 | 🐱 大檐帽站长猫、拉蒸汽汽笛、加煤、夜行快车 | 碰拳 / 递热茶 · 疾驰雨雾 → 雷暴隧道闪烁 → 彩虹 |
+| **[🏯 修仙宗门](https://mark-qtech.github.io/dsh-pixel-world/?theme=xianxia)** | 山门接引殿 → 藏经阁炼丹浓缩 → 九转丹房（429 炸炉）→ 云海打坐崖 | 🐼 灵宠胖熊猫、敲宗门铜钟、丹炉出丹、御剑掠空 | 抱拳「道友请留步」· 灵雾 → 紫雷天劫 → 祥云彩虹 |
+
+</details>
+
+<details>
+<summary><b>🎬 7 套影视 / 动画风格致敬世界 + 🌐 8 套社区精选爆款（点击展开全部 15 套）</b></summary>
+
+> 7 套风格致敬世界均为纯数据声明式 JSON 主题包（`dsh-pixel-world-theme@1`），零版权角色名与商标，可在主题工坊一键二创：
+
+- **[❄️ 剪纸雪山小镇](https://mark-qtech.github.io/dsh-pixel-world/?theme=snowtown)**：大圆头绒球帽小人、校车站牌、缆车通道、雪人吉祥物与暴风雪
+- **[⚛️ 极客合租公寓](https://mark-qtech.github.io/dsh-pixel-world/?theme=geekapt)**：4A 走廊封条「故障中」电梯、公式白板、客厅专座沙发与薛定谔小猫
+- **[🧪 沙漠房车实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=desertlab)**：黄色防护服、沙漠冒烟房车、蓝晶反应核心、`99.1%!` 出货台与沙尘暴
+- **[🍩 黄色小镇核电站](https://mark-qtech.github.io/dsh-pixel-world/?theme=yellowtown)**：`0 天事故` 安全牌、7G 绿光反应堆、粉色沙发客厅与糖霜甜甜圈吉祥物
+- **[🌀 车库传送门实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=portallab)**：绿光旋转传送门、跨维度广播台、蓝果冻子代理、停机坪飞碟与发光小酸瓜
+- **[☕ 街角橙沙发咖啡馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=coffeelounge)**：紫墙猫眼黄相框、中央橙沙发、手冲拉花台、夕阳吉他露台与小鸭小鸡
+- **[🏮 七侠古镇客栈](https://mark-qtech.github.io/dsh-pixel-world/?theme=wulininn)**：大堂算盘账台、后院大灶、说书茶台、月夜瓦檐屋顶谈心与信鸽子代理
+
+**内置离线社区精选 8 套（打开顶栏 `🌐 广场` 即可秒切或点 `🔄 更新广场` 拉取云端新投稿）**：
+- **[🏢 深夜大厂工位](https://mark-qtech.github.io/dsh-pixel-world/?theme=midnight-office)** · **[🧋 爆单奶茶店](https://mark-qtech.github.io/dsh-pixel-world/?theme=boba-shop)** · **[🐱 街角治愈猫咖](https://mark-qtech.github.io/dsh-pixel-world/?theme=cat-cafe)** · **[🍲 赛博重庆火锅夜市](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot)**
+- **[♨️ 雪山温泉旅馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=snow-onsen)** · **[🏥 代码急诊室 ICU](https://mark-qtech.github.io/dsh-pixel-world/?theme=code-icu)** · **[🕹️ 90年代霓虹街机厅](https://mark-qtech.github.io/dsh-pixel-world/?theme=arcade-90s)** · **[🍵 竹林烟雨茶馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=bamboo-teahouse)**
+
+</details>
+
+---
+
+## 安全、性能与隐私底线
+
+- **严格本机 Owner 鉴权**：所有 HTTP / SSE 路由强制校验 `ctx.connection.admit(req)`（仅限 `owner`）、`sec-fetch-site: same-origin` 与自定义头 CSRF 守卫，任意外部网页均无法跨站窥探或调用。
+- **最小化脱敏不泄密**：SSE 仅推送工具名、短摘要与仓库目录名（自动擦除 Token / Key / 环境变量，**绝不广播代码全文或完整 Prompt**）。
+- **轻量零外网依赖**：自绘 640×360 离屏缓存像素引擎 + Web Audio 合成音效，无任何外部 CDN 字体或脚本；切到后台自动降频省电。
+
+<details>
+<summary><b>🛠️ 本地免安装原型体验 & 开发者构建调试（点击展开）</b></summary>
+
+无需安装 DSH 也可直接双击打开 `index.html`（零构建、兼容 `file://`），或本地静态起服：
 
 ```sh
 npx -y serve .
 ```
 
-插件开发构建与测试：
+插件开发与回归测试：
 
 ```sh
 npm install
 npm run build
 npm test
-npm pack --dry-run
 ```
 
-## 实时 SSE 事件信封
+</details>
 
-切换到「数据源：实时 SSE」（或访问 `?sse=/pixel-world/events` / `?live=1`），每条 `data:` 为一条归一化脱敏 JSON：
+---
 
-```json
-{
-  "sid": "ses_abc",
-  "parent": null,
-  "kind": "tool/call",
-  "data": { "name": "fs.edit", "target": "src/callback.ts", "summary": "fs.edit src/callback.ts" },
-  "t": 1765040000000
-}
-```
+## 🤝 同作者 DSH 效率搭档推荐
 
+- **[行内链接预览 · `dsh-inline-link-preview`](https://github.com/mark-qtech/dsh-inline-link-preview)**（已获 **1,800+ 下载**）：把 DeepSeek Harness 里粘贴的飞书、GitHub、公众号、B站、arXiv 等冗长网址瞬间变成「平台图标 + 标题」芯片，敲 `@` `0ms` 复用最近链接，保留干净原 URL **不烧 1 个额外 Token**。
+  > **黄金组合**：前台用「行内链接预览」清爽喂资料，后台把「像素世界」置顶在桌角替你盯多代理进度与审批！
+
+如果这个小世界给你的日常 Vibe Coding 带来了一点乐趣或省下了切窗口傻等的时间，欢迎点亮右上角 **⭐ Star** 支持一下，也欢迎在插件内置「社区广场」一键投稿你造出的像素新世界！
