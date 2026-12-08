@@ -1,7 +1,7 @@
 {
   "name": "dsh-pixel-world",
-  "version": "0.6.0",
-  "description": "把 DeepSeek Harness 会话与多子代理 1:1 变成桌面置顶 16-bit 像素世界里实时打工的小人（置顶小窗秒批放行 · agent.steer 插话纠偏 · 21 套像素世界 · 零 Key 让 DS 一句话造新世界 · 一键出像素打工日报海报 & GIF） | Live 16-bit pixel-art multi-agent visualizer & always-on-top mini controller for DeepSeek Harness",
+  "version": "0.6.1",
+  "description": "DeepSeek Harness 16-bit 像素桌面宠物（桌宠）与多代理置顶控台：会话与子代理 1:1 变小人打工（置顶小窗审批消息提醒 · Y 键准奏放行 · agent.steer 插话纠偏 · 御书房批折子/修仙渡劫等 24 套世界主题皮肤 · 零 Key 让 DS 一句话造新世界 · 今日像素打工日报海报 & GIF） | 16-bit pixel desktop pet & multi-agent visualizer for DeepSeek Harness",
   "license": "MIT",
   "author": "dsh-pixel-world contributors",
   "repository": {

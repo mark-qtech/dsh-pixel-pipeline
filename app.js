@@ -547,8 +547,18 @@
   }
   Sim.setHandlers(appendLog, renderPanels);
 
+  function computeCyberTitle(st, cleanId) {
+    if (cleanId === 'imperial-study') return L('👑 九五至尊·朱批大总管', '👑 Imperial Scroll Approver');
+    if (cleanId === 'haidilao-kitchen') return L('🕺 丝滑扯面·气氛组总监', '🕺 Noodle Dance Vibe Master');
+    if ((st.retries || 0) >= 3) return L('⚡ 扛过天劫·渡劫期赛博包工头', '⚡ 429 Thunderstorm Survivor');
+    if ((st.subagents || 0) >= 5) return L('🤖 八百里加急·多代理舰队总司令', '🤖 Multi-Agent Fleet Admiral');
+    if ((st.compactions || 0) >= 2) return L('🧪 记忆蒸馏·九转炼丹宗师', '🧪 Context Alchemy Grandmaster');
+    if ((st.turns || 0) >= 15) return L('🔥 火力全开·16-bit 夜班总厂长', '🔥 16-Bit Night-Shift Director');
+    return L('✨ 摸鱼界·首席像素世界主理人', '✨ Chief Pixel World Architect');
+  }
+
   function buildDailyPosterCanvas() {
-    const pw = 720, ph = 544;
+    const pw = 720, ph = 568;
     const pcv = document.createElement('canvas');
     pcv.width = pw; pcv.height = ph;
     const g = pcv.getContext('2d');
@@ -559,6 +569,7 @@
     const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
     const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 21;
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
+    const cyberTitle = computeCyberTitle(st, cleanId);
 
     g.fillStyle = '#0b0f1a'; g.fillRect(0, 0, pw, ph);
     g.fillStyle = '#151c2e'; g.fillRect(10, 10, pw - 20, ph - 20);
@@ -569,15 +580,15 @@
     g.font = 'bold 16px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
     g.textBaseline = 'top';
     g.fillStyle = ac;
-    g.fillText(L('🎮 今日像素打工日报 · PIXEL WORK DAILY', '🎮 PIXEL WORK DAILY REPORT'), 28, 24);
+    g.fillText(L('🎮 今日像素打工日报 · PIXEL WORK DAILY', '🎮 PIXEL WORK DAILY REPORT'), 28, 23);
     const today = new Date().toISOString().slice(0, 10);
     const worldTag = `${meta.label || th.label}${cleanId && cleanId !== '__preview' ? ' #' + cleanId : ''} · ${today}`;
     g.font = '12px ui-monospace, Menlo, "PingFang SC", "Microsoft YaHei", monospace';
     g.textAlign = 'right'; g.fillStyle = '#9fb0cc';
-    g.fillText(worldTag, pw - 28, 27);
+    g.fillText(worldTag, pw - 28, 26);
     g.textAlign = 'left';
 
-    const sx = 40, sy = 52;
+    const sx = 40, sy = 50;
     g.fillStyle = '#000'; g.fillRect(sx - 2, sy - 2, Art.W + 4, Art.H + 4);
     g.drawImage(cv, sx, sy, Art.W, Art.H);
     g.font = '10px ui-monospace, Menlo, "PingFang SC", monospace';
@@ -599,34 +610,43 @@
       [L('上下文浓缩', 'Compactions'), `${st.compactions} (-${(st.savedTokens / 1000).toFixed(0)}k)`],
       [L('成就解锁', 'Achievements'), `${achUnlocked}/${achTotal}`],
     ];
-    const cw = 102, cgGap = 6, cy = 424;
+    const cw = 102, cgGap = 6, cy = 420;
     cards.forEach(([lbl, val], idx) => {
       const cx = sx + idx * (cw + cgGap);
-      g.fillStyle = '#0e1424'; g.fillRect(cx, cy, cw, 56);
-      g.strokeStyle = '#2b3552'; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, 55);
+      g.fillStyle = '#0e1424'; g.fillRect(cx, cy, cw, 54);
+      g.strokeStyle = '#2b3552'; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, 53);
       g.fillStyle = ac; g.fillRect(cx, cy, cw, 2);
       g.textAlign = 'center';
       g.font = 'bold 14px ui-monospace, Menlo, "PingFang SC", monospace';
-      g.fillStyle = '#ece7da'; g.fillText(val, cx + cw / 2, cy + 12);
+      g.fillStyle = '#ece7da'; g.fillText(val, cx + cw / 2, cy + 11);
       g.font = '10px ui-monospace, Menlo, "PingFang SC", monospace';
-      g.fillStyle = '#8e97ad'; g.fillText(lbl, cx + cw / 2, cy + 35);
+      g.fillStyle = '#8e97ad'; g.fillText(lbl, cx + cw / 2, cy + 34);
     });
     g.textAlign = 'left';
 
-    g.fillStyle = '#0e1424'; g.fillRect(sx, 490, Art.W, 30);
-    g.fillStyle = ac; g.fillRect(sx, 490, 3, 30);
+    g.fillStyle = '#0e1424'; g.fillRect(sx, 482, Art.W, 28);
+    g.fillStyle = ac; g.fillRect(sx, 482, 3, 28);
+    g.font = 'bold 12px ui-monospace, Menlo, "PingFang SC", monospace';
+    g.fillStyle = ac;
+    g.fillText(L(`🏅 今日称号：${cyberTitle}`, `🏅 Title: ${cyberTitle}`), sx + 10, 490);
+    const mvpShort = mvp
+      ? L(`最卷 ${mvp.label}${mvp.workspace ? '[' + mvp.workspace + ']' : ''} ${(mvp.tokens / 1000).toFixed(1)}k tok`, `MVP ${mvp.label} ${(mvp.tokens / 1000).toFixed(1)}k tok`)
+      : L(`吉祥物 ${meta.mascotName || '橘猫'} 互动 ${st.meets || 0}×`, `Mascot ${meta.mascotName || 'Cat'} ${st.meets || 0}×`);
     g.font = '11px ui-monospace, Menlo, "PingFang SC", monospace';
-    const mvpText = mvp
-      ? L(`🏆 最卷会话：${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 16)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`, `🏆 MVP Session: ${mvp.label}${mvp.workspace ? ' [' + mvp.workspace + ']' : ''} ${mvp.task.slice(0, 18)} (${(mvp.tokens / 1000).toFixed(1)}k tok)`)
-      : L(`🐾 吉祥物陪伴：${meta.mascotName || '橘猫'} · 小人互动 ${st.meets || 0} 次`, `🐾 Mascot: ${meta.mascotName || 'Cat'} · Social meets: ${st.meets || 0}`);
-    g.fillStyle = '#ece7da'; g.fillText(mvpText, sx + 10, 499);
+    g.textAlign = 'right'; g.fillStyle = '#cbd5e1';
+    g.fillText(mvpShort, sx + Art.W - 10, 491);
+    g.textAlign = 'left';
+
+    g.font = '11px ui-monospace, Menlo, "PingFang SC", monospace';
+    g.fillStyle = '#8e97ad';
+    g.fillText(L('📦 DSH 插件市场搜「像素世界」或 dsh-pixel-world 一键安装', '📦 Search "Pixel World" or dsh-pixel-world in DSH Plugin Market'), sx, 522);
     g.textAlign = 'right'; g.fillStyle = ac;
-    g.fillText('dsh plugin add dsh-pixel-world', sx + Art.W - 10, 499);
+    g.fillText('github.com/mark-qtech/dsh-pixel-world', sx + Art.W, 522);
     g.textAlign = 'left';
     return pcv;
   }
 
-  // 今日像素战报弹窗（含全局耗时分布 + 一键导出今日像素打工日报 PNG）
+  // 今日像素战报弹窗（含全局耗时分布 + 今日赛博称号 + 一键导出今日像素打工日报 PNG）
   function openReport() {
     const st = Sim.stats, tb = timeBarHTML(st.timeBy);
     const topTools = Object.entries(st.tools).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -636,7 +656,9 @@
     const achUnlocked = window.PixelFun ? Object.keys(window.PixelFun.unlocked).length : 0;
     const achTotal = window.PixelFun ? window.PixelFun.ACH.length : 0;
     const mvp = [...Sim.sessions.values()].filter(s => !s.parent).sort((a, b) => b.tokens - a.tokens)[0];
+    const cyberTitle = computeCyberTitle(st, cleanId);
     reportBody.innerHTML = `
+      <p class="rmvp" style="margin:0 0 8px"><b>${L('🏅 今日赛博称号：', '🏅 Today\'s Title: ')}${esc(cyberTitle)}</b></p>
       <div class="rgrid r4">
         <div class="rcard"><b>${st.turns}</b><span>${L('已完成轮次', 'Turns Completed')}</span></div>
         <div class="rcard"><b>${(st.tokens / 1000).toFixed(1)}k</b><span>${L('累计生成 Token', 'Total Tokens')}</span></div>
@@ -951,6 +973,9 @@
   // 智能自动切景引擎（严格默认关闭 🎭，不劫持用户手动选择；开启后支持白班/夜班时段与 429/异常紧急切景及 20s 自动恢复）
   const AUTOWORLD_KEY = 'dsh_pixel_world_autoworld';
   const BUNDLED_COMMUNITY_CHOICES = [
+    ['imperial-study', '👑 御书房批折子（社区爆款）', '👑 Imperial Study (Community)'],
+    ['haidilao-kitchen', '🕺 深夜海底捞甩面局（社区爆款）', '🕺 Noodle Dance Hotpot (Community)'],
+    ['cyber-village', '🛵 赛博城中村修车铺（社区爆款）', '🛵 Cyber Urban Village (Community)'],
     ['cat-cafe', '🐱 温暖街角猫咖（社区）', '🐱 Cozy Cat Cafe (Community)'],
     ['cyber-hotpot', '🍲 赛博重庆火锅夜市（社区）', '🍲 Cyber Hotpot Alley (Community)'],
     ['code-icu', '🏥 代码急诊室 ICU（社区）', '🏥 Code ICU ER (Community)'],
@@ -960,6 +985,36 @@
     ['arcade-90s', '🕹️ 90年代霓虹街机厅（社区）', '🕹️ 90s Neon Arcade (Community)'],
     ['snow-onsen', '♨️ 雪山温泉木屋（社区）', '♨️ Snowy Onsen Inn (Community)'],
   ];
+  const btnRandWorld = $('btnRandWorld');
+  if (btnRandWorld) {
+    btnRandWorld.onclick = async () => {
+      const curKey = String(Art.getTheme()?.id || '').replace(/^u_/, '').replace(/_/g, '-');
+      const pool = [];
+      const seen = new Set();
+      Object.values(Art.THEMES).forEach(th => {
+        if (isPreviewTheme(th)) return;
+        const k = String(th.id).replace(/^u_/, '').replace(/_/g, '-');
+        if (!seen.has(k)) { seen.add(k); pool.push({ kind: 'reg', id: th.id, key: k }); }
+      });
+      BUNDLED_COMMUNITY_CHOICES.forEach(([slug]) => {
+        const k = slug.replace(/_/g, '-');
+        if (!seen.has(k)) { seen.add(k); pool.push({ kind: 'com', slug, key: k }); }
+      });
+      const choices = pool.filter(x => x.key !== curKey);
+      if (!choices.length) return;
+      const pick = choices[Math.floor(Math.random() * choices.length)];
+      if (pick.kind === 'reg') {
+        applyTheme(pick.id);
+      } else if (Studio && typeof Studio.fetchCommunityPackBySlug === 'function' && Kit) {
+        try {
+          const pk = await Studio.fetchCommunityPackBySlug(pick.slug, 'local');
+          const reg = Kit.register(pk, { persist: false });
+          if (reg && reg.ok) { refreshThemeList(); applyTheme(reg.id); }
+        } catch (_) {}
+      }
+      if (Sim.sfx.on) Sim.sfx.play('poke');
+    };
+  }
   const autoModal = $('autoWorldModal'), autoBody = $('autoWorldBody'), btnAutoWorld = $('btnAutoWorld');
   let autoWorld = { enabled: false, day: 'cat-cafe', night: 'cyber-hotpot', alert: 'code-icu' };
   try {
@@ -1240,6 +1295,52 @@
 
   $('btnSfx').onclick = e => { Sim.sfx.on = !Sim.sfx.on; e.target.classList.toggle('on', Sim.sfx.on); e.target.textContent = Sim.sfx.on ? L('🔊 音效', '🔊 SFX') : L('🔇 音效', '🔇 SFX'); if (Sim.sfx.on) Sim.sfx.play('done'); };
   $('btnAdd').onclick = () => Sim.addSession();
+  if ($('btnClimax')) {
+    $('btnClimax').onclick = () => {
+      const mainCnt = [...Sim.sessions.values()].filter(s => !s.parent).length;
+      if (mainCnt < 4) Sim.addSession();
+      Sim.trigger('subagent', selectedId);
+      Sim.trigger('retry', selectedId);
+      if (Art.firework) Art.firework(320, 96, '#ffcc4d');
+      hintEl.innerHTML = L(
+        '<b>🔥 名场面拉满！</b>已并发追加会话 + 派出子代理飞包 + 触发 429 渡劫/爆单特效！',
+        '<b>🔥 Climax Triggered!</b> Spawned extra session + flying subagent packet + 429 storm!'
+      );
+    };
+  }
+
+  const installModal = $('installModal'), installBody = $('installBody'), btnInstallCta = $('btnInstallCta');
+  function openInstallModal() {
+    if (!installModal || !installBody) return;
+    const cmdDesktop = 'dsh plugin --profile desktop add github:mark-qtech/dsh-pixel-world';
+    const cmdWeb = 'dsh plugin --profile web add github:mark-qtech/dsh-pixel-world';
+    installBody.innerHTML = `
+      <p class="rmvp" style="margin:0 0 10px">${L('<b>方法一（最省心）：直接在 DSH 插件市场一键装</b><br>打开 DeepSeek Harness → <b>插件 → 插件市场</b>，搜索 <code>像素世界</code> 或 <code>dsh-pixel-world</code> 点安装！', '<b>Option 1 (Recommended): One-Click in DSH Plugin Market</b><br>Open DeepSeek Harness → <b>Plugins → Plugin Market</b>, search <code>Pixel World</code> or <code>dsh-pixel-world</code> and click Install!')}</p>
+      <div class="rp-row" style="margin-bottom:10px">
+        <input id="instMktName" type="text" readonly value="dsh-pixel-world" style="flex:1">
+        <button id="copyMktName" class="btn-ok">${L('📋 复制市场搜索名', '📋 Copy Name')}</button>
+      </div>
+      <h3>${L('方法二：终端命令行一键安装（DSH 桌面端 / Web 端）', 'Option 2: Command-Line Install (DSH Desktop / Web)')}</h3>
+      <div class="rp-row" style="margin-bottom:6px">
+        <input id="instCmdDesk" type="text" readonly value="${cmdDesktop}" style="flex:1;font-size:11px">
+        <button id="copyCmdDesk" class="btn-ask">${L('复制桌面端命令', 'Copy Desktop CLI')}</button>
+      </div>
+      <div class="rp-row">
+        <input id="instCmdWeb" type="text" readonly value="${cmdWeb}" style="flex:1;font-size:11px">
+        <button id="copyCmdWeb" class="btn-ask">${L('复制 Web 端命令', 'Copy Web CLI')}</button>
+      </div>`;
+    [['copyMktName', 'instMktName'], ['copyCmdDesk', 'instCmdDesk'], ['copyCmdWeb', 'instCmdWeb']].forEach(([bId, iId]) => {
+      const b = $(bId), inp = $(iId);
+      if (b && inp) b.onclick = () => {
+        navigator.clipboard?.writeText(inp.value).catch(() => {});
+        b.textContent = L('✅ 已复制！', '✅ Copied!');
+      };
+    });
+    installModal.hidden = false;
+  }
+  if (btnInstallCta) btnInstallCta.onclick = openInstallModal;
+  if ($('closeInstall')) $('closeInstall').onclick = () => { installModal.hidden = true; };
+  if (installModal) installModal.onclick = e => { if (e.target === installModal) installModal.hidden = true; };
 
   const bindTrigger = (id, type, msgZh, msgEn) => {
     $(id).onclick = () => {
@@ -1262,19 +1363,19 @@
   bindTrigger('btnAbort', 'abort', '🛑 紧急中断本轮', '🛑 Abort current turn');
 
   const modeEl = $('mode'), urlEl = $('sseUrl'), connEl = $('btnConnect');
-  const simBtns = ['btnAdd', 'btnApproval', 'btnQuestion', 'btnStall', 'btnSub', 'btnCompact', 'btnRetry', 'btnAbort'];
+  const simBtns = ['btnClimax', 'btnAdd', 'btnApproval', 'btnQuestion', 'btnStall', 'btnSub', 'btnCompact', 'btnRetry', 'btnAbort'];
   function enterLiveMode() {
     document.body.classList.add('dsh-live');
     const badge = $('liveBadge');
     if (badge) badge.hidden = false;
     modeEl.value = 'sse';
-    simBtns.forEach(id => $(id).disabled = true);
+    simBtns.forEach(id => { if ($(id)) $(id).disabled = true; });
   }
 
   modeEl.onchange = () => {
     const live = modeEl.value === 'sse';
     urlEl.hidden = connEl.hidden = !live;
-    simBtns.forEach(id => $(id).disabled = live);
+    simBtns.forEach(id => { if ($(id)) $(id).disabled = live; });
     logEl.innerHTML = ''; selectedId = null;
     Sim.setSimMode(!live);
     if (live) urlEl.value = urlEl.value || new URLSearchParams(location.search).get('sse') || '/pixel-world/events';
@@ -1283,7 +1384,7 @@
   connEl.onclick = () => Sim.connectSSE(urlEl.value);
   Sim.onEvent(ev => { if (ev.kind === 'dsh/hello') { enterLiveMode(); renderPanels(); } });
 
-  // 双语界面同步（自动同步顶部栏、弹窗标题、检查器、8 房间标签与 13 套世界名称）
+  // 双语界面同步（自动同步顶部栏、弹窗标题、检查器、8 房间标签与 24 套世界名称）
   const btnLang = $('btnLang');
   function applyDomLang() {
     const en = !!(I18n && I18n.isEn());
@@ -1291,9 +1392,11 @@
     document.title = L('像素世界（Pixel World） · DSH 会话实时动画', 'Pixel World · Live DeepSeek Harness Session World');
     const h1 = document.querySelector('header h1');
     if (h1) h1.innerHTML = en
-      ? 'Pixel World<small>13+ Worlds · AI Theme Studio & Gallery · Live Multi-Agent Visualizer</small>'
-      : '像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small>';
+      ? 'Pixel World<small>24 Worlds · AI Theme Studio & Gallery · Live Multi-Agent Desktop Pet</small>'
+      : '像素世界<small>Pixel World · 24 套世界 + AI 造世界与社区广场 · DSH 会话实时动画</small>';
     if (btnLang) btnLang.textContent = en ? '🌐 中文' : '🌐 EN';
+    if (btnRandWorld) btnRandWorld.textContent = L('🎲 随机', '🎲 Random');
+    if (btnInstallCta) btnInstallCta.textContent = L('📦 装进 DSH', '📦 Get Plugin');
     if ($('btnStudio')) $('btnStudio').textContent = L('🎨 主题工坊', '🎨 Studio');
     if ($('btnGallery')) $('btnGallery').textContent = L('🌐 广场', '🌐 Gallery');
     const lb = $('liveBadge');
@@ -1317,6 +1420,7 @@
     const barLbl = document.querySelector('.bar .lbl');
     if (barLbl) barLbl.textContent = L('原型演戏开关（仅模拟测试用，接真实 DSH 后自动隐藏）：', 'Demo triggers (hidden automatically in live DSH):');
     const barLabels = [
+      ['btnClimax', '🔥 名场面', '🔥 Climax'],
       ['btnAdd', '＋ 新会话', '＋ Session'],
       ['btnApproval', '✋ 等审批', '✋ Approval'],
       ['btnQuestion', '❓ 等提问', '❓ Question'],
@@ -1340,9 +1444,11 @@
       ['#autoWorldModal .mhead h2', '🎭 智能自动切景（昼夜 / 429 紧急状态）', '🎭 Smart Auto-World (Day / Night / 429 Alert)'],
       ['#achModal .mhead h2', '🏆 像素成就图鉴', '🏆 Pixel Achievements & Mascot Gear'],
       ['#replayModal .mhead h2', '⏪ 回放最近一轮', '⏪ Turn Replay & GIF Export'],
+      ['#installModal .mhead h2', '📦 10 秒装进你的 DeepSeek Harness', '📦 10-Second Install into DeepSeek Harness'],
     ];
     mTitles.forEach(([sel, zh, eTxt]) => { const n = document.querySelector(sel); if (n) n.textContent = L(zh, eTxt); });
-    ['closeReport', 'closeAutoWorld', 'closeAch', 'closeReplay'].forEach(id => { if ($(id)) $(id).textContent = L('✕ 关闭', '✕ Close'); });
+    ['closeReport', 'closeAutoWorld', 'closeAch', 'closeReplay', 'closeInstall'].forEach(id => { if ($(id)) $(id).textContent = L('✕ 关闭', '✕ Close'); });
+    if (installModal && !installModal.hidden) openInstallModal();
     const rpNote = document.querySelector('#replayModal p.mute');
     if (rpNote) rpNote.textContent = L(
       '自动录制最近 90 秒（8 帧/秒，只存在本机内存里）。每一轮从「开始」录到「回到待机」，导出的 GIF 会带上会话标签和水印。',

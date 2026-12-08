@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "count": 8,
+  "count": 11,
   "themes": [
     {
       "slug": "arcade-90s",
@@ -97,6 +97,57 @@
       "accent": "#ff2e88",
       "bgm": "synth",
       "file": "community/themes/cyber-hotpot.json"
+    },
+    {
+      "slug": "cyber-village",
+      "id": "cyber-village",
+      "label": "🛵 赛博城中村修车铺",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "握手楼霓虹巷口、飞线电表浓缩箱、义体电动车快修摊与楼顶塑料红凳烧烤天台。",
+      "tags": [
+        "赛博",
+        "玩梗",
+        "夜景",
+        "爆款推荐"
+      ],
+      "accent": "#00f0ff",
+      "bgm": "synth",
+      "file": "community/themes/cyber-village.json"
+    },
+    {
+      "slug": "haidilao-kitchen",
+      "id": "haidilao-kitchen",
+      "label": "🕺 深夜海底捞甩面局",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "门口美甲等位、四宫格番茄牛油核、丝滑甩面工位与举灯牌唱生日歌露台！",
+      "tags": [
+        "玩梗",
+        "美食",
+        "爆款推荐",
+        "打工人"
+      ],
+      "accent": "#ff4033",
+      "bgm": "chiptune",
+      "file": "community/themes/haidilao-kitchen.json"
+    },
+    {
+      "slug": "imperial-study",
+      "id": "imperial-study",
+      "label": "👑 御书房批折子",
+      "author": "mark-qtech",
+      "authorUrl": "https://github.com/mark-qtech",
+      "summary": "Agent 求审批=大臣递奏折，按 Y 准奏、按 S 发回重议、派子代理=八百里加急飞骑！",
+      "tags": [
+        "玩梗",
+        "国风",
+        "爆款推荐",
+        "摸鱼"
+      ],
+      "accent": "#ffbe3b",
+      "bgm": "pentatonic",
+      "file": "community/themes/imperial-study.json"
     },
     {
       "slug": "midnight-office",

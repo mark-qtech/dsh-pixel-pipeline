@@ -1,0 +1,217 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "imperial-study",
+  "label": "👑 御书房批折子",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "Agent 求审批=大臣递奏折，按 Y 准奏、按 S 发回重议、派子代理=八百里加急飞骑！",
+  "tags": ["玩梗", "国风", "爆款推荐", "摸鱼"],
+  "accent": "#ffbe3b",
+  "palette": {
+    "vermilion": "#9e1f1f",
+    "gold": "#ffbe3b",
+    "jade": "#38d9a9",
+    "ebony": "#241612"
+  },
+  "ui": {
+    "bg": "#140c0a",
+    "hdr": "#24130f",
+    "panel": "#2c1713",
+    "panel2": "#40211b",
+    "sub": "#1b0f0c",
+    "ink": "#fff5e1",
+    "mute": "#c9a88d",
+    "line": "#5c3024",
+    "hi": "#ffbe3b",
+    "ok": "#38d9a9",
+    "bad": "#ff5a5f",
+    "cool": "#ffd470"
+  },
+  "places": [
+    "午门递牌处",
+    "军机验印房",
+    "内阁票拟阁",
+    "养心殿龙案",
+    "六部尚书堂",
+    "翰林拟旨院",
+    "皇史宬金匮",
+    "御花园锦鲤亭"
+  ],
+  "descs": [
+    "百官在午门外跪递红头绿头牌，呈上新旨意",
+    "军机章京核验火漆官印，开启本轮廷议",
+    "内阁大学士精简冗长奏疏，提炼节略贴黄",
+    "养心殿朱砂御笔推演天下大势，429 奏折堆山",
+    "六部堂官分头查档、修律、勘验、发八百里加急",
+    "翰林院润色明发上谕，加盖玉玺颁行天下",
+    "起居注与朱批奏折锁入皇史宬鎏金铜匮",
+    "退朝后移步御花园喂锦鲤、逗御猫品贡茶"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "wood", "c1": "#5c1916", "c2": "#42110f" },
+      "floor": { "style": "tiles", "c1": "#3b3532", "c2": "#2b2624" },
+      "useDefaults": false,
+      "ambient": "lantern",
+      "props": [
+        { "type": "sign", "x": 42, "y": 24, "w": 76, "h": 14, "text": "百官递折处", "bg": "#2b0908", "fg": "#ffbe3b" },
+        { "type": "counter", "x": 42, "y": 102, "w": 84, "h": 30, "c": "#6b201a", "top": "#ffbe3b" },
+        { "type": "decal", "x": 16, "y": 42, "kind": "lantern", "c": "#ff3b30", "c2": "#ffbe3b", "scale": 2 },
+        { "type": "lamp", "x": 80, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#4e1815", "c2": "#38100e" },
+      "floor": { "style": "tiles", "c1": "#383230", "c2": "#292422" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gate", "x": 22, "y": 54, "w": 28, "c": "#7c1d18", "top": "#ffbe3b", "beam": "#ffd470" },
+        { "type": "table", "x": 68, "y": 104, "w": 68, "h": 28, "c": "#54271d", "top": "#ffbe3b" },
+        { "type": "decal", "x": 86, "y": 40, "kind": "scroll", "c": "#fff1c9", "c2": "#9e1f1f", "scale": 2 },
+        { "type": "cup", "x": 114, "y": 95, "c": "#38d9a9" },
+        { "type": "lamp", "x": 82, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#451e18", "c2": "#301410" },
+      "floor": { "style": "planks", "c1": "#4d3023", "c2": "#3b241a" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 14, "y": 32, "h": 84, "c": "#ffbe3b" },
+        { "type": "compactor", "x": 40, "y": 64, "w": 64, "c": "#6b201a", "c2": "#ffbe3b", "hot": "#ff5a5f", "steam": true },
+        { "type": "shelf", "x": 112, "y": 40, "w": 34, "h": 88, "rows": 4, "frame": "#5c3024", "bg": "#21100c", "colors": ["#ffbe3b", "#38d9a9", "#ff6b6b", "#fff3bf"] },
+        { "type": "sign", "x": 40, "y": 24, "w": 64, "h": 14, "text": "奏折贴黄阁", "bg": "#2b0908", "fg": "#ffbe3b" },
+        { "type": "lamp", "x": 76, "c": "#ffd470" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#691914", "c2": "#4a100c" },
+      "floor": { "style": "tiles", "c1": "#4a3326", "c2": "#38251b" },
+      "useDefaults": false,
+      "ambient": "firefly",
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 21, "c": "#ffbe3b", "c2": "#ff4d2e" },
+        { "type": "sign", "x": 18, "y": 24, "w": 88, "h": 14, "text": "正大光明", "bg": "#360a08", "fg": "#ffbe3b", "blink": true },
+        { "type": "counter", "x": 34, "y": 108, "w": 64, "h": 24, "c": "#592218", "top": "#ffbe3b" },
+        { "type": "emitter", "x": 64, "y": 98, "c": "#ffd470", "rate": 2, "vx": 0, "vy": -10, "life": 1.3, "size": 1, "spread": 16 },
+        { "type": "lamp", "x": 64, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#4a1c17", "c2": "#34120f" },
+      "floor": { "style": "planks", "c1": "#4a2e22", "c2": "#382219" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 64, "w": 24, "h": 66, "c": "#6b201a", "lights": 3, "light": "#ffbe3b" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#38120e", "frame": "#ffbe3b", "glow": "#38d9a9" },
+        { "type": "anvil", "x": 74, "y": 106, "c": "#5c3024", "c2": "#ffbe3b", "top": "#ffd470" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#8c5a3c", "dish": "#ffbe3b", "tip": "#ff4d2e", "wave": "#ffd470" },
+        { "type": "sign", "x": 16, "y": 24, "w": 84, "h": 14, "text": "八百里军机处", "bg": "#2b0908", "fg": "#38d9a9" },
+        { "type": "lamp", "x": 66, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "wood", "c1": "#541b16", "c2": "#3b110e" },
+      "floor": { "style": "tiles", "c1": "#3d332d", "c2": "#2e2621" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 20, "y": 100, "w": 114, "h": 32, "c": "#6b201a", "top": "#ffbe3b" },
+        { "type": "sign", "x": 36, "y": 24, "w": 82, "h": 14, "text": "知道了·钦此", "bg": "#2b0908", "fg": "#ffbe3b" },
+        { "type": "decal", "x": 64, "y": 52, "kind": "scroll", "c": "#ffbe3b", "c2": "#9e1f1f", "scale": 2 },
+        { "type": "cup", "x": 118, "y": 91, "c": "#38d9a9" },
+        { "type": "lamp", "x": 78, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#3d231c", "c2": "#2b1712" },
+      "floor": { "style": "tiles", "c1": "#362d28", "c2": "#28211d" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 18, "y": 58, "h": 72, "drawers": 4, "c": "#7c4a1d", "c2": "#ffbe3b" },
+        { "type": "printer", "x": 62, "y": 98, "c": "#5c1916", "top": "#ffbe3b", "light": "#38d9a9", "paper": "#fff3bf", "ink": "#9e1f1f" },
+        { "type": "shelf", "x": 106, "y": 44, "w": 38, "h": 84, "rows": 4, "frame": "#6b3a24", "bg": "#1f100b", "colors": ["#ffbe3b", "#ffd470", "#38d9a9"] },
+        { "type": "lamp", "x": 76, "c": "#ffbe3b" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#0c1428", "c2": "#28182e", "stars": true },
+      "floor": { "style": "grass", "c1": "#234d36", "c2": "#193827" },
+      "useDefaults": false,
+      "ambient": "petal",
+      "props": [
+        { "type": "tree", "x": 48, "y": 62, "trunk": "#5c3a21", "leaf": "#ff8fa3", "leaf2": "#ffb3c1" },
+        { "type": "moon", "x": 132, "y": 28, "r": 10, "c": "#ffe082", "sky": "#0c1428", "crescent": false },
+        { "type": "table", "x": 76, "y": 112, "w": 46, "h": 20, "c": "#6b201a", "top": "#ffbe3b" },
+        { "type": "cup", "x": 94, "y": 103, "c": "#38d9a9" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#291410",
+    "edge": "#ffbe3b",
+    "accent": "#38d9a9",
+    "divider": "#5c3024",
+    "ladder": { "style": "ladder", "c1": "#ffbe3b", "c2": "#5c1916" },
+    "lift": { "style": "beam", "c1": "#ffbe3b", "c2": "#ff5a5f" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffd8b8",
+    "hair": "#1c1614",
+    "pants": "#2b1612",
+    "outfit": "robe",
+    "outfitColor": "session",
+    "hat": "crown",
+    "hatColor": "#ffbe3b",
+    "hatTrim": "#ff4d2e",
+    "eyes": "normal",
+    "accessory": "none",
+    "emblem": "star"
+  },
+  "subagent": { "style": "bird", "c1": "session", "carry": "#ffbe3b" },
+  "mascot": {
+    "name": "🐱 顶戴花翎御猫",
+    "kbMsg": "御猫跳上龙案踩了个梅花朱砂印：准奏！",
+    "petMsgs": ["喵~ 今日奏折批完即可早朝退班！", "这本折子写得啰嗦，发回重议！", "赏御膳小鱼干三尾，钦此~"],
+    "sound": "cat",
+    "pixels": [
+      "...rr...",
+      "..yyyy..",
+      ".w....w.",
+      ".wwwwww.",
+      ".wgwwgw.",
+      ".wwwwww.",
+      "..wwww.."
+    ],
+    "colors": { "r": "#ff3b30", "y": "#ffbe3b", "w": "#fff5e1", "g": "#38d9a9" }
+  },
+  "quips": {
+    "loop": ["众卿推诿扯皮，来回兜圈成何体统！", "此议悬而不决，速速拿出章程！"],
+    "retry": ["429 折子堆塌龙案啦！先传太医沏菊花茶！", "驿站塞车，八百里加急稍候再发"],
+    "compact": ["奏疏太长懒得看，内阁先摘贴黄节略！", "删繁就简，只留军机要务"],
+    "abort": ["退朝！此事罢议！", "圣旨撤回，容后再议"],
+    "poke": ["朕正批着呢，莫催！", "传旨：赐冰镇酸梅汤一碗！"],
+    "done": ["朕知道了，准奏，钦此！", "大功告成，赏黄马褂一件！"],
+    "wait": ["启奏陛下：请按 Y 朱批准奏，或发回重议！", "臣跪候圣裁，请陛下用印放行！"],
+    "idleA": "御花园赏锦鲤品龙井…",
+    "idleB": "批完折子小憩片刻~",
+    "subDeliver": "传旨：发八百里加急飞骑！",
+    "subRecv": "八百里捷报回京复命！",
+    "meet": [["张大人这折子批完没？", "圣上刚朱批：知道了！"], ["今日朝会好生热闹", "还好有军机处分忧"]],
+    "meet429": [["你也卡在午门外候旨？", "奏折太多，喝口茶再递"]],
+    "chat": [["御花园的梅花开了", "下朝去喂锦鲤"]],
+    "salute": ["臣领旨！即刻去办！"]
+  },
+  "weatherNames": {
+    "calm": "🌕 紫禁静夜",
+    "busy": "🌧 宫墙细雨",
+    "storm": "⛈ 龙颜雷霆",
+    "rainbow": "🌈 祥瑞紫气"
+  },
+  "weather": { "busy": "rain", "storm": "thunder", "clear": "stars" },
+  "bgm": "pentatonic",
+  "hotspots": [
+    { "room": 0, "x": 42, "y": 24, "w": 76, "h": 18, "report": true },
+    { "room": 3, "x": 18, "y": 24, "w": 88, "h": 22, "title": "👑 正大光明匾", "text": "御笔朱批：今日代码百无禁忌，一次跑通，钦此！", "fx": "firework", "color": "#ffbe3b", "sound": "done" }
+  ]
+}

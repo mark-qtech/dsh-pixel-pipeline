@@ -4,15 +4,15 @@
 
 # 像素世界 · Pixel World
 
-**把你在 DeepSeek Harness 里跑的会话和子代理，1:1 变成桌面置顶 16-bit 像素世界里实时打工的小人。**
+**把你在 DeepSeek Harness 里跑的会话和子代理，1:1 变成桌面置顶 16-bit 像素世界里实时打工的小人（真·能干活的极客桌面宠物 / 桌宠）。**
 
-**切走写代码再也不怕漏看审批干等半小时——桌角小窗盯盘、`Y` 键秒放行、`S` 键插话纠偏、429 炸炉暴雨预警，还能让你的 DS 零 Key 一句话造新世界！**
+**切走写代码再也不怕漏看审批干等半小时——桌角小窗盯盘、`Y` 键「准奏」秒放行、`S` 键插话纠偏、429 炸炉暴雨预警，还能让你的 DS 零 Key 一句话造新世界！**
 
 简体中文 | [English](./README.en.md)
 
-🎮 **[免安装 3 秒在线试玩](https://mark-qtech.github.io/dsh-pixel-world/)**（直达：[🏯 修仙宗门](https://mark-qtech.github.io/dsh-pixel-world/?theme=xianxia) · [🚂 蒸汽魔法列车](https://mark-qtech.github.io/dsh-pixel-world/?theme=train) · [🐱 街角猫咖](https://mark-qtech.github.io/dsh-pixel-world/?theme=cat-cafe) · [🍲 赛博火锅夜市](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot)）
+🎮 **[免安装 3 秒在线试玩](https://mark-qtech.github.io/dsh-pixel-world/)**（爆款直达：[👑 御书房批折子](https://mark-qtech.github.io/dsh-pixel-world/?theme=imperial-study) · [🕺 海底捞甩面局](https://mark-qtech.github.io/dsh-pixel-world/?theme=haidilao-kitchen) · [🛵 赛博城中村](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-village) · [🏯 修仙宗门](https://mark-qtech.github.io/dsh-pixel-world/?theme=xianxia) · [🍲 赛博火锅](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot)）
 
-当前版本：**`0.6.0`** · 兼容 DeepSeek Harness **`>=0.2.2-rc.5 <0.2.4-0`**（支持 DSH 桌面端 / `dsh web`）
+当前版本：**`0.6.1`** · 兼容 DeepSeek Harness **`>=0.2.2-rc.5 <0.2.4-0`**（支持 DSH 桌面端 / `dsh web`）
 
 </div>
 
@@ -26,13 +26,13 @@
 
 | 高频痛点 | 没装之前（干瞪眼黑框） | 装上「像素世界」之后 |
 | --- | --- | --- |
-| **切出窗口漏审批** | 切去 IDE 或浏览器忙别的，Agent 卡在权限确认傻等半小时才发现 | **`📌 520×380` 独立置顶迷你窗**挂在屏幕角落，小人举牌求助，**小窗内直接点「批准 / 拒绝」或按 `Y` / `N` 秒放行** |
+| **切出窗口漏审批** | 切去 IDE 或浏览器忙别的，Agent 卡在权限确认傻等半小时才发现 | **`📌 520×380` 独立置顶迷你窗**挂在屏幕角落，小人举牌求助，**小窗内直接点「批准 / 拒绝」或按 `Y`（准奏）/ `N` 秒放行** |
 | **多会话子代理盲盒** | 左边会话列表一排转圈，分不清哪个仓库在思考、哪个子代理在跑单测 | **1:1 像素小人顶着 `📁 仓库名` 在 8 间工位房跑动**，派子代理直接飞发光包裹 + 状态连线 + **可点击协作树** |
 | **Agent 跑偏刹不住** | 看着它往错的文件里狂改，只能干等跑完或硬掐重来 | 小窗或面板内 **按 `S` 直接插话纠偏（`agent.steer`）**，下一步边界平滑拐弯，不浪费前面跑出的上下文 |
 | **429 限流 / 爆上下文** | 上下文悄悄飙满、连续撞 429 退避重试却毫无体感 | **`≥80%` 水位红线高亮** + 画面天降紫雷天劫 / 暴雨 / 丹炉炸炉（还能自动切进「代码急诊室 ICU」场景） |
-| **对着日志流太枯燥** | 每天十几个小时盯着冷冰冰的终端滚字 | **21 套重构级 16-bit 世界** + **零 Key 让你的 DS 一句话造新世界** + **一键导出「今日像素打工日报」海报 & GIF** |
+| **对着日志流太枯燥** | 每天十几个小时盯着冷冰冰的终端滚字 | **24 套重构级 16-bit 世界**（点 `🎲 随机` 秒盲盒切景）+ **零 Key 让 DS 一句话造新世界** + **带赛博称号的打工日报海报** |
 
-![像素世界 v0.6.0 实时多代理协作与检查器](./assets/preview.png)
+![像素世界 v0.6.1 实时多代理协作与检查器](./assets/preview.png)
 
 ---
 
@@ -40,7 +40,7 @@
 
 ### 方式一：插件市场一键安装（最省心）
 
-打开 DeepSeek Harness **「插件 → 插件市场」**，直接搜索 **`像素世界`** 或 **`dsh-pixel-world`**，点击 **安装** 即可在左侧边栏打开！
+打开 DeepSeek Harness **「插件 → 插件市场」**，直接搜索 **`像素世界`**、**`桌宠`** 或 **`dsh-pixel-world`**，点击 **安装** 即可在左侧边栏打开！
 
 ### 方式二：命令行一键安装
 
@@ -51,8 +51,8 @@ dsh plugin --profile desktop add github:mark-qtech/dsh-pixel-world
 # DSH Web 端（dsh web）：
 dsh plugin --profile web add github:mark-qtech/dsh-pixel-world
 
-# 或直接指定最新 v0.6.0 预构建离线包（国内网络更稳）：
-dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.6.0/dsh-pixel-world-0.6.0.tgz"
+# 或直接指定最新 v0.6.1 预构建离线包（国内网络更稳）：
+dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/releases/download/v0.6.1/dsh-pixel-world-0.6.1.tgz"
 ```
 
 ---
@@ -62,14 +62,14 @@ dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/
 <table>
 <tr>
 <td width="50%" valign="top">
-<b>🏯 1. 21 套彻底重构的像素世界（绝非换皮调色）</b><br>
-切换世界后，<b>8 个房间建筑、通道、人物穿搭、子代理造型、手持道具、常驻吉祥物、走廊社交彩蛋、负载天气与 8-bit BGM 全部重绘</b>——修仙宗门 429 炸丹炉渡紫雷劫，蒸汽列车双层车厢窗外山林飞驰。<br><br>
-<img src="./assets/world-xianxia.png" alt="修仙宗门实时多代理画面" />
+<b>👑 1. 御书房批折子 / 海底捞甩面 / 修仙渡劫等 24 套世界</b><br>
+切换世界（或点 <b><code>🎲 随机</code></b> 盲盒）后，<b>8 个房间建筑、通道、穿搭、子代理造型、吉祥物、走廊社交、负载天气与 8-bit BGM 全部重绘</b>——在「御书房」里 Agent 求审批=大臣递奏折，按 <code>Y</code> 就是「准奏」，派子代理=八百里加急飞骑！<br><br>
+<img src="./assets/world-imperial.png" alt="御书房批折子实时多代理画面" />
 </td>
 <td width="50%" valign="top">
-<b>🚂 2. 多子代理飞包连线 + 置顶迷你盯盘控台</b><br>
+<b>🏯 2. 多子代理飞包连线 + 置顶迷你盯盘控台</b><br>
 主会话派发/回收子代理实时飞出抛物线发光任务包，右侧<b>子代理协作树</b>一键定位任意分支；点顶栏 <b><code>📌 置顶</code></b> 即可在 DSH 窗口外唤起原生置顶小窗（macOS / Windows / Linux / Web PiP 全支持）。<br><br>
-<img src="./assets/world-train.png" alt="蒸汽魔法列车与子代理协作树" />
+<img src="./assets/world-xianxia.png" alt="修仙宗门与子代理协作树" />
 </td>
 </tr>
 <tr>
@@ -79,8 +79,8 @@ dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/
 <img src="./assets/show-portallab.png" alt="AI 主题工坊与社区广场" />
 </td>
 <td width="50%" valign="top">
-<b>🖼 4. 一键出「今日像素打工日报」海报 & 90s GIF 回放</b><br>
-下班前点一下 <b><code>📊 战报 → 导出打工日报 PNG</code></b>，秒出一张 <code>720×544</code> 像素风今日战绩海报（轮次、Token、子代理数、扛过几次 429、最卷会话 MVP）；还能导出最近 90 秒 <code>.gif</code> 实录，解锁 21 枚成就给吉祥物戴皇冠/墨镜/光环！<br><br>
+<b>🖼 4. 带「今日赛博称号」的像素打工日报海报 & GIF 回放</b><br>
+下班前点 <b><code>📊 战报 → 导出打工日报 PNG</code></b>，自动根据当日战绩授予<b>「👑 九五至尊·朱批大总管」「⚡ 扛过天劫·渡劫期赛博包工头」</b>等专属称号海报；还能导出 90 秒 <code>.gif</code> 实录、解锁 21 枚成就给吉祥物戴皇冠/墨镜/光环！<br><br>
 <img src="./assets/daily-poster.png" alt="今日像素打工日报 PNG 海报" />
 </td>
 </tr>
@@ -96,7 +96,7 @@ dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/
 
 ---
 
-## 21 套开箱即玩世界一览（点击名称可直接在线试玩）
+## 24 套开箱即玩世界一览（点击名称可直接在线试玩）
 
 <details open>
 <summary><b>🎨 6 套独立手绘世界（点击展开 / 收起）</b></summary>
@@ -112,20 +112,15 @@ dsh plugin --profile desktop add "https://github.com/mark-qtech/dsh-pixel-world/
 
 </details>
 
-<details>
-<summary><b>🎬 7 套影视 / 动画风格致敬世界 + 🌐 8 套社区精选爆款（点击展开全部 15 套）</b></summary>
+<details open>
+<summary><b>🎬 7 套影视 / 动画风格致敬世界 + 🌐 11 套社区爆款世界（点击展开全部 18 套）</b></summary>
 
-> 7 套风格致敬世界均为纯数据声明式 JSON 主题包（`dsh-pixel-world-theme@1`），零版权角色名与商标，可在主题工坊一键二创：
+> 均为纯数据声明式 JSON 主题包（`dsh-pixel-world-theme@1`），零版权角色名与商标，可在主题工坊一键二创：
 
-- **[❄️ 剪纸雪山小镇](https://mark-qtech.github.io/dsh-pixel-world/?theme=snowtown)**：大圆头绒球帽小人、校车站牌、缆车通道、雪人吉祥物与暴风雪
-- **[⚛️ 极客合租公寓](https://mark-qtech.github.io/dsh-pixel-world/?theme=geekapt)**：4A 走廊封条「故障中」电梯、公式白板、客厅专座沙发与薛定谔小猫
-- **[🧪 沙漠房车实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=desertlab)**：黄色防护服、沙漠冒烟房车、蓝晶反应核心、`99.1%!` 出货台与沙尘暴
-- **[🍩 黄色小镇核电站](https://mark-qtech.github.io/dsh-pixel-world/?theme=yellowtown)**：`0 天事故` 安全牌、7G 绿光反应堆、粉色沙发客厅与糖霜甜甜圈吉祥物
-- **[🌀 车库传送门实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=portallab)**：绿光旋转传送门、跨维度广播台、蓝果冻子代理、停机坪飞碟与发光小酸瓜
-- **[☕ 街角橙沙发咖啡馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=coffeelounge)**：紫墙猫眼黄相框、中央橙沙发、手冲拉花台、夕阳吉他露台与小鸭小鸡
-- **[🏮 七侠古镇客栈](https://mark-qtech.github.io/dsh-pixel-world/?theme=wulininn)**：大堂算盘账台、后院大灶、说书茶台、月夜瓦檐屋顶谈心与信鸽子代理
+- **[❄️ 剪纸雪山小镇](https://mark-qtech.github.io/dsh-pixel-world/?theme=snowtown)** · **[⚛️ 极客合租公寓](https://mark-qtech.github.io/dsh-pixel-world/?theme=geekapt)** · **[🧪 沙漠房车实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=desertlab)** · **[🍩 黄色小镇核电站](https://mark-qtech.github.io/dsh-pixel-world/?theme=yellowtown)** · **[🌀 车库传送门实验室](https://mark-qtech.github.io/dsh-pixel-world/?theme=portallab)** · **[☕ 街角橙沙发咖啡馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=coffeelounge)** · **[🏮 七侠古镇客栈](https://mark-qtech.github.io/dsh-pixel-world/?theme=wulininn)**
 
-**内置离线社区精选 8 套（打开顶栏 `🌐 广场` 即可秒切或点 `🔄 更新广场` 拉取云端新投稿）**：
+**内置离线社区精选 11 套（打开顶栏 `🌐 广场` 或 `🎲 随机` 即可秒切，点 `🔄 更新广场` 拉取云端新投稿）**：
+- 🔥 **新上爆梗三连**：**[👑 御书房批折子](https://mark-qtech.github.io/dsh-pixel-world/?theme=imperial-study)**（按 `Y` 准奏 / 按 `S` 发回重议 / 八百里加急子代理） · **[🕺 深夜海底捞甩面局](https://mark-qtech.github.io/dsh-pixel-world/?theme=haidilao-kitchen)**（丝滑扯面 + 全员举灯牌跟所有 Bug 说拜拜） · **[🛵 赛博城中村修车铺](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-village)**（握手楼霓虹飞线 + 天台塑料红凳烧烤）
 - **[🏢 深夜大厂工位](https://mark-qtech.github.io/dsh-pixel-world/?theme=midnight-office)** · **[🧋 爆单奶茶店](https://mark-qtech.github.io/dsh-pixel-world/?theme=boba-shop)** · **[🐱 街角治愈猫咖](https://mark-qtech.github.io/dsh-pixel-world/?theme=cat-cafe)** · **[🍲 赛博重庆火锅夜市](https://mark-qtech.github.io/dsh-pixel-world/?theme=cyber-hotpot)**
 - **[♨️ 雪山温泉旅馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=snow-onsen)** · **[🏥 代码急诊室 ICU](https://mark-qtech.github.io/dsh-pixel-world/?theme=code-icu)** · **[🕹️ 90年代霓虹街机厅](https://mark-qtech.github.io/dsh-pixel-world/?theme=arcade-90s)** · **[🍵 竹林烟雨茶馆](https://mark-qtech.github.io/dsh-pixel-world/?theme=bamboo-teahouse)**
 

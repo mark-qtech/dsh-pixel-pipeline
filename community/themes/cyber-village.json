@@ -1,0 +1,213 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "cyber-village",
+  "label": "🛵 赛博城中村修车铺",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "握手楼霓虹巷口、飞线电表浓缩箱、义体电动车快修摊与楼顶塑料红凳烧烤天台。",
+  "tags": ["赛博", "玩梗", "夜景", "爆款推荐"],
+  "accent": "#00f0ff",
+  "palette": {
+    "cyan": "#00f0ff",
+    "magenta": "#ff3b9a",
+    "amber": "#ffb703",
+    "concrete": "#222834"
+  },
+  "ui": {
+    "bg": "#0a0e16",
+    "hdr": "#121826",
+    "panel": "#171f30",
+    "panel2": "#222e46",
+    "sub": "#0e131f",
+    "ink": "#eef6ff",
+    "mute": "#8da0bf",
+    "line": "#304160",
+    "hi": "#00f0ff",
+    "ok": "#38f29d",
+    "bad": "#ff4d6d",
+    "cool": "#ffb703"
+  },
+  "places": [
+    "握手楼一线天巷",
+    "卷闸门扫码接单",
+    "蜘蛛网电表箱",
+    "超频义体电焊核",
+    "五金快修万能摊",
+    "闪送飞车出货口",
+    "油渍记账铁皮柜",
+    "塑料红凳烧烤台"
+  ],
+  "descs": [
+    "头顶蜘蛛网飞线滴着霓虹雨水，电动车按喇叭送来急活",
+    "拉起铁皮卷闸门，手电筒一照开单验故障",
+    "把乱成一团的百路飞线理顺并线，压低跳闸水位",
+    "高压电焊火花四溅暴力超频，429 时保险丝冒烟跳闸",
+    "抡扳手、刷固件、焊主板、派改装无人机跑华强北拿件",
+    "拧紧最后一颗螺丝拍拍车座：满电复活直接骑走",
+    "往老铁皮抽屉塞进收据单，顺手抹把机油汗",
+    "爬上握手楼天台坐塑料红凳，撸串喝冰啤看对楼霓虹"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "brick", "c1": "#1b2232", "c2": "#131824" },
+      "floor": { "style": "tiles", "c1": "#262d3d", "c2": "#1c222e" },
+      "useDefaults": false,
+      "props": [
+        { "type": "parallax", "x": 38, "y": 24, "w": 54, "h": 34, "frame": "#00f0ff", "scene": "city", "speed": 26 },
+        { "type": "sign", "x": 96, "y": 24, "w": 54, "h": 14, "text": "精修义体电驴", "bg": "#2b0b26", "fg": "#ff3b9a", "blink": true },
+        { "type": "decal", "x": 104, "y": 54, "kind": "neon", "c": "#00f0ff", "c2": "#ff3b9a", "scale": 2 },
+        { "type": "lamp", "x": 76, "c": "#00f0ff" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#192133", "c2": "#111724" },
+      "floor": { "style": "metal", "c1": "#283142", "c2": "#1d2432" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gate", "x": 22, "y": 54, "w": 28, "c": "#3b485e", "top": "#ffb703", "beam": "#00f0ff" },
+        { "type": "counter", "x": 62, "y": 102, "w": 78, "h": 30, "c": "#26324a", "top": "#ffb703" },
+        { "type": "screen", "x": 76, "y": 36, "w": 46, "h": 28, "frame": "#475569", "bg": "#07101c", "c": "#38f29d", "c2": "#00f0ff" },
+        { "type": "lamp", "x": 80, "c": "#ffb703" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#1a2030", "c2": "#111622" },
+      "floor": { "style": "metal", "c1": "#293040", "c2": "#1e2330" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 14, "y": 32, "h": 84, "c": "#ffb703" },
+        { "type": "compactor", "x": 42, "y": 64, "w": 64, "c": "#334155", "c2": "#00f0ff", "hot": "#ff3b9a", "steam": true },
+        { "type": "shelf", "x": 112, "y": 40, "w": 34, "h": 88, "rows": 4, "frame": "#475569", "bg": "#0b111c", "colors": ["#00f0ff", "#ffb703", "#ff3b9a", "#38f29d"] },
+        { "type": "sign", "x": 42, "y": 24, "w": 64, "h": 14, "text": "百户总电表箱", "bg": "#2b1c06", "fg": "#ffb703" },
+        { "type": "lamp", "x": 76, "c": "#00f0ff" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#221a30", "c2": "#161021" },
+      "floor": { "style": "metal", "c1": "#2e283d", "c2": "#201b2c" },
+      "useDefaults": false,
+      "ambient": "spark",
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#00f0ff", "c2": "#ff3b9a" },
+        { "type": "sign", "x": 16, "y": 24, "w": 92, "h": 14, "text": "高压电焊勿近", "bg": "#360c1c", "fg": "#ffb703", "blink": true },
+        { "type": "emitter", "x": 64, "y": 98, "c": "#ffb703", "rate": 3, "vx": 0, "vy": -14, "life": 0.9, "size": 1, "spread": 18 },
+        { "type": "lamp", "x": 64, "c": "#ff3b9a" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#172033", "c2": "#101624" },
+      "floor": { "style": "metal", "c1": "#262f42", "c2": "#1b2230" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 64, "w": 24, "h": 66, "c": "#334155", "lights": 3, "light": "#38f29d" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#1e293b", "frame": "#ffb703", "glow": "#00f0ff" },
+        { "type": "anvil", "x": 74, "y": 106, "c": "#475569", "c2": "#ffb703", "top": "#00f0ff" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#64748b", "dish": "#00f0ff", "tip": "#ff3b9a", "wave": "#38f29d" },
+        { "type": "sign", "x": 16, "y": 24, "w": 84, "h": 14, "text": "华强北直发档", "bg": "#082830", "fg": "#00f0ff" },
+        { "type": "lamp", "x": 66, "c": "#38f29d" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#1e2236", "c2": "#141726" },
+      "floor": { "style": "tiles", "c1": "#2c3146", "c2": "#202434" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 18, "y": 100, "w": 118, "h": 32, "c": "#28364f", "top": "#00f0ff" },
+        { "type": "conveyor", "x": 22, "y": 94, "w": 110, "c": "#334155", "items": ["#ffb703", "#00f0ff", "#ff3b9a"] },
+        { "type": "sign", "x": 32, "y": 24, "w": 88, "h": 14, "text": "满电闪送出车", "bg": "#0a2b22", "fg": "#38f29d" },
+        { "type": "lamp", "x": 78, "c": "#00f0ff" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#1b2030", "c2": "#121622" },
+      "floor": { "style": "planks", "c1": "#332c36", "c2": "#262029" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 18, "y": 58, "h": 72, "drawers": 4, "c": "#3b485e", "c2": "#ffb703" },
+        { "type": "printer", "x": 62, "y": 98, "c": "#1e293b", "top": "#475569", "light": "#38f29d", "paper": "#f8fafc", "ink": "#00f0ff" },
+        { "type": "shelf", "x": 106, "y": 44, "w": 38, "h": 84, "rows": 4, "frame": "#475569", "bg": "#0d1320", "colors": ["#ffb703", "#00f0ff", "#ff3b9a"] },
+        { "type": "lamp", "x": 76, "c": "#ffb703" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#070b18", "c2": "#241236", "stars": true },
+      "floor": { "style": "tiles", "c1": "#23293d", "c2": "#181c2b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "building", "x": 42, "y": 38, "w": 28, "h": 94, "c": "#141b30", "roof": "#ff3b9a", "windows": "#00f0ff" },
+        { "type": "building", "x": 108, "y": 48, "w": 28, "h": 84, "c": "#171f36", "roof": "#ffb703", "windows": "#ff3b9a" },
+        { "type": "fire", "x": 74, "y": 116, "w": 18, "c1": "#ff5a36", "c2": "#ffd166" },
+        { "type": "table", "x": 66, "y": 112, "w": 38, "h": 20, "c": "#b81d24", "top": "#ff3b30" },
+        { "type": "cup", "x": 82, "y": 103, "c": "#38f29d" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#121826",
+    "edge": "#00f0ff",
+    "accent": "#ff3b9a",
+    "divider": "#304160",
+    "ladder": { "style": "pipe", "c1": "#ffb703", "c2": "#334155" },
+    "lift": { "style": "beam", "c1": "#00f0ff", "c2": "#ff3b9a" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#f5cba7",
+    "hair": "#1a1f2c",
+    "pants": "#161d2b",
+    "outfit": "vest",
+    "outfitColor": "session",
+    "hat": "visor",
+    "hatColor": "#1e293b",
+    "hatTrim": "#00f0ff",
+    "eyes": "visor",
+    "accessory": "headphones",
+    "emblem": "bolt"
+  },
+  "subagent": { "style": "drone", "c1": "session", "carry": "#ffb703" },
+  "mascot": {
+    "name": "🐕 叼扳手大黄",
+    "kbMsg": "大黄叼来镀铬八号扳手摇尾巴：老板，这波稳过！",
+    "petMsgs": ["汪！华强北飞手已取回芯片！", "天台烤生蚝熟了，修完这单上去撸串~", "握手楼虽窄，挡不住咱算力爆表！"],
+    "sound": "poke",
+    "pixels": [
+      ".yy..yy.",
+      ".yyyyyy.",
+      ".ykyyky.",
+      ".yyyyyy.",
+      "..swws..",
+      "..yyyy..",
+      "..y..y.."
+    ],
+    "colors": { "y": "#ffb703", "k": "#111827", "s": "#94a3b8", "w": "#e2e8f0" }
+  },
+  "quips": {
+    "loop": ["飞线接成死循环啦，拿万用表量一下！", "城中村巷子绕迷路了，开导航重走"],
+    "retry": ["429 整栋楼跳闸啦！等房东推电闸！", "电压不稳闪了一下，稳压器顶上"],
+    "compact": ["剪掉乱飞的废网线，捆扎带一把勒紧！", "主板清灰换硅脂，瞬间清爽"],
+    "abort": ["拉闸断电！不修啦！", "收摊收摊，铁门拉下来"],
+    "poke": ["别急靓仔，焊枪正热着呢！", "递瓶冰冻维他柠檬茶先~"],
+    "done": ["满血复活！拧油门直接飙！", "手工焊点比原厂还靓，收工撸串！"],
+    "wait": ["靓仔：换原厂件还是超频改装件？按 Y 给句准话！", "电焊枪架好了，等你点头就焊下去！"],
+    "idleA": "坐塑料红凳吹晚风吃烤茄子…",
+    "idleB": "蹲门口逗大黄喝冻柠茶~",
+    "subDeliver": "放飞改装无人机去华强北调货！",
+    "subRecv": "无人机叼着热乎芯片穿巷归来！",
+    "meet": [["隔壁档口修好几台了？", "刷完三块板，今晚加鸡腿！"], ["楼顶雨停没？", "霓虹亮起来正好看"]],
+    "meet429": [["你那路电表也跳闸了？", "空调开太猛，歇两秒再推闸"]],
+    "chat": [["今晚天台炒田螺配冻啤", "叫上隔壁档老哥一起"]],
+    "salute": ["妥妥的靓仔，包在我身上！"]
+  },
+  "weatherNames": {
+    "calm": "🌃 霓虹握手楼",
+    "busy": "🌧 巷口霓虹雨",
+    "storm": "⛈ 跳闸雷暴夜",
+    "rainbow": "🌈 雨后赛博虹"
+  },
+  "weather": { "busy": "rain", "storm": "thunder", "clear": "aurora" },
+  "bgm": "synth",
+  "hotspots": [
+    { "room": 0, "x": 96, "y": 24, "w": 54, "h": 18, "report": true },
+    { "room": 7, "x": 66, "y": 100, "w": 42, "h": 32, "title": "🍢 天台烧烤摊", "text": "炭火滋滋冒油，冰冻柠茶一碰杯，深夜写码疲惫全消！", "fx": "firework", "color": "#00f0ff", "sound": "done" }
+  ]
+}

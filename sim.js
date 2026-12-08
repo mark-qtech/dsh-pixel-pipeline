@@ -893,7 +893,7 @@ window.PixelSim = (() => {
     isLive: () => dshLive,
     setLiveMode(on) { dshLive = !!on; },
     setSimMode(on) { simOn = on; if (on) { dshLive = false; closeSSE(); } sessions.clear(); waitResolvers.clear(); meets.length = 0; packets.length = 0; pairCool.clear(); retryTimes.length = 0; seq = 0; topNum = 0; resetStats(); onChange(); },
-    startDemo() { simOn = true; dshLive = false; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 1800); setTimeout(() => simOn && spawnSimSession(4), 4200); },
+    startDemo() { simOn = true; dshLive = false; spawnSimSession(0); setTimeout(() => simOn && spawnSimSession(2), 450); setTimeout(() => simOn && spawnSimSession(4), 1100); },
     addSession: () => simOn && spawnSimSession(),
     trigger,
     petCat, steerSession, cancelSession, resolveWait, jumpToSession, pokeSprite,

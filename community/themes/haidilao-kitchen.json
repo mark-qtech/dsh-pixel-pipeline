@@ -1,0 +1,214 @@
+{
+  "format": "dsh-pixel-world-theme@1",
+  "id": "haidilao-kitchen",
+  "label": "🕺 深夜海底捞甩面局",
+  "author": "mark-qtech",
+  "authorUrl": "https://github.com/mark-qtech",
+  "summary": "门口美甲等位、四宫格番茄牛油核、丝滑甩面工位与举灯牌唱生日歌露台！",
+  "tags": ["玩梗", "美食", "爆款推荐", "打工人"],
+  "accent": "#ff4033",
+  "palette": {
+    "chili": "#ff4033",
+    "gold": "#ffd166",
+    "mint": "#2ec4b6",
+    "cream": "#fff8f0"
+  },
+  "ui": {
+    "bg": "#180d0e",
+    "hdr": "#2b1315",
+    "panel": "#33171a",
+    "panel2": "#4a2024",
+    "sub": "#210f11",
+    "ink": "#fff8f2",
+    "mute": "#d6a9ab",
+    "line": "#692e33",
+    "hi": "#ff4033",
+    "ok": "#2ec4b6",
+    "bad": "#ff6b6b",
+    "cool": "#ffd166"
+  },
+  "places": [
+    "美甲零食等位区",
+    "平板点锅迎宾台",
+    "小料台浓缩间",
+    "四宫格沸腾主锅",
+    "丝滑扯面表演位",
+    "嗨歌举灯牌上菜",
+    "赠果盘免单账房",
+    "陪吃大熊夜宵台"
+  ],
+  "descs": [
+    "先做个免费美甲抓把妙脆角，新需求排号进店",
+    "系好围裙递上热毛巾，iPad 勾选四宫格开火",
+    "牛肉粒芹菜香菜黄金配比浓缩，清掉多余泡沫",
+    "番茄牛油四宫格猛火翻滚，429 时赶紧加高汤防糊锅",
+    "甩面小哥腾空飞舞扯面、捞虾滑、派传菜机器人",
+    "举着闪光灯牌全员合唱，热气腾腾端上终稿",
+    "打包零食袋送果盘，账单归档五星好评",
+    "对面坐着陪吃玩偶熊，喝碗银耳汤等下一桌"
+  ],
+  "rooms": [
+    {
+      "wall": { "style": "tile", "c1": "#421c20", "c2": "#331418" },
+      "floor": { "style": "tiles", "c1": "#453738", "c2": "#362a2b" },
+      "useDefaults": false,
+      "props": [
+        { "type": "sign", "x": 38, "y": 24, "w": 84, "h": 14, "text": "免费美甲妙脆角", "bg": "#7a1113", "fg": "#ffd166", "blink": true },
+        { "type": "table", "x": 44, "y": 106, "w": 74, "h": 26, "c": "#5e2529", "top": "#ffd166" },
+        { "type": "cup", "x": 66, "y": 97, "c": "#ff4033" },
+        { "type": "cup", "x": 94, "y": 97, "c": "#2ec4b6" },
+        { "type": "lamp", "x": 80, "c": "#ffd166" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#3d1a1e", "c2": "#2e1216" },
+      "floor": { "style": "check", "c1": "#473738", "c2": "#36292a" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gate", "x": 22, "y": 54, "w": 28, "c": "#8c1d20", "top": "#ffd166", "beam": "#2ec4b6" },
+        { "type": "counter", "x": 62, "y": 102, "w": 78, "h": 30, "c": "#662024", "top": "#ff4033" },
+        { "type": "screen", "x": 76, "y": 36, "w": 46, "h": 28, "frame": "#ffd166", "bg": "#1f0a0c", "c": "#ff4033", "c2": "#2ec4b6" },
+        { "type": "lamp", "x": 80, "c": "#ff4033" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#38191d", "c2": "#291114" },
+      "floor": { "style": "metal", "c1": "#3d3335", "c2": "#2e2628" },
+      "useDefaults": false,
+      "props": [
+        { "type": "gauge", "x": 14, "y": 32, "h": 84, "c": "#ff4033" },
+        { "type": "compactor", "x": 42, "y": 64, "w": 64, "c": "#702428", "c2": "#ffd166", "hot": "#ff4033", "steam": true },
+        { "type": "shelf", "x": 112, "y": 40, "w": 34, "h": 88, "rows": 4, "frame": "#692e33", "bg": "#1f0c0e", "colors": ["#ff4033", "#2ec4b6", "#ffd166", "#fff8f0"] },
+        { "type": "sign", "x": 42, "y": 24, "w": 64, "h": 14, "text": "神仙蘸料台", "bg": "#661216", "fg": "#ffd166" },
+        { "type": "lamp", "x": 76, "c": "#ffd166" }
+      ]
+    },
+    {
+      "wall": { "style": "brick", "c1": "#54181c", "c2": "#3b0f12" },
+      "floor": { "style": "tiles", "c1": "#452d30", "c2": "#332023" },
+      "useDefaults": false,
+      "ambient": "steam",
+      "props": [
+        { "type": "core", "x": 64, "y": 78, "r": 22, "c": "#ff4033", "c2": "#ffd166" },
+        { "type": "fire", "x": 52, "y": 118, "w": 24, "c1": "#ff4033", "c2": "#ffd166" },
+        { "type": "sign", "x": 16, "y": 24, "w": 92, "h": 14, "text": "番茄牛油四宫格", "bg": "#7a1113", "fg": "#ffd166", "blink": true },
+        { "type": "emitter", "x": 64, "y": 96, "c": "#ffd166", "rate": 3, "vx": 0, "vy": -13, "life": 1.1, "size": 2, "spread": 16 },
+        { "type": "lamp", "x": 64, "c": "#ff4033" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#3b1c22", "c2": "#2b1318" },
+      "floor": { "style": "check", "c1": "#423438", "c2": "#312629" },
+      "useDefaults": false,
+      "props": [
+        { "type": "machine", "x": 12, "y": 64, "w": 24, "h": 66, "c": "#702428", "lights": 3, "light": "#2ec4b6" },
+        { "type": "door", "x": 38, "y": 64, "w": 22, "h": 66, "c": "#381216", "frame": "#ff4033", "glow": "#ffd166" },
+        { "type": "anvil", "x": 74, "y": 106, "c": "#5e2529", "c2": "#ffd166", "top": "#fff8f0" },
+        { "type": "antenna", "x": 108, "y": 54, "c": "#8c4a50", "dish": "#ffd166", "tip": "#ff4033", "wave": "#2ec4b6" },
+        { "type": "sign", "x": 16, "y": 24, "w": 84, "h": 14, "text": "丝滑花式甩面", "bg": "#7a1113", "fg": "#2ec4b6" },
+        { "type": "lamp", "x": 66, "c": "#2ec4b6" }
+      ]
+    },
+    {
+      "wall": { "style": "tile", "c1": "#471a24", "c2": "#331119" },
+      "floor": { "style": "tiles", "c1": "#45333a", "c2": "#34262c" },
+      "useDefaults": false,
+      "props": [
+        { "type": "counter", "x": 18, "y": 100, "w": 118, "h": 32, "c": "#7a1822", "top": "#ffd166" },
+        { "type": "conveyor", "x": 22, "y": 94, "w": 110, "c": "#4a2026", "items": ["#ff4033", "#ffd166", "#2ec4b6"] },
+        { "type": "sign", "x": 24, "y": 24, "w": 104, "h": 14, "text": "跟所有的Bug说拜拜", "bg": "#8c1127", "fg": "#ffd166", "blink": true },
+        { "type": "lamp", "x": 78, "c": "#ffd166" }
+      ]
+    },
+    {
+      "wall": { "style": "panel", "c1": "#361b1e", "c2": "#261214" },
+      "floor": { "style": "planks", "c1": "#4a3330", "c2": "#382624" },
+      "useDefaults": false,
+      "props": [
+        { "type": "cabinet", "x": 18, "y": 58, "h": 72, "drawers": 4, "c": "#6e262b", "c2": "#ffd166" },
+        { "type": "printer", "x": 62, "y": 98, "c": "#42181b", "top": "#ff4033", "light": "#2ec4b6", "paper": "#fff8f0", "ink": "#ff4033" },
+        { "type": "shelf", "x": 106, "y": 44, "w": 38, "h": 84, "rows": 4, "frame": "#692e33", "bg": "#1f0c0e", "colors": ["#ffd166", "#ff4033", "#2ec4b6"] },
+        { "type": "lamp", "x": 76, "c": "#2ec4b6" }
+      ]
+    },
+    {
+      "wall": { "style": "sky", "c1": "#140b1c", "c2": "#38162a", "stars": true },
+      "floor": { "style": "tiles", "c1": "#362b38", "c2": "#281f2a" },
+      "useDefaults": false,
+      "props": [
+        { "type": "parallax", "x": 38, "y": 26, "w": 64, "h": 38, "frame": "#ff4033", "scene": "city", "speed": 18 },
+        { "type": "table", "x": 56, "y": 110, "w": 56, "h": 22, "c": "#662024", "top": "#ffd166" },
+        { "type": "cup", "x": 72, "y": 101, "c": "#ff4033" },
+        { "type": "cup", "x": 92, "y": 101, "c": "#ffd166" }
+      ]
+    }
+  ],
+  "connectors": {
+    "corridor": "#2b1315",
+    "edge": "#ff4033",
+    "accent": "#ffd166",
+    "divider": "#692e33",
+    "ladder": { "style": "ladder", "c1": "#ffd166", "c2": "#5e2529" },
+    "lift": { "style": "beam", "c1": "#ff4033", "c2": "#ffd166" }
+  },
+  "character": {
+    "shape": "normal",
+    "skin": "#ffd8ba",
+    "hair": "#211818",
+    "pants": "#1f1a1c",
+    "outfit": "apron",
+    "outfitColor": "#ff4033",
+    "hat": "cap",
+    "hatColor": "session",
+    "hatTrim": "#ffd166",
+    "eyes": "happy",
+    "accessory": "none",
+    "emblem": "heart"
+  },
+  "subagent": { "style": "cart", "c1": "session", "carry": "#ffd166" },
+  "mascot": {
+    "name": "🍅 举灯牌小番茄",
+    "kbMsg": "小番茄举起发光灯牌摇摆：跟所有的 Bug 说拜拜！",
+    "petMsgs": ["跟所有的 429 说拜拜，跟所有的全绿说嗨嗨！", "需要给你的代码加一份免费虾滑吗~", "一个人熬夜写码？安排陪吃大熊坐对面！"],
+    "sound": "poke",
+    "pixels": [
+      "..gggg..",
+      ".rrrrrr.",
+      "rrwrrwrr",
+      "rrrrrrrr",
+      "rrryyrrr",
+      ".rrrrrr.",
+      "..rrrr.."
+    ],
+    "colors": { "g": "#2ec4b6", "r": "#ff4033", "w": "#ffffff", "y": "#ffd166" }
+  },
+  "quips": {
+    "loop": ["这根拉面甩了八圈还没下锅！", "转圈甩面小心甩到隔壁桌头顶"],
+    "retry": ["429 番茄锅扑锅啦！快加清汤降火！", "等位太火爆，先抓把妙脆角垫垫"],
+    "compact": ["撇掉浮沫浓缩浓汤，精华全留住！", "小料碗装不下啦，压实一点"],
+    "abort": ["撤锅熄火！客人改点清汤啦！", "收走漏勺，重开一桌"],
+    "poke": ["来咯来咯！热毛巾和小零食马上到！", "再送您一盘现炸小酥肉~"],
+    "done": ["跟所有的烦恼说拜拜！完美上桌！", "扯面丝滑入锅，五星好评收工！"],
+    "wait": ["尊贵的客人：扯面要宽的还是细的？请按 Y 确认！", "锅开啦，等您点头就下肥牛卷！"],
+    "idleA": "陪大熊玩偶喝冰镇酸梅汤…",
+    "idleB": "做个免费护手美甲待机中~",
+    "subDeliver": "派送餐机器人滑去端肥牛！",
+    "subRecv": "送餐机器人满载虾滑归位！",
+    "meet": [["3 号桌又要唱生日歌啦！", "灯牌拿好，气氛组冲！"], ["你那锅扯面甩得真溜", "零断根一次跑通！"]],
+    "meet429": [["今晚排到两百号了？", "先给客人上盘西瓜稳住"]],
+    "chat": [["下班吃员工餐番茄牛肉饭", "加双倍牛肉粒！"]],
+    "salute": ["收到！海底捞式极致响应启动！"]
+  },
+  "weatherNames": {
+    "calm": "🏮 热闹夜宵档",
+    "busy": "🌧 排队雨夜",
+    "storm": "⛈ 爆单狂欢夜",
+    "rainbow": "🌈 免单锦鲤虹"
+  },
+  "weather": { "busy": "rain", "storm": "confetti", "clear": "stars" },
+  "bgm": "bounce",
+  "hotspots": [
+    { "room": 0, "x": 38, "y": 24, "w": 84, "h": 18, "report": true },
+    { "room": 5, "x": 24, "y": 24, "w": 104, "h": 20, "title": "🎉 全员举灯牌合唱", "text": "跟所有的 Bug 说拜拜，跟所有的上线说嗨嗨！士气直接拉满！", "fx": "firework", "color": "#ffd166", "sound": "done" }
+  ]
+}

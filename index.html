@@ -289,7 +289,10 @@
   .st-card-sum{font-size:11px;color:var(--ink);margin:0 0 6px;line-height:1.4}
   .st-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
   .st-tags span{font-size:10px;padding:1px 5px;background:var(--panel2);color:var(--cool)}
-  body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,button[hidden]{display:none !important}
+  body.dsh-live .bar,body.dsh-live #mode,body.dsh-live #sseUrl,body.dsh-live #btnConnect,body.dsh-live .web-cta,body.is-pinned .web-cta,body.mini .web-cta,button[hidden]{display:none !important}
+  .cta-hi{background:var(--hi) !important;color:#111 !important;font-weight:700}
+  .cta-star{text-decoration:none;display:inline-flex;align-items:center;padding:5px 8px;font-size:12px;background:var(--panel2);color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi)}
+  .cta-star:hover{background:var(--hi);color:#111}
   #liveBadge{display:inline-flex;align-items:center;gap:4px}
   #liveBadge[hidden]{display:none !important}
   #btnDelTheme{padding:5px 7px}
@@ -298,9 +301,10 @@
 </head>
 <body data-theme="workshop">
 <header>
-  <h1>像素世界<small>Pixel World · 13+ 世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
+  <h1>像素世界<small>Pixel World · 24 套世界 + AI 造世界与社区广场 · DSH 会话实时动画</small></h1>
   <div class="ctrls">
     <select id="themeSel" title="🌍 切换像素世界"></select>
+    <button id="btnRandWorld" title="🎲 随机盲盒：在 24 套内置与社区像素世界里随机切一套">🎲 随机</button>
     <button id="btnDelTheme" title="系统初始化主题不可删除（自定义/社区主题可移入回收站）" disabled>🗑</button>
     <button id="btnStudio" title="AI 造世界工坊：一句话生成与微调像素世界，零手动配置">🎨 主题工坊</button>
     <button id="btnGallery" title="浏览像素世界社区主题广场（试玩 / AI 二创 / 投稿）">🌐 广场</button>
@@ -328,6 +332,8 @@
     <button id="btnSfx">🔇 音效</button>
     <button id="btnBgm" title="8-bit 动态背景音乐（随天气/阻塞变紧张）">🎵 BGM 关</button>
     <button id="btnLang" title="切换语言 / Switch Language (中文 / EN)">🌐 EN</button>
+    <button id="btnInstallCta" class="web-cta cta-hi" title="10 秒装进你的 DeepSeek Harness">📦 装进 DSH</button>
+    <a id="btnStarCta" class="web-cta cta-star" href="https://github.com/mark-qtech/dsh-pixel-world" target="_blank" rel="noopener" title="前往 GitHub 点亮 Star 支持开源">⭐ Star</a>
   </div>
 </header>
 <div id="shareBar" hidden></div>
@@ -347,6 +353,7 @@
     </div>
     <div class="bar">
       <span class="lbl">原型演戏开关（仅模拟测试用，接真实 DSH 后自动隐藏）：</span>
+      <button id="btnClimax" class="cta-hi" title="一键拉满多会话 + 子代理飞包 + 429 渡劫爆单名场面！">🔥 名场面</button>
       <button id="btnAdd">＋ 新会话</button>
       <button id="btnApproval">✋ 等审批</button>
       <button id="btnQuestion">❓ 等提问</button>
@@ -427,16 +434,23 @@
   </div>
 </div>
 
-<script src="art.js?v=0.6.0"></script>
-<script src="themes.js?v=0.6.0"></script>
-<script src="theme-train.js?v=0.6.0"></script>
-<script src="theme-xianxia.js?v=0.6.0"></script>
-<script src="themekit.js?v=0.6.0"></script>
-<script src="packs-shows-a.js?v=0.6.0"></script>
-<script src="packs-shows-b.js?v=0.6.0"></script>
-<script src="sim.js?v=0.6.0"></script>
-<script src="fun.js?v=0.6.0"></script>
-<script src="studio.js?v=0.6.0"></script>
-<script src="app.js?v=0.6.0"></script>
+<div id="installModal" class="modal" hidden>
+  <div class="mcard wide">
+    <div class="mhead"><h2>📦 10 秒装进你的 DeepSeek Harness</h2><button id="closeInstall">✕ 关闭</button></div>
+    <div id="installBody"></div>
+  </div>
+</div>
+
+<script src="art.js?v=0.6.1"></script>
+<script src="themes.js?v=0.6.1"></script>
+<script src="theme-train.js?v=0.6.1"></script>
+<script src="theme-xianxia.js?v=0.6.1"></script>
+<script src="themekit.js?v=0.6.1"></script>
+<script src="packs-shows-a.js?v=0.6.1"></script>
+<script src="packs-shows-b.js?v=0.6.1"></script>
+<script src="sim.js?v=0.6.1"></script>
+<script src="fun.js?v=0.6.1"></script>
+<script src="studio.js?v=0.6.1"></script>
+<script src="app.js?v=0.6.1"></script>
 </body>
 </html>
